@@ -1,2 +1,2 @@
 # betting-agency
-Betting web site 
+Betting web site
