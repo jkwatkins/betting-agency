@@ -60,3 +60,35 @@ test("Cloudflare worker explains missing static asset binding instead of throwin
   assert.equal(response.status, 503);
   assert.match((await response.json()).error, /asset binding is missing/i);
 });
+
+
+test("Cloudflare worker serves live and upcoming NFL and NBA games from the free scoreboard feed", async () => {
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async url => {
+    calls++;
+    assert.match(String(url), /site\.api\.espn\.com/);
+    return new Response(JSON.stringify({ events: [{ id: "123", name: "Away at Home", date: "2026-12-14T20:00:00Z", competitions: [{ competitors: [{ homeAway: "away", team: { id: "1", displayName: "Away Team", abbreviation: "AWY" } }, { homeAway: "home", team: { id: "2", displayName: "Home Team", abbreviation: "HME" } }], status: { type: { state: "pre", detail: "Scheduled" } } }] }), status: 200 });
+  };
+  try {
+    const response = await worker.fetch(new Request("https://example.workers.dev/api/games?sport=nfl&days=7"), { ASSETS: assetStub });
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.events.length, 1);
+    assert.equal(body.events[0].id, "123");
+    assert.equal(body.events[0].status, "upcoming");
+    assert.equal(body.events[0].home.name, "Home Team");
+    assert.equal(calls, 1);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("Cloudflare worker rejects unsupported game-board sports", async () => {
+  const originalFetch = globalThis.fetch;
+  let called = false;
+  globalThis.fetch = async () => { called = true; throw new Error("must not call upstream"); };
+  try {
+    const response = await worker.fetch(new Request("https://example.workers.dev/api/games?sport=mlb"), { ASSETS: assetStub });
+    assert.equal(response.status, 400);
+    assert.equal(called, false);
+  } finally { globalThis.fetch = originalFetch; }
+});
