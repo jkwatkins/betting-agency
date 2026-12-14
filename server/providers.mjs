@@ -1,108 +1,58 @@
-const PROVIDERS = {
-  sportsdataio: {
-    label: "SportsDataIO",
-    keyEnv: "SPORTSDATAIO_API_KEY",
-    probeEnv: "SPORTSDATAIO_PROBE_URL",
-    authHeader: "Ocp-Apim-Subscription-Key",
-    allowedHosts: new Set(["api.sportsdata.io", "api.sportsdata.io"])
-  },
-  sportradar: {
-    label: "Sportradar",
-    keyEnv: "SPORTRADAR_API_KEY",
-    probeEnv: "SPORTRADAR_PROBE_URL",
-    authHeader: "x-api-key",
-    allowedHosts: new Set(["api.sportradar.com"])
-  }
-};
+const cache = new Map();
+const CACHE_MS = 5 * 60 * 1000;
+const BASE_URL = "https://fanduelapi.com/api/v1";
 
 export function providerStatus(env = process.env) {
-  return Object.entries(PROVIDERS).map(([id, provider]) => ({
-    id,
-    name: provider.label,
-    configured: Boolean(env[provider.keyEnv]),
-    probeConfigured: Boolean(env[provider.probeEnv]),
-    ready: Boolean(env[provider.keyEnv] && env[provider.probeEnv]),
-    status: env[provider.keyEnv] && env[provider.probeEnv]
-      ? "ready_to_probe"
-      : env[provider.keyEnv]
-        ? "key_added_probe_url_missing"
-        : "api_key_required"
-  }));
+  return {
+    id: "fanduelapi",
+    name: "FanDuel API (independent third party)",
+    configured: Boolean(env.FANDUEL_API_KEY),
+    plan: "free-only",
+    monthlyCreditsAdvertised: 25,
+    delaySeconds: 300,
+    automaticPolling: false
+  };
 }
 
-export async function probeProvider(id, {
-  env = process.env,
-  fetchImpl = fetch,
-  timeoutMs = 10000
+export async function fetchPlayerProps({ sport, stat = "", limit = 100 }, {
+  env = process.env, fetchImpl = fetch, now = Date.now, timeoutMs = 12000
 } = {}) {
-  const provider = PROVIDERS[id];
-  if (!provider) {
-    const error = new Error("Unknown provider");
-    error.statusCode = 404;
-    throw error;
+  const normalizedSport = String(sport || "").toLowerCase();
+  const normalizedStat = String(stat || "").toLowerCase();
+  const rowLimit = Math.min(100, Math.max(1, Number(limit) || 100));
+  if (!["nfl", "nba"].includes(normalizedSport)) {
+    const error = new Error("Sport must be nfl or nba."); error.statusCode = 400; throw error;
   }
-
-  const key = env[provider.keyEnv];
-  const rawUrl = env[provider.probeEnv];
-  if (!key || !rawUrl) {
-    const error = new Error("Provider API key and probe URL must both be configured on the server.");
-    error.statusCode = 409;
-    throw error;
+  if (normalizedStat && !/^[a-z0-9_]{1,48}$/.test(normalizedStat)) {
+    const error = new Error("Invalid market filter."); error.statusCode = 400; throw error;
   }
-
-  let url;
+  const key = env.FANDUEL_API_KEY;
+  if (!key) {
+    const error = new Error("Free FanDuel API key is not configured on the server."); error.statusCode = 409; throw error;
+  }
+  const params = new URLSearchParams({ sport: normalizedSport, limit: String(rowLimit) });
+  if (normalizedStat) params.set("stat", normalizedStat);
+  const cacheKey = params.toString(), cached = cache.get(cacheKey);
+  if (cached && now() - cached.at < CACHE_MS) return { ...cached.body, cached: true };
+  const controller = new AbortController(), timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    url = new URL(rawUrl);
-  } catch {
-    const error = new Error("Provider probe URL is invalid.");
-    error.statusCode = 400;
-    throw error;
-  }
-
-  if (url.protocol !== "https:" || !provider.allowedHosts.has(url.hostname)) {
-    const error = new Error("Probe URL must use HTTPS and the provider's official API host.");
-    error.statusCode = 400;
-    throw error;
-  }
-
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), timeoutMs);
-  const startedAt = Date.now();
-
-  try {
-    const response = await fetchImpl(url, {
+    const response = await fetchImpl(BASE_URL + "/props?" + params.toString(), {
       method: "GET",
-      headers: {
-        accept: "application/json",
-        [provider.authHeader]: key
-      },
+      headers: { Authorization: "Bearer " + key, Accept: "application/json" },
       signal: controller.signal
     });
-
-    const bodyText = await response.text();
-    let data = null;
-    try {
-      data = bodyText ? JSON.parse(bodyText) : null;
-    } catch {
-      data = { message: "Provider returned a non-JSON response." };
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const error = new Error(payload.error || payload.message || "FanDuel API request failed.");
+      error.statusCode = response.status; throw error;
     }
-
-    return {
-      provider: id,
-      ok: response.ok,
-      httpStatus: response.status,
-      latencyMs: Date.now() - startedAt,
-      checkedAt: new Date().toISOString(),
-      data: response.ok ? data : undefined,
-      error: response.ok ? undefined : "Provider rejected the request; check key, product access, endpoint and quota."
-    };
+    const body = { ...payload, source: "FanDuel API (independent third party)", fetchedAt: new Date(now()).toISOString(), cached: false };
+    cache.set(cacheKey, { at: now(), body });
+    return body;
   } catch (error) {
-    return {
-      provider: id,
-      ok: false,
-      checkedAt: new Date().toISOString(),
-      error: error.name === "AbortError" ? "Provider request timed out." : "Provider request failed."
-    };
+    if (error.statusCode) throw error;
+    const wrapped = new Error(error.name === "AbortError" ? "FanDuel API request timed out." : "Could not reach FanDuel API.");
+    wrapped.statusCode = 502; throw wrapped;
   } finally {
     clearTimeout(timeout);
   }
