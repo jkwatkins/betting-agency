@@ -188,7 +188,7 @@ test("ESPN research resolves exact player names before requesting game logs", as
     if (value.includes("/summary?event=")) return new Response(JSON.stringify({ header: { id: "989" } }), { status: 200 });
     if (value.endsWith("/injuries")) return new Response(JSON.stringify({ injuries: [] }), { status: 200 });
     if (value.includes("/apis/search/v2?")) return new Response(JSON.stringify({ results: [{ contents: [{ id: "3139477", displayName: "Patrick Mahomes" }] }] }), { status: 200 });
-    if (value.includes("/athletes/3139477/gamelog")) return new Response(JSON.stringify({ events: [{ id: "game-1" }] }), { status: 200 });
+    if (value.includes("/athletes/3139477/gamelog")) return new Response(JSON.stringify({ labels: ["YDS"], names: ["rushingYards"], events: { "game-1": { id: "game-1", gameDate: "2026-12-10T00:00:00Z", opponent: { displayName: "Test Opponent" }, gameResult: "W" } }, seasonTypes: [{ categories: [{ name: "rushing", labels: ["YDS"], names: ["rushingYards"], events: [{ eventId: "game-1", stats: ["88"] }] }] }] }), { status: 200 });
     throw new Error("Unexpected ESPN request: " + value);
   };
   try {
@@ -199,6 +199,8 @@ test("ESPN research resolves exact player names before requesting game logs", as
     assert.equal(body.resolvedPlayers[0].id, "3139477");
     assert.equal(body.coverage.playerNamesMatched, 1);
     assert.ok(body.playerLogs["player:3139477"]);
+    assert.equal(body.playerGameLogs["3139477"][0].opponent, "Test Opponent");
+    assert.equal(body.playerGameLogs["3139477"][0].stats["rushing.rushingYards"], "88");
     assert.ok(requested.some(url => url.includes("/athletes/3139477/gamelog")));
   } finally { globalThis.fetch = originalFetch; }
 });
