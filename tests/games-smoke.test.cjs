@@ -43,11 +43,11 @@ function boot() {
         injuries: { injuries: [] }, playerLogs: { 'player:123': {} },
         resolvedPlayers: [{ query: 'Test Player', id: '123', displayName: 'Test Player', status: 'exact_match' }],
         playerGameLogs: { '123': [
-          { date: '2026-12-13T00:00:00Z', opponent: 'One', stats: { 'rushing.rushingYards': '50' } },
-          { date: '2026-12-10T00:00:00Z', opponent: 'Two', stats: { 'rushing.rushingYards': '60' } },
+          { date: '2026-12-13T00:00:00Z', opponent: 'One', stats: { 'rushing.rushingYards': '50', 'rushing.rushingAttempts': '14' } },
+          { date: '2026-12-10T00:00:00Z', opponent: 'Two', stats: { 'rushing.rushingYards': '60', 'rushing.rushingAttempts': '16' } },
           { date: '2026-12-07T00:00:00Z', opponent: 'Three', stats: { 'rushing.rushingYards': '60' } },
-          { date: '2026-12-03T00:00:00Z', opponent: 'Four', stats: { 'rushing.rushingYards': '40' } },
-          { date: '2026-11-29T00:00:00Z', opponent: 'Five', stats: { 'rushing.rushingYards': '80' } }
+          { date: '2026-12-03T00:00:00Z', opponent: 'Four', stats: { 'rushing.rushingYards': '40', 'rushing.rushingAttempts': '11' } },
+          { date: '2026-11-29T00:00:00Z', opponent: 'Five', stats: { 'rushing.rushingYards': '80', 'rushing.rushingAttempts': '18' } }
         ] }
       })
     };
