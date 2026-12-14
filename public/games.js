@@ -44,7 +44,7 @@ function collectInjuries(payload){
  walk(payload,"");return found;
 }
 async function loadGameResearch(game,rows){
- const ids=[...new Set(rows.map(p=>p.espn_athlete_id||p.espnAthleteId).filter(id=>/^\\d{1,12}$/.test(String(id||""))))].slice(0,8);
+ const ids=[...new Set(rows.map(p=>p.espn_athlete_id||p.espnAthleteId).filter(id=>/^\d{1,12}$/.test(String(id||""))))].slice(0,8);
  const names=[...new Set(rows.map(p=>p.player||p.player_name||p.participant||p.name).filter(name=>typeof name==="string"&&name.trim()))].slice(0,8);
  const url="/api/research/game?sport="+encodeURIComponent(game.sport)+"&event="+encodeURIComponent(game.id)+(ids.length?"&players="+ids.join(","):"")+(names.length?"&playerNames="+encodeURIComponent(names.join("|")):"");
  const response=await fetch(url,{cache:"no-store"});const body=await response.json();
