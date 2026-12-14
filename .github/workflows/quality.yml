@@ -16,5 +16,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Run app smoke tests
-        run: node --test tests/*.test.cjs
+      - name: Install dependencies
+        run: npm install
+      - name: Run all app and provider tests
+        run: npm test
