@@ -44,7 +44,7 @@ function boot() {
         resolvedPlayers: [{ query: 'Test Player', id: '123', displayName: 'Test Player', status: 'exact_match' }],
         playerGameLogs: { '123': [
           { date: '2026-12-13T00:00:00Z', opponent: 'One', stats: { 'rushing.rushingYards': '50' } },
-          { date: '2026-12-10T00:00:00Z', opponent: 'Two', stats: { 'rushing.rushingYards': '20' } },
+          { date: '2026-12-10T00:00:00Z', opponent: 'Two', stats: { 'rushing.rushingYards': '60' } },
           { date: '2026-12-07T00:00:00Z', opponent: 'Three', stats: { 'rushing.rushingYards': '60' } },
           { date: '2026-12-03T00:00:00Z', opponent: 'Four', stats: { 'rushing.rushingYards': '40' } },
           { date: '2026-11-29T00:00:00Z', opponent: 'Five', stats: { 'rushing.rushingYards': '80' } }
@@ -86,8 +86,8 @@ test('selected game props are not promoted to picks without supporting evidence'
   assert.match(detail, /Matchup Player/);
   assert.match(detail, /RESEARCH STATUS · NOT CLEARED/);
   assert.match(detail, /NO PICK RECOMMENDATION/);
-  assert.match(detail, /Recent average: 50.0/);
-  assert.match(detail, /Above this line in 3\/5 games/);
+  assert.match(detail, /Recent average: 58.0/);
+  assert.match(detail, /Above this line in 4\/5 games/);
   assert.match(app.get('recommendation-cards').innerHTML, /FORM LEAN · OVER/);
   assert.match(app.get('recommendation-cards').innerHTML, /4\/5 games/);
   assert.ok(app.calls.some(url => url.startsWith('/api/fanduel/props')));
