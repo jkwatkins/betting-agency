@@ -64,7 +64,7 @@
 
 ## Live-pick quality incident — 2026-12-13
 
-A review was recorded for the Christian McCaffrey over 3.5 receptions pick after the user reported that he had three catches and was unlikely to catch another. The event was not confirmed final at review time, so the wager remains pending until official settlement.
+A review was recorded for the Christian McCaffrey over 3.5 receptions pick after the user reported that he had three catches and was unlikely to catch another. The user subsequently confirmed that the pick did not hit. The first recommendation is recorded as a loss (0–1); no automated sportsbook settlement verification is available.
 
 The review is documented in [PICK_REVIEW_CHRISTIAN_MCCAFFREY_2026-12-13.md](PICK_REVIEW_CHRISTIAN_MCCAFFREY_2026-12-13.md). It adds stricter opportunity-volume, game-state, timestamp, contrarian-review, and settlement requirements. The current static MVP has no live feed and cannot independently validate in-game statistics.
 
@@ -76,3 +76,5 @@ The review is documented in [PICK_REVIEW_CHRISTIAN_MCCAFFREY_2026-12-13.md](PICK
 - **Implemented in UI / needs browser verification:** The Agent Room now lists all 20 specialist workstreams defined in `AGENTS.md`.
 - **Verified in repository:** The updated `index.html` was read back from the default branch and contains all six evidence fields and all 20 role entries.
 - **Not yet verified:** Browser interaction, persistence across reloads, mobile behavior, and calculation regression tests. Do not call these features fully tested until those checks pass.
+- **Corrected:** The review-start toast now says six checks, matching the actual approval gate.
+- **Performance record:** First recommendation (Christian McCaffrey over 3.5 receptions) confirmed by user as a loss. Running record: 0–1. This must remain visible in future performance reviews; do not erase or reclassify it.
