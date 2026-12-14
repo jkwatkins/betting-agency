@@ -30,7 +30,7 @@ function boot() {
   };
   const calls = [];
   const events = [game('live-1', 'live', 'Live'), game('upcoming-1', 'upcoming', 'Next'), game('final-1', 'completed', 'Old')];
-  const document = { hidden: false, getElementById: get };
+  const document = { hidden: false, body: { classList: { add() {}, remove() {} } }, getElementById: get, addEventListener() {} };
   const fetch = async url => {
     calls.push(String(url));
     if (String(url).startsWith('/api/games')) return {
@@ -88,8 +88,8 @@ test('selected game props are not promoted to picks without supporting evidence'
   assert.match(detail, /NO PICK RECOMMENDATION/);
   assert.match(detail, /Recent average: 58.0/);
   assert.match(detail, /Above this line in 4\/5 games/);
-  assert.match(app.get('recommendation-cards').innerHTML, /NO PICKS CLEARED — PASS IS THE DEFAULT/);
-  assert.doesNotMatch(app.get('recommendation-cards').innerHTML, /FORM LEAN · OVER/);
+  assert.match(app.get('game-detail-recommendations').innerHTML, /NO PICKS CLEARED — PASS IS THE DEFAULT/);
+  assert.doesNotMatch(app.get('game-detail-recommendations').innerHTML, /FORM LEAN · OVER/);
   assert.match(detail, /DECISION · PASS — NOT A PICK/);
   assert.ok(app.calls.some(url => url.startsWith('/api/fanduel/props')));
 });
@@ -101,7 +101,7 @@ test('dashboard accurately distinguishes ESPN scores from disconnected props and
 });
 
 test('automatic research UI has no manual player or market entry form', () => {
-  assert.match(html, /id="recommendations"/);
+  assert.match(source, /id="game-detail-recommendations"/);
   assert.doesNotMatch(html, /id="research-form"/);
   assert.doesNotMatch(html, /id="feed-form"/);
 });
