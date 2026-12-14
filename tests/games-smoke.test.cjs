@@ -41,7 +41,7 @@ function boot() {
       ok: true, json: async () => ({
         observedAt: '2026-12-14T17:00:00Z',
         coverage: { gameSummary: true, injuries: true, playerLogsRequested: 1, playerLogsReturned: 1, playerNamesMatched: 1 },
-        injuries: { injuries: [] }, playerLogs: { 'player:123': {} },
+        injuries: { teams: [{ displayName: 'Atlanta Hawks', injuries: [{ athlete: { displayName: 'Jalen Johnson' }, status: 'Questionable', details: { detail: 'Knee soreness' } }] }] }, playerLogs: { 'player:123': {} },
         resolvedPlayers: [{ query: 'Test Player', id: '123', displayName: 'Test Player', status: 'exact_match' }],
         playerGameLogs: { '123': [
           { date: '2026-12-13T00:00:00Z', opponent: 'One', stats: { 'rushing.rushingYards': '50', 'rushing.rushingAttempts': '14' } },
@@ -84,6 +84,8 @@ test('selected game props are not promoted to picks without supporting evidence'
   await new Promise(resolve => setImmediate(resolve));
   const detail = app.get('game-detail').innerHTML;
   assert.match(detail, /Test Player/);
+  assert.match(detail, /Jalen Johnson/);
+  assert.match(detail, /Atlanta Hawks · Questionable/);
   assert.match(detail, /Matchup Player/);
   assert.match(detail, /DECISION · PASS — NOT A PICK/);
   assert.match(detail, /NO PICK RECOMMENDATION/);
