@@ -97,3 +97,11 @@ The review is documented in [PICK_REVIEW_CHRISTIAN_MCCAFFREY_2026-12-13.md](PICK
 - It requires card-style presentation with individual leg cards, clear risk/counterargument, and verified-price status.
 - It distinguishes research recommendations from user-approved tracked picks and actual wagers; no recommendation is counted before approval and exact market/price capture.
 - This is a documentation/process change only. It does not create autonomous background agents or connect live sportsbook feeds.
+
+
+## Implementation update — backup restore — 2026-12-13
+
+- Added a **Restore backup** control beside full JSON export in the app footer.
+- Restore accepts a JSON backup only when both `research` and `wagers` are arrays, asks for explicit confirmation before replacing current browser data, clears the unsaved parlay slip, saves the restored records, and rerenders the app.
+- Passed inline JavaScript syntax parsing after the change.
+- **Needs browser verification:** valid restore, malformed JSON rejection, cancel behavior, and persistence after reload have not yet been exercised in a real browser.
