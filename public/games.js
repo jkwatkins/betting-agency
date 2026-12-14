@@ -25,7 +25,7 @@ async function loadGames(){
 function matchPropToGame(prop,game){
  const id=String(prop.event_id||prop.eventId||prop.game_id||prop.gameId||prop.fixture_id||"");
  if(id&&id===String(game.id))return true;
- const text=[prop.event,prop.event_name,prop.matchup,prop.game,prop.description,prop.eventName].filter(Boolean).join(" ").toLowerCase();
+ const text=[prop.event,prop.event_name,prop.matchup,prop.game,prop.description,prop.eventName,prop.name,prop.home_team,prop.away_team,prop.home_team_name,prop.away_team_name,prop.home?.displayName,prop.home?.name,prop.away?.displayName,prop.away?.name].filter(Boolean).join(" ").toLowerCase();
  const home=(game.home.name+" "+game.home.abbreviation).toLowerCase(),away=(game.away.name+" "+game.away.abbreviation).toLowerCase();
  return text.includes(game.home.abbreviation.toLowerCase())&&text.includes(game.away.abbreviation.toLowerCase()) || (text.includes(game.home.name.toLowerCase())&&text.includes(game.away.name.toLowerCase())) || (home.trim()&&away.trim()&&text.includes(game.home.name.toLowerCase())&&text.includes(game.away.name.toLowerCase()));
 }
@@ -185,7 +185,7 @@ function renderProps(rows,game,meta,researchData){
  const grouped=new Map();
  for(const p of rows){const player=p.player||p.player_name||p.participant||p.name||"Player not identified",market=p.stat||p.market||p.market_name||p.prop_type||"Market not identified",key=player+"|"+market+"|"+String(p.line??p.point??"")+"|"+String(p.sportsbook||p.book||"");if(!grouped.has(key))grouped.set(key,p);}
  const items=[...grouped.values()];
- return '<div class="game-detail-page"><div class="game-detail-top"><button class="small" data-close-game>← Back to today’s games</button><span class="badge">'+esc(game.league)+' · '+esc(gameDetail(game))+'</span></div><div class="panel"><div class="itemtop"><div><p class="eyebrow">GAME PROP BOARD</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2></div><span class="badge">'+items.length+' PROPS</span></div><p class="muted">Source: '+esc(meta.source||"FanDuel API independent third party")+' · Retrieved '+esc(meta.fetchedAt||meta.observedAt||"timestamp unavailable")+'. Props are shown only when their event can be matched to this game. '+(meta.sampleMode?"Public sample mode is limited to five delayed props. ":"")+'<a href="https://fanduelapi.com/?ref=attribution" target="_blank" rel="noopener">Data by FanDuel API</a>.</p>'+(meta.feedNotice?'<p class="muted">'+esc(meta.feedNotice)+'</p>':"")+items.map(p=>{
+ return '<div class="game-detail-page"><div class="game-detail-top"><button class="small" data-close-game>← Back to today’s games</button><span class="badge">'+esc(game.league)+' · '+esc(gameDetail(game))+'</span></div><div class="panel"><div class="itemtop"><div><p class="eyebrow">GAME PROP BOARD</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2></div><span class="badge">'+items.length+' PROPS</span></div><p class="muted">Source: '+esc(meta.source||"FanDuel API independent third party")+' · Retrieved '+esc(meta.fetchedAt||meta.observedAt||"timestamp unavailable")+'. Props are shown only when their event can be matched to this game. '+(meta.sampleMode?"Public sample mode is limited to five delayed props. ":"")+'<a href="https://fanduelapi.com/?ref=attribution" target="_blank" rel="noopener">Data by FanDuel API</a>.</p>'+(meta.feedNotice?'<p class="muted">'+esc(meta.feedNotice)+'</p>':"")+(meta.eventLookupNotice?'<p class="muted">'+esc(meta.eventLookupNotice)+'</p>':"")+items.map(p=>{
   const line=p.line??p.point,hasLine=line!==undefined&&line!==null&&String(line).trim()!=="";
   const over=p.over_american??p.over_odds,under=p.under_american??p.under_odds;
   const hasPrice=(over!==undefined&&over!==null)||(under!==undefined&&under!==null);
@@ -206,12 +206,29 @@ async function openGame(id){
   loadGameResearch(game,[])
  ]);
  let researchData=researchResult.status==="fulfilled"?researchResult.value:null;
- const propBody=propsResult.status==="fulfilled"?propsResult.value:null;
+ let propBody=propsResult.status==="fulfilled"?propsResult.value:null;
  if(!propBody){
   const feedError=String(propsResult.reason?.message||"No prop feed data returned.");
   const friendlyError=feedError.includes("key is not configured")?"The free-tier third-party player-prop feed is not connected yet. ESPN scores and schedules are independent and do not require this feed. No prop lines will be invented.":feedError;
   panel.innerHTML='<div class="game-detail-page"><div class="game-detail-top"><button class="small" data-close-game>← Back to today’s games</button></div><div class="panel"><p class="eyebrow">PLAYER PROP FEED UNAVAILABLE</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2><p class="muted">'+esc(friendlyError)+'</p><p class="muted">No player prop lines are fabricated. The provider’s public sample or configured key is required for verified lines.</p></div>'+renderResearch(researchData)+'</div>';
   return;
+ }
+ if(!propBody.sampleMode){
+  try{
+   const eventResponse=await fetch("/api/fanduel/events?sport="+encodeURIComponent(game.sport)+"&limit=100",{cache:"no-store"});
+   const eventBody=await eventResponse.json();
+   if(eventResponse.ok){
+    const eventRows=Array.isArray(eventBody.data)?eventBody.data:Array.isArray(eventBody.events)?eventBody.events:[];
+    const providerEvent=eventRows.find(item=>matchPropToGame(item,game));
+    const providerEventId=providerEvent?.event_id||providerEvent?.eventId||providerEvent?.game_id||providerEvent?.id;
+    if(providerEventId){
+     const gamePropsResponse=await fetch("/api/fanduel/props?sport="+encodeURIComponent(game.sport)+"&event_id="+encodeURIComponent(providerEventId)+"&limit=100",{cache:"no-store"});
+     const gamePropsBody=await gamePropsResponse.json();
+     if(gamePropsResponse.ok)propBody={...gamePropsBody,source:gamePropsBody.source||propBody.source,eventLookup:"Exact provider event matched"};
+     else propBody={...propBody,eventLookupNotice:gamePropsBody.error||"Exact game prop request failed."};
+    }else propBody={...propBody,eventLookupNotice:"No matching sportsbook event was found. Props from another game will not be shown."};
+   }else propBody={...propBody,eventLookupNotice:eventBody.error||"Sportsbook event lookup unavailable."};
+  }catch(error){propBody={...propBody,eventLookupNotice:"Sportsbook event lookup unavailable: "+error.message};}
  }
  const rows=Array.isArray(propBody.data)?propBody.data:Array.isArray(propBody.props)?propBody.props:[];
  const matched=rows.filter(p=>matchPropToGame(p,game));
