@@ -84,7 +84,7 @@ test('selected game props are not promoted to picks without supporting evidence'
   const detail = app.get('game-detail').innerHTML;
   assert.match(detail, /Test Player/);
   assert.match(detail, /Matchup Player/);
-  assert.match(detail, /RESEARCH STATUS · NOT CLEARED/);
+  assert.match(detail, /DECISION · PASS — NOT A PICK/);
   assert.match(detail, /NO PICK RECOMMENDATION/);
   assert.match(detail, /Recent average: 58.0/);
   assert.match(detail, /Above this line in 4\/5 games/);
