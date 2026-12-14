@@ -59,7 +59,7 @@ test('first load keeps the historical recommendation record at 0–1', () => {
   assert.equal(data.recommendations.length, 1);
   assert.equal(data.recommendations[0].subject, 'Christian McCaffrey');
   assert.equal(data.recommendations[0].status, 'lost');
-  assert.match(app.elements.get('rec-losses').textContent, /1/);
+  assert.equal(app.elements.get('rec-losses').textContent, 1);
   assert.match(app.elements.get('recommendation-list').innerHTML, /Historical confirmed result/);
 });
 
