@@ -123,7 +123,7 @@ function researchSportPath(sport) {
 }
 
 function normalizePersonName(value) {
-  return String(value || "").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, " ").trim().replace(/\\s+/g, " ");
+  return String(value || "").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
 }
 function exactEspnPlayerMatches(payload, name) {
   const wanted = normalizePersonName(name), matches = new Map();
@@ -132,7 +132,7 @@ function exactEspnPlayerMatches(payload, name) {
     if (Array.isArray(node)) { node.forEach(walk); return; }
     const displayName = node.displayName || node.fullName || node.name;
     const id = String(node.id || node.athleteId || "");
-    if (displayName && /^\\d{1,12}$/.test(id) && normalizePersonName(displayName) === wanted) {
+    if (displayName && /^\d{1,12}$/.test(id) && normalizePersonName(displayName) === wanted) {
       matches.set(id, { id, displayName });
     }
     for (const value of Object.values(node)) walk(value);
@@ -145,8 +145,8 @@ async function research(request) {
   const sport = (url.searchParams.get("sport") || "").toLowerCase();
   const event = (url.searchParams.get("event") || "").trim();
   if (!["nfl", "nba"].includes(sport)) return json({ error: "Sport must be nfl or nba." }, 400);
-  if (!/^\\d{1,20}$/.test(event)) return json({ error: "A valid ESPN event ID is required." }, 400);
-  const playerIds = [...new Set((url.searchParams.get("players") || "").split(",").map(x => x.trim()).filter(x => /^\\d{1,12}$/.test(x)))].slice(0, 8);
+  if (!/^\d{1,20}$/.test(event)) return json({ error: "A valid ESPN event ID is required." }, 400);
+  const playerIds = [...new Set((url.searchParams.get("players") || "").split(",").map(x => x.trim()).filter(x => /^\d{1,12}$/.test(x)))].slice(0, 8);
   const playerNames = [...new Set((url.searchParams.get("playerNames") || "").split("|").map(x => x.trim()).filter(x => x.length > 1 && x.length <= 80))].slice(0, 8);
   const cacheKey = sport + ":" + event + ":" + playerIds.join(",") + ":" + playerNames.join("|");
   const cached = researchCache.get(cacheKey);
