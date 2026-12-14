@@ -12,7 +12,12 @@ Betting Agency now targets one provider only: FanDuel API (fanduelapi.com), an i
 
 The provider may offer paid upgrades, but Betting Agency does not use, enable, or subscribe to them.
 
-## Setup
+## Public sample mode
+- The API playground documents a no-key public sample of up to five real props, delayed five minutes.
+- Betting Agency requests this sample without sending or storing a key, and labels it as sample data.
+- The sample is not a complete game prop board and may not contain a selected matchup.
+
+## Full free-plan setup
 1. Create a free account at https://fanduelapi.com/sign-up.
 2. Create an API key at https://fanduelapi.com/dashboard/keys.
 3. Set FANDUEL_API_KEY in the server's environment (or copy .env.example to a private .env file).
@@ -25,4 +30,4 @@ Never put the key in index.html or commit it to GitHub. The key is read only by 
 - GET /api/status reports whether a key is configured; it never returns the key.
 - GET /api/fanduel/props?sport=nfl|nba&stat=optional&limit=100 returns read-only player props with five-minute server-side caching.
 
-The feed remains disconnected until a free key is configured and a real request succeeds. No auto-polling, wagering, paid data endpoint, or paid plan is implemented. Verify every displayed line and price in the FanDuel app before relying on it.
+The larger feed remains disconnected until a free key is configured and a real request succeeds. Public sample mode can still return up to five delayed props. No auto-polling, wagering, paid data endpoint, or paid plan is implemented. Verify every displayed line and price in the FanDuel app before relying on it.
