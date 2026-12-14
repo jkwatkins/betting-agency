@@ -44,25 +44,25 @@ async function games(request) {
   const leagues = sport === "all" ? ["nfl", "nba"] : [sport];
   const observedAt = new Date().toISOString();
   try {
-    const results = await Promise.all(leagues.map(async league => {
+    const results = await Promise.allSettled(leagues.map(async league => {
       const path = league === "nfl" ? "football/nfl" : "basketball/nba";
-      const endpoint = ESPN_BASE + "/" + path + "/scoreboard?limit=100&dates=" + start + "-" + end;
+      // ESPN's range scoreboard requires a high enough limit to include the
+      // full date window; 100 could truncate the requested schedule.
+      const endpoint = ESPN_BASE + "/" + path + "/scoreboard?limit=1000&dates=" + start + "-" + end;
       const response = await fetch(endpoint, { headers: { Accept: "application/json" } });
-      if (!response.ok) throw new Error("Schedule provider returned " + response.status + " for " + league.toUpperCase());
+      if (!response.ok) throw new Error("ESPN returned " + response.status);
       const payload = await response.json();
-      return (payload.events || []).map(event => normalizeGame(event, league, observedAt));
+      return { league, events: (payload.events || []).map(event => normalizeGame(event, league, observedAt)) };
     }));
-    const events = results.flat().sort((a,b) => {
+    const events = results.flatMap(result => result.status === "fulfilled" ? result.value.events : []).sort((a,b) => {
       if (a.status === "live" && b.status !== "live") return -1;
       if (b.status === "live" && a.status !== "live") return 1;
       return new Date(a.startTime || 0) - new Date(b.startTime || 0);
     });
-    const body = { events, source: "ESPN public scoreboard", sourceUrl: "https://www.espn.com/", provider: "ESPN", liveScoreRefreshSeconds: 20, observedAt, windowDays: days, cached: false };
+    const errors = Object.fromEntries(results.filter(result => result.status === "rejected").map((result, index) => [leagues[index], result.reason?.message || "Schedule unavailable"]));
+    const body = { events, errors, source: "ESPN public scoreboard", sourceUrl: "https://www.espn.com/", provider: "ESPN", liveScoreRefreshSeconds: 20, observedAt, windowDays: days, cached: false };
     gameCache.set(cacheKey, { at: Date.now(), body });
     return json(body);
-  } catch (error) {
-    return json({ error: "The free game schedule could not be loaded: " + error.message, events: [], source: "ESPN public scoreboard", observedAt }, 502);
-  }
 }
 
 const API_BASE = "https://fanduelapi.com/api/v1";
