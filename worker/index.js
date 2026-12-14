@@ -35,7 +35,7 @@ async function props(request, env) {
   const timeout = setTimeout(() => controller.abort(), 12000);
   try {
     const upstream = await fetch(API_BASE + "/props?" + params.toString(), {
-      headers: { Authorization: "Bearer " + env.FANDUEL_API_KEY, Accept: "application/json" },
+      headers: { Authorization: "Bearer " + env.FANDUEL_API_KEY, Accept: "application/json },
       signal: controller.signal
     });
     const payload = await upstream.json().catch(() => ({}));
@@ -54,7 +54,14 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === "GET" && url.pathname === "/health") {
-      return json({ ok: true, service: "betting-agency-api", runtime: "cloudflare-workers" });
+      return json({
+        status: "online",
+        service: "Betting Agency API",
+        runtime: "cloudflare-workers",
+        database: "not_configured",
+        storage: "browser-localStorage",
+        note: "The website is served from Worker static assets. Research and wager data are stored in the visitor's browser; no cloud database is connected."
+      });
     }
     if (request.method === "GET" && ["/api/status", "/api/providers/status"].includes(url.pathname)) {
       return json({
@@ -64,6 +71,7 @@ export default {
       });
     }
     if (request.method === "GET" && url.pathname === "/api/fanduel/props") return props(request, env);
+    if (!env.ASSETS) return json({ error: "Static website asset binding is missing. Check the Cloudflare deployment configuration." }, 503);
     return env.ASSETS.fetch(request);
   }
 };
