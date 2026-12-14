@@ -36,6 +36,21 @@ function boot() {
     if (String(url).startsWith('/api/games')) return {
       ok: true, json: async () => ({ events, observedAt: '2026-12-14T17:00:00Z', cached: false })
     };
+    if (String(url).startsWith('/api/research/game')) return {
+      ok: true, json: async () => ({
+        observedAt: '2026-12-14T17:00:00Z',
+        coverage: { gameSummary: true, injuries: true, playerLogsRequested: 1, playerLogsReturned: 1, playerNamesMatched: 1 },
+        injuries: { injuries: [] }, playerLogs: { 'player:123': {} },
+        resolvedPlayers: [{ query: 'Test Player', id: '123', displayName: 'Test Player', status: 'exact_match' }],
+        playerGameLogs: { '123': [
+          { date: '2026-12-13T00:00:00Z', opponent: 'One', stats: { 'rushing.rushingYards': '50' } },
+          { date: '2026-12-10T00:00:00Z', opponent: 'Two', stats: { 'rushing.rushingYards': '20' } },
+          { date: '2026-12-07T00:00:00Z', opponent: 'Three', stats: { 'rushing.rushingYards': '60' } },
+          { date: '2026-12-03T00:00:00Z', opponent: 'Four', stats: { 'rushing.rushingYards': '40' } },
+          { date: '2026-11-29T00:00:00Z', opponent: 'Five', stats: { 'rushing.rushingYards': '80' } }
+        ] }
+      })
+    };
     if (String(url).startsWith('/api/fanduel/props')) return {
       ok: true, json: async () => ({
         source: 'Test props feed', fetchedAt: '2026-12-14T17:00:00Z',
@@ -71,6 +86,8 @@ test('selected game props are not promoted to picks without supporting evidence'
   assert.match(detail, /Matchup Player/);
   assert.match(detail, /RESEARCH STATUS · NOT CLEARED/);
   assert.match(detail, /NO PICK RECOMMENDATION/);
+  assert.match(detail, /Recent average: 50.0/);
+  assert.match(detail, /Above this line in 3\/5 games/);
   assert.ok(app.calls.some(url => url.startsWith('/api/fanduel/props')));
 });
 
