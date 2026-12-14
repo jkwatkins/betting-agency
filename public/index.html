@@ -48,6 +48,19 @@ footer{border-top:1px solid var(--line);padding:20px 0;color:#9B89AE;font-size:9
 </style></head>
 <body>
 <main><header><b>BETTING AGENCY</b><span>● ONE-PAGE WORKSPACE · SCROLL TO EXPLORE</span></header>
+<section class="game-board" id="game-board">
+  <p class="eyebrow">AUTOMATIC GAME CENTER</p>
+  <h1>Live & Upcoming Games</h1>
+  <p class="muted">Tap any matchup to load every available player prop for that game. The board updates from a free public schedule feed.</p>
+  <div class="game-toolbar">
+    <div class="filters" id="game-sport-filters"><button class="selected" data-game-sport="all">All sports</button><button data-game-sport="nfl">NFL</button><button data-game-sport="nba">NBA</button></div>
+    <button class="small" id="game-refresh">Refresh games</button>
+  </div>
+  <p id="game-status" class="muted">Loading live and upcoming games…</p>
+  <div id="game-grid" class="game-grid"></div>
+  <div id="game-detail" class="game-detail"></div>
+</section>
+
 <section class="view active" id="dashboard"><p class="eyebrow">YOUR COMMAND CENTER</p><h1>Betting Agency</h1><p class="muted">Research first. Verify every line. Record every result.</p>
 <div class="notice"><b>LIVE DATA IS NOT CONNECTED</b><p>No live sportsbook lines, injury reports, schedules or results are being fetched. For live props, record current opportunities, game state and when the evidence was checked. Add source-backed research manually. The app does not place bets.</p></div>
 <div class="stats"><article><small>IN REVIEW</small><strong id="stat-review">0</strong></article><article><small>APPROVED PICKS</small><strong id="stat-approved">0</strong></article><article><small>ACTIVE WAGERS</small><strong id="stat-active">0</strong></article><article><small>SETTLED NET P/L</small><strong id="stat-pnl">$0.00</strong></article></div>
