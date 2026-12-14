@@ -158,7 +158,9 @@ async function openGame(id){
  let researchData=researchResult.status==="fulfilled"?researchResult.value:null;
  const propBody=propsResult.status==="fulfilled"?propsResult.value:null;
  if(!propBody){
-  panel.innerHTML='<div class="panel"><p class="eyebrow">PLAYER PROP FEED NOT CONNECTED</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2><p class="muted">'+esc(propsResult.reason?.message||"No prop feed data returned.")+'</p><p class="muted">ESPN research inputs below are separate and may still be available. No player prop lines are fabricated.</p></div>'+renderResearch(researchData);
+  const feedError=String(propsResult.reason?.message||"No prop feed data returned.");
+  const friendlyError=feedError.includes("key is not configured")?"The free-tier third-party player-prop feed is not connected yet. ESPN scores and schedules are independent and do not require this feed. No prop lines will be invented.":feedError;
+  panel.innerHTML='<div class="panel"><p class="eyebrow">PLAYER PROP FEED NOT CONNECTED</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2><p class="muted">'+esc(friendlyError)+'</p><p class="muted">No player prop lines are fabricated. Game research inputs may still be available below.</p></div>'+renderResearch(researchData);
   return;
  }
  const rows=Array.isArray(propBody.data)?propBody.data:Array.isArray(propBody.props)?propBody.props:[];
