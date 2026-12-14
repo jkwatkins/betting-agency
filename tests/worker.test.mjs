@@ -37,13 +37,14 @@ test("Cloudflare worker keeps provider key server-side and caches successful pro
   };
   try {
     const env = { FANDUEL_API_KEY: "test-secret", ASSETS: assetStub };
-    const url = "https://example.workers.dev/api/fanduel/props?sport=nba&stat=points&limit=10";
+    const url = "https://example.workers.dev/api/fanduel/props?sport=nba&stat=points&event_id=fd-game-123&limit=10";
     const first = await worker.fetch(new Request(url), env);
     const firstBody = await first.json();
     const second = await worker.fetch(new Request(url), env);
     const secondBody = await second.json();
     assert.ok(calls > 0 && calls <= 8);
     assert.equal(authHeader, "Bearer test-secret");
+    assert.match(calledUrl, /event_id=fd-game-123/);
     assert.equal(firstBody.cached, false);
     assert.equal(secondBody.cached, true);
     assert.equal(JSON.stringify(firstBody).includes("test-secret"), false);
@@ -311,5 +312,31 @@ test("ESPN research attaches team names and recent results from both team schedu
     assert.equal(body.teamSchedules["1"].games[0].opponent, "Boston Celtics");
     assert.equal(body.teamSchedules["1"].games[0].outcome, "W");
     assert.equal(body.teamSchedules["1"].recordSummary, "15-10");
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("provider event lookup requires a key and caches event IDs for game matching", async () => {
+  const missing = await worker.fetch(new Request("https://example.workers.dev/api/fanduel/events?sport=nba"), { ASSETS: assetStub });
+  assert.equal(missing.status, 409);
+  const originalFetch = globalThis.fetch;
+  let calls = 0, authHeader = "";
+  globalThis.fetch = async (url, options) => {
+    calls++;
+    authHeader = options.headers.Authorization;
+    assert.match(String(url), /\/events\?sport=nba&limit=100/);
+    return new Response(JSON.stringify({ data: [{ id: "fd-game-123", home_team: "Boston Celtics", away_team: "Atlanta Hawks" }] }), { status: 200 });
+  };
+  try {
+    const env = { FANDUEL_API_KEY: "test-secret", ASSETS: assetStub };
+    const request = new Request("https://example.workers.dev/api/fanduel/events?sport=nba&limit=100");
+    const first = await worker.fetch(request, env);
+    const firstBody = await first.json();
+    const second = await worker.fetch(request, env);
+    const secondBody = await second.json();
+    assert.equal(first.status, 200);
+    assert.equal(firstBody.data[0].id, "fd-game-123");
+    assert.equal(secondBody.cached, true);
+    assert.equal(calls, 1);
+    assert.equal(authHeader, "Bearer test-secret");
   } finally { globalThis.fetch = originalFetch; }
 });
