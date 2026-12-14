@@ -6,7 +6,7 @@ A mobile-first sports research and wager-tracking workspace.
 
 The browser app supports manual research entry, a structured pick-review checklist, an approved-only parlay calculator, a wager tracker, a settled-win ledger, and JSON export. A server-side connector is now scaffolded for one source: FanDuel API, an independent third-party feed for NFL and NBA player props.
 
-**ESPN schedules and live game scores are connected** through ESPN's public scoreboard feed for NFL and NBA. The game board refreshes about every 20 seconds and displays game status, score, quarter/period, and clock when ESPN supplies them. ESPN score data is separate from sportsbook odds and player props. The optional FanDuel API third-party props feed still requires the user's free API key and a successful request. The app does not place wagers. Research and wager records remain in browser localStorage on the device where entered.
+**ESPN schedules and live game scores are connected** through ESPN's public scoreboard feed for NFL and NBA. The game board refreshes about every 20 seconds and displays game status, score, quarter/period, and clock when ESPN supplies them. ESPN score data is separate from sportsbook odds and player props. The FanDuel API third-party props feed supports a public no-key sample of up to five real props (five-minute delay); a free API key unlocks the larger 25-credit/month board. The app does not place wagers. Research and wager records remain in browser localStorage on the device where entered.
 
 ## ESPN research connector
 
@@ -33,7 +33,7 @@ Requires Node.js 20 or newer.
 4. Run npm start.
 5. Open http://127.0.0.1:3000.
 
-The ESPN schedule/scoreboard is available without a key. The separate provider props feed remains disconnected until a key is configured and a real props request succeeds. The server serves the UI and keeps the key out of browser code.
+The ESPN schedule/scoreboard is available without a key. Without a key, the separate provider props feed can return only the public sample (up to five rows); a configured key is required for the larger board. The server serves the UI and keeps the key out of browser code.
 
 ## Project coordination
 
