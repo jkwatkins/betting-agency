@@ -15,7 +15,11 @@ The browser app supports manual research entry, a structured pick-review checkli
 - No paid provider, subscription, paid endpoint, or automatic polling is used.
 - See [free feed setup and limits](docs/FANDUEL_FREE_FEED.md).
 
-## Run the app and API
+## Cloudflare deployment
+
+The repository now includes a Cloudflare Workers entry point, Wrangler configuration, and static assets in `public/`. See [Cloudflare deployment instructions](docs/CLOUDFLARE_DEPLOYMENT.md) to connect the existing `betting-agency-api` Worker to this GitHub repository. The GitHub-to-Cloudflare authorization must be approved in the Cloudflare account; it cannot be granted by a repository commit. The site can deploy before the optional FanDuel key is configured.
+
+## Run the app and API locally
 
 Requires Node.js 20 or newer.
 
