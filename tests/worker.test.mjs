@@ -18,6 +18,8 @@ test("Cloudflare worker reports feed disconnected without a key", async () => {
   const body = await response.json();
   assert.equal(body.provider.configured, false);
   assert.equal(body.liveDataConnected, false);
+  assert.equal(body.provider.publicSampleAvailable, true);
+  assert.equal(body.provider.publicSampleLimit, 5);
 });
 
 test("Cloudflare worker rejects unsupported sports without calling upstream", async () => {
@@ -242,5 +244,72 @@ test("ESPN league failures do not hide games returned by the other league", asyn
     assert.ok(requested.length > 0 && requested.length <= 24);
     assert.ok(requested.every(url => /dates=\d{8}&limit=100$/.test(url)));
     assert.ok(requested.every(url => !/dates=\d{8}-\d{8}/.test(url)));
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("Cloudflare worker returns a five-row public props sample without exposing a key", async () => {
+  const originalFetch = globalThis.fetch;
+  let calledUrl = "", authHeader = null;
+  globalThis.fetch = async (url, options) => {
+    calledUrl = String(url);
+    authHeader = options.headers.Authorization || null;
+    return new Response(JSON.stringify({ data: [{ player: "Sample Player", event_id: "event-1" }] }), { status: 200 });
+  };
+  try {
+    const response = await worker.fetch(new Request("https://example.workers.dev/api/fanduel/props?sport=nba&limit=100"), { ASSETS: assetStub });
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.match(calledUrl, /limit=5/);
+    assert.equal(authHeader, null);
+    assert.equal(body.sampleMode, true);
+    assert.equal(body.sampleLimit, 5);
+    assert.match(body.feedNotice, /five real props/i);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("ESPN date-specific game request queries only the requested local calendar day", async () => {
+  const originalFetch = globalThis.fetch;
+  const requested = [];
+  globalThis.fetch = async url => {
+    requested.push(String(url));
+    return new Response(JSON.stringify({ events: [] }), { status: 200 });
+  };
+  try {
+    const response = await worker.fetch(new Request("https://example.workers.dev/api/games?sport=all&date=20261214&days=0"), { ASSETS: assetStub });
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.windowDays, 0);
+    assert.equal(requested.length, 2);
+    assert.ok(requested.every(url => url.includes("dates=20261214&limit=100")));
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("ESPN research attaches team names and recent results from both team schedules", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async url => {
+    const value = String(url);
+    if (value.includes("/summary?event=")) return new Response(JSON.stringify({ header: { id: "991" } }), { status: 200 });
+    if (value.endsWith("/injuries")) return new Response(JSON.stringify({ injuries: [] }), { status: 200 });
+    if (value.endsWith("/teams/1/schedule")) return new Response(JSON.stringify({
+      team: { id: "1", displayName: "Atlanta Hawks", recordSummary: "15-10" },
+      events: [{ id: "h2h-1", date: "2026-12-10T00:00:00Z", competitions: [{ competitors: [
+        { homeAway: "home", winner: true, score: { displayValue: "112" }, team: { id: "1", displayName: "Atlanta Hawks" } },
+        { homeAway: "away", winner: false, score: { displayValue: "105" }, team: { id: "2", displayName: "Boston Celtics" } }
+      ], status: { type: { state: "post", completed: true } } }] }]
+    }), { status: 200 });
+    if (value.endsWith("/teams/2/schedule")) return new Response(JSON.stringify({
+      team: { id: "2", displayName: "Boston Celtics", recordSummary: "17-8" }, events: []
+    }), { status: 200 });
+    throw new Error("Unexpected ESPN request: " + value);
+  };
+  try {
+    const response = await worker.fetch(new Request("https://example.workers.dev/api/research/game?sport=nba&event=991&teams=1,2"), { ASSETS: assetStub });
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.coverage.teamSchedulesReturned, 2);
+    assert.equal(body.teamSchedules["1"].teamName, "Atlanta Hawks");
+    assert.equal(body.teamSchedules["1"].games[0].opponent, "Boston Celtics");
+    assert.equal(body.teamSchedules["1"].games[0].outcome, "W");
+    assert.equal(body.teamSchedules["1"].recordSummary, "15-10");
   } finally { globalThis.fetch = originalFetch; }
 });
