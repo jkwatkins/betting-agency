@@ -8,6 +8,10 @@ The browser app supports manual research entry, a structured pick-review checkli
 
 **ESPN schedules and live game scores are connected** through ESPN's public scoreboard feed for NFL and NBA. The game board refreshes about every 20 seconds and displays game status, score, quarter/period, and clock when ESPN supplies them. ESPN score data is separate from sportsbook odds and player props. The optional FanDuel API third-party props feed still requires the user's free API key and a successful request. The app does not place wagers. Research and wager records remain in browser localStorage on the device where entered.
 
+## ESPN research connector
+
+The selected-game research panel can request ESPN game summaries, league injury reports, exact-name player search, and athlete game logs. Player logs are attached only after a unique exact-name match; unresolved identities remain unknown. See [ESPN research connector details](docs/ESPN_RESEARCH.md). ESPN's public endpoints are unofficial and may change.
+
 ## Free data source
 
 - Provider: FanDuel API at https://fanduelapi.com (not affiliated with FanDuel).
