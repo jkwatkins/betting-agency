@@ -1,0 +1,80 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const source = fs.readFileSync(path.join(__dirname, '..', 'public', 'games.js'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
+
+function game(id, status, name) {
+  return {
+    id, sport: 'nfl', league: 'NFL', status, startTime: '2026-12-14T20:00:00Z',
+    statusDetail: status === 'live' ? '2nd Quarter' : 'Scheduled',
+    displayClock: status === 'live' ? '08:12' : null, period: status === 'live' ? 2 : null,
+    home: { name: name + ' Home', abbreviation: 'HOM', score: status === 'live' ? '14' : null },
+    away: { name: name + ' Away', abbreviation: 'AWY', score: status === 'live' ? '7' : null },
+    venue: 'Test Stadium'
+  };
+}
+
+function boot() {
+  const elements = new Map();
+  const get = id => {
+    if (!elements.has(id)) elements.set(id, {
+      id, innerHTML: '', textContent: '', disabled: false, listeners: {},
+      addEventListener(type, fn) { this.listeners[type] = fn; },
+      querySelectorAll() { return []; }
+    });
+    return elements.get(id);
+  };
+  const calls = [];
+  const events = [game('live-1', 'live', 'Live'), game('upcoming-1', 'upcoming', 'Next'), game('final-1', 'completed', 'Old')];
+  const document = { hidden: false, getElementById: get };
+  const fetch = async url => {
+    calls.push(String(url));
+    if (String(url).startsWith('/api/games')) return {
+      ok: true, json: async () => ({ events, observedAt: '2026-12-14T17:00:00Z', cached: false })
+    };
+    if (String(url).startsWith('/api/fanduel/props')) return {
+      ok: true, json: async () => ({
+        source: 'Test props feed', fetchedAt: '2026-12-14T17:00:00Z',
+        data: [{ event_id: 'live-1', player: 'Test Player', stat: 'rushing_yards', line: 42.5 }]
+      })
+    };
+    throw new Error('Unexpected request: ' + url);
+  };
+  vm.runInNewContext(source, { document, fetch, setInterval() {} }, { filename: 'public/games.js' });
+  return { get, calls };
+}
+
+test('game board displays only live and upcoming games', async () => {
+  const app = boot();
+  await new Promise(resolve => setImmediate(resolve));
+  const grid = app.get('game-grid').innerHTML;
+  assert.match(grid, /Live Home/);
+  assert.match(grid, /Next Home/);
+  assert.doesNotMatch(grid, /Old Home/);
+  assert.match(app.get('game-status').textContent, /1 live · 1 upcoming/);
+});
+
+test('selected game props are not promoted to picks without supporting evidence', async () => {
+  const app = boot();
+  await new Promise(resolve => setImmediate(resolve));
+  const grid = app.get('game-grid');
+  grid.listeners.click({
+    target: { closest(selector) { return selector === '[data-game-id]' ? { dataset: { gameId: 'live-1' } } : null; } }
+  });
+  await new Promise(resolve => setImmediate(resolve));
+  const detail = app.get('game-detail').innerHTML;
+  assert.match(detail, /Test Player/);
+  assert.match(detail, /RESEARCH STATUS · NOT CLEARED/);
+  assert.match(detail, /NO PICK RECOMMENDATION/);
+  assert.ok(app.calls.some(url => url.startsWith('/api/fanduel/props')));
+});
+
+test('dashboard accurately distinguishes ESPN scores from disconnected props and research feeds', () => {
+  assert.match(html, /ESPN SCORES CONNECTED/);
+  assert.match(html, /player game logs/);
+  assert.doesNotMatch(html, /LIVE DATA IS NOT CONNECTED/);
+});
