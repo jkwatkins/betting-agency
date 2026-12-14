@@ -60,3 +60,10 @@
 - **Blocked** — requires a dependency, permission, or decision.
 - **Needs verification** — implementation exists but has not passed its acceptance check.
 - **Done** — acceptance check passed and evidence is recorded.
+
+
+## Live-pick quality incident — 2026-12-13
+
+A review was recorded for the Christian McCaffrey over 3.5 receptions pick after the user reported that he had three catches and was unlikely to catch another. The event was not confirmed final at review time, so the wager remains pending until official settlement.
+
+The review is documented in [PICK_REVIEW_CHRISTIAN_MCCAFFREY_2026-12-13.md](PICK_REVIEW_CHRISTIAN_MCCAFFREY_2026-12-13.md). It adds stricter opportunity-volume, game-state, timestamp, contrarian-review, and settlement requirements. The current static MVP has no live feed and cannot independently validate in-game statistics.
