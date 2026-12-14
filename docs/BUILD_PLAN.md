@@ -116,3 +116,7 @@ The review is documented in [PICK_REVIEW_CHRISTIAN_MCCAFFREY_2026-12-13.md](PICK
 - Audit history is included in the full JSON backup because it is stored with browser data.
 - **Static validation passed:** inline JavaScript parses; source checks confirm the new navigation/section, distinct recommendation counters, historical loss seed, approval-to-pending flow, user-confirmed settlement controls, and audit logging paths.
 - **Needs browser verification:** localStorage migration/seed persistence, approval and settlement interactions, backup/restore round-trip, and mobile layout have not yet been exercised in a real browser.
+
+- **Compatibility fix:** JSON restore now accepts older backups that predate the recommendation/audit fields. It initializes those fields safely, carries forward the known historical 0–1 recommendation result when absent, and records the restore event in the audit trail.
+- **Static re-check after compatibility fix:** inline JavaScript parses successfully; the recommendation view, separate result counters, approval-to-pending path, result confirmation, audit events, export inclusion, and old-backup migration anchors are present.
+- **Browser QA remains open:** this GitHub-hosted static page has not been exercised in a real browser session here. No claim of end-to-end or mobile interaction testing is made.
