@@ -79,3 +79,12 @@ The review is documented in [PICK_REVIEW_CHRISTIAN_MCCAFFREY_2026-12-13.md](PICK
 - **Corrected:** The review-start toast now says six checks, matching the actual approval gate.
 - **Passed static check:** The current inline JavaScript parses successfully; a source-level check confirms all six review checks are present and the approval gate requires every check.
 - **Performance record:** First recommendation (Christian McCaffrey over 3.5 receptions) confirmed by user as a loss. Running record: 0–1. This must remain visible in future performance reviews; do not erase or reclassify it.
+
+
+## Implementation update — research protocol — 2026-12-13
+
+- Added `docs/PREGAME_RESEARCH_PROTOCOL.md` as the required research and approval standard for all future betting cards.
+- The protocol requires event/time validation, venue weather, official availability/inactives, matchup and player opportunity review, exact sportsbook line/price/timestamp, independent challenge, parlay-correlation review, and a no-bet option when a third leg is weak.
+- It requires card-style presentation with individual leg cards, clear risk/counterargument, and verified-price status.
+- It distinguishes research recommendations from user-approved tracked picks and actual wagers; no recommendation is counted before approval and exact market/price capture.
+- This is a documentation/process change only. It does not create autonomous background agents or connect live sportsbook feeds.
