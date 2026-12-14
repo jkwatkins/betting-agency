@@ -150,21 +150,29 @@ function providerStatus(env) {
 }
 const MCP_BASE = "https://fanduelapi.com/api/mcp";
 async function mcpRequest(message) {
-  const response = await fetch(MCP_BASE, {
-    method: "POST",
-    headers: { "content-type": "application/json", "accept": "application/json, text/event-stream" },
-    body: JSON.stringify(message)
-  });
-  const raw = await response.text();
-  let payload;
-  try { payload = JSON.parse(raw); }
-  catch {
-    const dataLine = raw.split("\n").find(line => line.startsWith("data: "));
-    if (!dataLine) throw new Error("FanDuel sample MCP returned an unreadable response.");
-    payload = JSON.parse(dataLine.slice(6));
-  }
-  if (!response.ok || payload.error) throw new Error(payload.error?.message || payload.error || "FanDuel sample MCP request failed.");
-  return payload.result || {};
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
+  try {
+    const response = await fetch(MCP_BASE, {
+      method: "POST",
+      headers: { "content-type": "application/json", "accept": "application/json, text/event-stream" },
+      body: JSON.stringify(message),
+      signal: controller.signal
+    });
+    const raw = await response.text();
+    let payload;
+    try { payload = JSON.parse(raw); }
+    catch {
+      const dataLine = raw.split("\n").find(line => line.startsWith("data: "));
+      if (!dataLine) throw new Error("FanDuel sample MCP returned an unreadable response.");
+      payload = JSON.parse(dataLine.slice(6));
+    }
+    if (!response.ok || payload.error) throw new Error(payload.error?.message || payload.error || "FanDuel sample MCP request failed.");
+    return payload.result || {};
+  } catch (error) {
+    if (error.name === "AbortError") throw new Error("FanDuel public sample request timed out.");
+    throw error;
+  } finally { clearTimeout(timeout); }
 }
 function sampleResultPayload(result) {
   if (result.structuredContent && typeof result.structuredContent === "object") return result.structuredContent;
