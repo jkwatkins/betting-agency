@@ -53,10 +53,18 @@ async function fetchScoreboardDay(league, date, ttl) {
 async function games(request) {
   const url = new URL(request.url);
   const sport = (url.searchParams.get("sport") || "all").toLowerCase();
-  const days = Math.min(14, Math.max(1, Number(url.searchParams.get("days")) || 7));
+  const dateParam = url.searchParams.get("date") || "";
+  const daysValue = url.searchParams.get("days");
+  const days = dateParam ? 0 : Math.min(14, Math.max(0, daysValue === null ? 7 : Number(daysValue) || 0));
   if (!["all", "nfl", "nba"].includes(sport)) return json({ error: "Sport must be all, nfl, or nba." }, 400);
   const now = new Date();
-  const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  let today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  if (dateParam) {
+    if (!/^\d{8}$/.test(dateParam)) return json({ error: "Date must use YYYYMMDD." }, 400);
+    const parsed = new Date(Date.UTC(Number(dateParam.slice(0,4)), Number(dateParam.slice(4,6))-1, Number(dateParam.slice(6,8))));
+    if (dateKey(parsed) !== dateParam) return json({ error: "Date is not a valid calendar day." }, 400);
+    today = parsed;
+  }
   const dates = Array.from({ length: days + 1 }, (_, offset) => {
     const date = new Date(today.getTime() + offset * 86400000);
     return { key: dateKey(date), ttl: offset === 0 ? SCOREBOARD_TODAY_TTL_MS : SCOREBOARD_FUTURE_TTL_MS };
@@ -107,17 +115,20 @@ function providerStatus(env) {
     plan: "free-only",
     monthlyCreditsAdvertised: 25,
     delaySeconds: 300,
-    automaticPolling: false
+    automaticPolling: false,
+    publicSampleAvailable: true,
+    publicSampleLimit: 5
   };
 }
 async function props(request, env) {
   const url = new URL(request.url);
   const sport = (url.searchParams.get("sport") || "").toLowerCase();
   const stat = (url.searchParams.get("stat") || "").toLowerCase();
-  const limit = Math.min(100, Math.max(1, Number(url.searchParams.get("limit")) || 100));
+  const requestedLimit = Math.min(100, Math.max(1, Number(url.searchParams.get("limit")) || 100));
   if (!["nfl", "nba"].includes(sport)) return json({ error: "Sport must be nfl or nba." }, 400);
   if (stat && !/^[a-z0-9_]{1,48}$/.test(stat)) return json({ error: "Invalid market filter." }, 400);
-  if (!env.FANDUEL_API_KEY) return json({ error: "Free FanDuel API key is not configured on the server." }, 409);
+  const sampleMode = !env.FANDUEL_API_KEY;
+  const limit = sampleMode ? Math.min(5, requestedLimit) : requestedLimit;
   const params = new URLSearchParams({ sport, limit: String(limit) });
   if (stat) params.set("stat", stat);
   const key = params.toString(), cached = responseCache.get(key), now = Date.now();
@@ -125,13 +136,12 @@ async function props(request, env) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 12000);
   try {
-    const upstream = await fetch(API_BASE + "/props?" + params.toString(), {
-      headers: { "Authorization": "Bearer " + env.FANDUEL_API_KEY, "Accept": "application/json" },
-      signal: controller.signal
-    });
+    const headers = { "Accept": "application/json", "X-User-Request": "Show verified player props for the selected game in Betting Agency." };
+    if (env.FANDUEL_API_KEY) headers.Authorization = "Bearer " + env.FANDUEL_API_KEY;
+    const upstream = await fetch(API_BASE + "/props?" + params.toString(), { headers, signal: controller.signal });
     const payload = await upstream.json().catch(() => ({}));
     if (!upstream.ok) return json({ error: payload.error || payload.message || "FanDuel API request failed." }, upstream.status);
-    const body = { ...payload, source: "FanDuel API (independent third party)", fetchedAt: new Date().toISOString(), cached: false };
+    const body = { ...payload, source: "FanDuel API (independent third party)", sampleMode, sampleLimit: sampleMode ? 5 : null, feedNotice: sampleMode ? "Public sample mode: up to five real props, delayed five minutes. Configure FANDUEL_API_KEY for the larger free-plan board." : null, fetchedAt: new Date().toISOString(), cached: false };
     responseCache.set(key, { at: Date.now(), body });
     return json(body);
   } catch (error) {
