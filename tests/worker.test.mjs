@@ -136,3 +136,46 @@ test("ESPN scoreboard normalization includes live scores, period, clock and sour
     assert.equal(body.events[0].statusDetail, "3rd Quarter");
   } finally { globalThis.fetch = originalFetch; }
 });
+
+test("ESPN research endpoint returns game summary and injury data with source timestamps", async () => {
+  const originalFetch = globalThis.fetch;
+  const requested = [];
+  globalThis.fetch = async url => {
+    requested.push(String(url));
+    if (String(url).includes("/summary?event=")) return new Response(JSON.stringify({ header: { id: "987", name: "Away at Home" } }), { status: 200 });
+    if (String(url).endsWith("/injuries")) return new Response(JSON.stringify({ injuries: [] }), { status: 200 });
+    throw new Error("Unexpected ESPN request");
+  };
+  try {
+    const response = await worker.fetch(new Request("https://example.workers.dev/api/research/game?sport=nfl&event=987"), { ASSETS: assetStub });
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.eventId, "987");
+    assert.equal(body.coverage.gameSummary, true);
+    assert.equal(body.coverage.injuries, true);
+    assert.ok(body.observedAt);
+    assert.equal(requested.length, 2);
+    assert.ok(requested.some(url => url.includes("football/nfl/summary?event=987")));
+    assert.ok(requested.some(url => url.endsWith("football/nfl/injuries")));
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("ESPN research endpoint supports athlete game logs and rejects invalid IDs", async () => {
+  const invalid = await worker.fetch(new Request("https://example.workers.dev/api/research/game?sport=nfl&event=abc"), { ASSETS: assetStub });
+  assert.equal(invalid.status, 400);
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async url => {
+    if (String(url).includes("/summary?event=")) return new Response(JSON.stringify({ header: { id: "988" } }), { status: 200 });
+    if (String(url).endsWith("/injuries")) return new Response(JSON.stringify({ injuries: [] }), { status: 200 });
+    if (String(url).includes("/athletes/12345/gamelog")) return new Response(JSON.stringify({ events: [] }), { status: 200 });
+    throw new Error("Unexpected ESPN request: " + url);
+  };
+  try {
+    const response = await worker.fetch(new Request("https://example.workers.dev/api/research/game?sport=nba&event=988&players=12345"), { ASSETS: assetStub });
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.coverage.playerLogsRequested, 1);
+    assert.equal(body.coverage.playerLogsReturned, 1);
+    assert.ok(body.playerLogs["player:12345"]);
+  } finally { globalThis.fetch = originalFetch; }
+});
