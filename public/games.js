@@ -26,7 +26,38 @@ function matchPropToGame(prop,game){
  const home=(game.home.name+" "+game.home.abbreviation).toLowerCase(),away=(game.away.name+" "+game.away.abbreviation).toLowerCase();
  return text.includes(game.home.abbreviation.toLowerCase())&&text.includes(game.away.abbreviation.toLowerCase()) || (text.includes(game.home.name.toLowerCase())&&text.includes(game.away.name.toLowerCase())) || (home.trim()&&away.trim()&&text.includes(game.home.name.toLowerCase())&&text.includes(game.away.name.toLowerCase()));
 }
-function renderProps(rows,game,meta){
+
+function collectInjuries(payload){
+ const found=[],seen=new Set();
+ function walk(node,teamName){
+  if(!node||typeof node!=="object")return;
+  if(Array.isArray(node)){node.forEach(item=>walk(item,teamName));return;}
+  const team=node.team?.displayName||node.team?.name||node.team?.abbreviation||teamName||"Team not identified";
+  const athlete=node.athlete||node.player;
+  const status=node.status?.type?.description||node.status?.type?.name||node.status?.description||node.status?.name||node.status;
+  if(athlete&&(typeof status==="string"||node.details)){
+   const name=athlete.displayName||athlete.fullName||athlete.name;
+   if(name){const key=name+"|"+String(status||"");if(!seen.has(key)){seen.add(key);found.push({name,team,status:typeof status==="string"?status:"Status not supplied",detail:node.details?.detail||node.details?.type||node.injury||node.description||""});}}
+  }
+  for(const [key,value] of Object.entries(node)){if(key!=="athlete"&&key!=="player")walk(value,team);}
+ }
+ walk(payload,"");return found;
+}
+async function loadGameResearch(game,rows){
+ const ids=[...new Set(rows.map(p=>p.espn_athlete_id||p.espnAthleteId).filter(id=>/^\\d{1,12}$/.test(String(id||""))))].slice(0,8);
+ const url="/api/research/game?sport="+encodeURIComponent(game.sport)+"&event="+encodeURIComponent(game.id)+(ids.length?"&players="+ids.join(","):"");
+ const response=await fetch(url,{cache:"no-store"});const body=await response.json();
+ if(!response.ok)throw new Error(body.error||"ESPN research request failed.");return body;
+}
+function renderResearch(data){
+ if(!data)return '<div class="notice"><b>RESEARCH FEEDS UNAVAILABLE</b><p>Game summary, injuries and player logs could not be retrieved. No analysis has been inferred.</p></div>';
+ const injuries=collectInjuries(data.injuries),summaryOk=Boolean(data.coverage?.gameSummary),injuryOk=Boolean(data.coverage?.injuries),logs=Object.entries(data.playerLogs||{});
+ const injuryHtml=injuries.length?injuries.map(item=>'<div class="prop-row"><div><b>'+esc(item.name)+'</b><small>'+esc(item.team)+' · '+esc(item.status)+(item.detail?' · '+esc(item.detail):'')+'</small></div></div>').join(""):'<p class="muted">'+(injuryOk?"ESPN returned no injury rows for this league feed.":"Injury report unavailable.")+'</p>';
+ const logHtml=logs.length?logs.map(([key])=>'<div class="prop-row"><div><b>ESPN player log · '+esc(key.replace("player:",""))+'</b><small>Game-log data returned. Review the underlying game-by-game categories and dates before making a market-specific comparison.</small></div></div>').join(""):'<p class="muted">No ESPN player IDs were supplied by the prop feed, so player-specific game logs could not yet be matched automatically.</p>';
+ const errors=Object.entries(data.errors||{}).map(([key,value])=>key+": "+value).join(" · ");
+ return '<div class="panel"><div class="itemtop"><div><p class="eyebrow">ESPN RESEARCH INPUTS</p><h2>Game context & availability</h2></div><span class="badge">'+(summaryOk&&injuryOk?"FEEDS RETURNED":"PARTIAL DATA")+'</span></div><div class="split"><span>Game summary</span><b>'+(summaryOk?"Received":"Unavailable")+'</b></div><div class="split"><span>League injury report</span><b>'+(injuryOk?"Received":"Unavailable")+'</b></div><div class="split"><span>Injury entries identified</span><b>'+injuries.length+'</b></div><div class="split"><span>Player logs returned</span><b>'+logs.length+'</b></div><p class="eyebrow">INJURY & AVAILABILITY</p>'+injuryHtml+'<p class="eyebrow">PLAYER GAME LOG COVERAGE</p>'+logHtml+'<p class="muted">Source: ESPN public game summary, injury report and athlete logs · Retrieved '+esc(data.observedAt||"timestamp unavailable")+'. ESPN endpoints are unofficial and may change. This is context, not a recommendation.</p>'+(errors?'<p class="muted">Feed errors: '+esc(errors)+'</p>':'')+'</div>';
+}
+function renderProps(rows,game,meta,researchData){
  const grouped=new Map();
  for(const p of rows){const player=p.player||p.player_name||p.participant||p.name||"Player not identified",market=p.stat||p.market||p.market_name||p.prop_type||"Market not identified",key=player+"|"+market+"|"+String(p.line??p.point??"")+"|"+String(p.sportsbook||p.book||"");if(!grouped.has(key))grouped.set(key,p);}
  const items=[...grouped.values()];
@@ -37,20 +68,31 @@ function renderProps(rows,game,meta){
   const book=p.sportsbook||p.book;
   const checks=[hasLine?"Exact prop line supplied: "+line+".":"No exact prop line supplied — do not evaluate this market yet.",hasPrice?"A price is present in the feed; verify the same line and price in your sportsbook.":"No over/under price supplied — market price is unverified.",book?"Feed identifies "+book+" as the book/source; confirm the actual offer.":"Sportsbook is not identified in this record.","Player game logs, recent opportunity/usage, opponent defense, official injury/practice status and relevant weather are not attached to this prop yet."];
   return '<div class="prop-row"><div><b>'+esc(p.player||p.player_name||p.participant||p.name||"Player not identified")+' · '+esc(p.stat||p.market||p.market_name||p.prop_type||"Market not identified")+'</b><small>Line '+esc(line??"not supplied")+' · '+esc(book||"Sportsbook not specified")+'</small><div class="research-note"><b>RESEARCH STATUS · NOT CLEARED</b>'+checks.map(x=>'<small>'+esc(x)+'</small>').join("")+'<small><b>Current decision: NO PICK RECOMMENDATION.</b> The evidence needed to explain why this player should go over or under is incomplete. Avoid treating this line as a researched pick until those checks are populated and the price is verified.</small></div></div><div class="prop-price">Over '+esc(over??"—")+'<br>Under '+esc(under??"—")+'</div></div>';
- }).join("")+'<div class="notice"><b>RESEARCH COVERAGE CHECK</b><p>Game selection and prop retrieval are connected. A pick recommendation requires current player performance and opportunity data, opponent context, official availability, exact market price and a contrarian review. Missing evidence stays marked unknown — it is never invented.</p></div></div>';
+ }).join("")+'<div class="notice"><b>RESEARCH COVERAGE CHECK</b><p>Game selection and prop retrieval are connected. A pick recommendation requires current player performance and opportunity data, opponent context, official availability, exact market price and a contrarian review. Missing evidence stays marked unknown — it is never invented.</p></div></div>'+renderResearch(researchData);
 }
 async function openGame(id){
  const game=state.events.find(g=>String(g.id)===String(id));if(!game)return;state.selected=game;
- const panel=$("game-detail");panel.innerHTML='<div class="panel"><p class="eyebrow">LOADING ALL AVAILABLE PROPS</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2><p class="muted">Fetching the unfiltered available '+esc(game.league)+' prop feed and matching it to this event…</p></div>';
- try{
-  const response=await fetch("/api/fanduel/props?sport="+encodeURIComponent(game.sport)+"&limit=100",{cache:"no-store"});const body=await response.json();if(!response.ok)throw new Error(body.error||"Player-prop feed is unavailable.");
-  const rows=Array.isArray(body.data)?body.data:Array.isArray(body.props)?body.props:[];
-  const matched=rows.filter(p=>matchPropToGame(p,game));
-  if(!matched.length){
-   panel.innerHTML='<div class="panel"><p class="eyebrow">PROP FEED COVERAGE</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2><p class="muted">The feed returned '+rows.length+' '+esc(game.league)+' props, but did not provide a reliable event identifier or team matchup for this game. I will not attach another game’s props to this matchup.</p><p class="muted">Source: '+esc(body.source||"FanDuel API")+' · Retrieved '+esc(body.fetchedAt||"timestamp unavailable")+'</p></div>';return;
-  }
-  panel.innerHTML=renderProps(matched,game,body);
- }catch(error){panel.innerHTML='<div class="panel"><p class="eyebrow">PROP FEED NOT CONNECTED</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2><p class="muted">'+esc(error.message)+'</p><p class="muted">The game schedule is available, but no prop lines are being fabricated. Configure the existing free provider key on the server to load props.</p></div>';}
+ const panel=$("game-detail");panel.innerHTML='<div class="panel"><p class="eyebrow">LOADING GAME RESEARCH</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2><p class="muted">Fetching player props, ESPN game context and injury information…</p></div>';
+ const [propsResult,researchResult]=await Promise.allSettled([
+  fetch("/api/fanduel/props?sport="+encodeURIComponent(game.sport)+"&limit=100",{cache:"no-store"}).then(async response=>{const body=await response.json();if(!response.ok)throw new Error(body.error||"Player-prop feed is unavailable.");return body;}),
+  loadGameResearch(game,[])
+ ]);
+ let researchData=researchResult.status==="fulfilled"?researchResult.value:null;
+ const propBody=propsResult.status==="fulfilled"?propsResult.value:null;
+ if(!propBody){
+  panel.innerHTML='<div class="panel"><p class="eyebrow">PLAYER PROP FEED NOT CONNECTED</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2><p class="muted">'+esc(propsResult.reason?.message||"No prop feed data returned.")+'</p><p class="muted">ESPN research inputs below are separate and may still be available. No player prop lines are fabricated.</p></div>'+renderResearch(researchData);
+  return;
+ }
+ const rows=Array.isArray(propBody.data)?propBody.data:Array.isArray(propBody.props)?propBody.props:[];
+ const matched=rows.filter(p=>matchPropToGame(p,game));
+ if(!matched.length){
+  panel.innerHTML='<div class="panel"><p class="eyebrow">PROP FEED COVERAGE</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2><p class="muted">The feed returned '+rows.length+' '+esc(game.league)+' props, but did not provide a reliable event identifier or team matchup for this game. I will not attach another game’s props to this matchup.</p><p class="muted">Source: '+esc(propBody.source||"FanDuel API")+' · Retrieved '+esc(propBody.fetchedAt||"timestamp unavailable")+'</p></div>'+renderResearch(researchData);
+  return;
+ }
+ if(researchResult.status==="fulfilled"){
+  try{researchData=await loadGameResearch(game,matched);}catch(error){researchData={observedAt:new Date().toISOString(),errors:{research:error.message},coverage:{},injuries:null,playerLogs:{}};}
+ }
+ panel.innerHTML=renderProps(matched,game,propBody,researchData);
 }
 $("game-refresh").addEventListener("click",loadGames);
 $("game-sport-filters").addEventListener("click",event=>{const button=event.target.closest("[data-game-sport]");if(!button)return;state.sport=button.dataset.gameSport;$("game-sport-filters").querySelectorAll("button").forEach(b=>b.classList.toggle("selected",b===button));renderGames()});
