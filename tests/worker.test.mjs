@@ -110,7 +110,7 @@ test("Cloudflare worker rejects unsupported game-board sports", async () => {
 test("ESPN scoreboard normalization includes live scores, period, clock and source metadata", async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async url => {
-    assert.match(String(url), /site\\.api\\.espn\\.com/);
+    assert.match(String(url), /site\.api\.espn\.com/);
     return new Response(JSON.stringify({ events: [{
       id: "live-456", name: "Away at Home", date: "2026-12-14T20:00:00Z",
       competitions: [{
