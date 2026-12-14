@@ -138,4 +138,4 @@ The review is documented in [PICK_REVIEW_CHRISTIAN_MCCAFFREY_2026-12-13.md](PICK
 - Defined normalized contracts for events, market quotes, player/team evidence, availability, research findings, and candidate decisions.
 - Documented backend-only secret handling, provider evaluation criteria, stale/missing-data behavior, and staged delivery milestones.
 - **Status:** architecture foundation committed; no provider has been selected and no live feed/backend integration is claimed.
-- **CI:** the smoke-test workflow for commit `fa472884fb49679f76ade7deb689257a7b41fbc7` was still running at the time of this update; final result must be checked before marking tests passed.
+- **CI passed:** GitHub Actions run `49193440244` completed successfully for commit `fa472884fb49679f76ade7deb689257a7b41fbc7`; all three smoke tests passed. This verifies the Node smoke-test harness, not browser/mobile end-to-end behavior.
