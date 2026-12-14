@@ -13,8 +13,8 @@ Betting Agency now targets one provider only: FanDuel API (fanduelapi.com), an i
 The provider may offer paid upgrades, but Betting Agency does not use, enable, or subscribe to them.
 
 ## Public sample mode
-- The API playground documents a no-key public sample of up to five real props, delayed five minutes.
-- Betting Agency requests this sample without sending or storing a key, and labels it as sample data.
+- The provider exposes a no-key `get_sample_props` tool through its MCP server; it returns up to five real props, delayed five minutes. The REST endpoints still require a key.
+- Betting Agency calls the provider's public MCP sample tool without sending or storing a key, and labels the result as sample data.
 - The sample is not a complete game prop board and may not contain a selected matchup.
 
 ## Full free-plan setup
