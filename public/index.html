@@ -29,7 +29,13 @@ footer{border-top:1px solid var(--line);padding:20px 0;color:#9B89AE;font-size:9
 .game-board h1{font-size:27px;margin:7px 0}
 .game-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:16px 0}
 .game-toolbar .filters{margin:0}
-.game-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.game-grid{display:flex;gap:12px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;padding:4px 2px 16px;scrollbar-width:thin;scrollbar-color:#72529a #21182d}
+.game-card{flex:0 0 min(320px,82vw);scroll-snap-align:start}
+.game-detail{display:none;position:fixed;inset:0;z-index:50;overflow-y:auto;background:rgba(10,7,17,.98);padding:22px max(16px,calc((100vw - 1120px)/2)) 42px}
+.game-detail.is-open{display:block}.game-detail-page{max-width:1120px;margin:0 auto}
+.game-detail-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 18px}
+body.game-detail-open{overflow:hidden}
+@media(max-width:700px){.game-grid{gap:9px}.game-card{flex-basis:84vw}.game-detail{padding:12px 13px 32px}.game-detail-top{position:sticky;top:0;z-index:2;background:#100b19;padding:8px 0}}
 .game-card{width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;color:var(--text)}
 .game-card:active,.game-card:hover{border-color:var(--gold)}
 .game-card .game-state{font-size:9px;color:var(--gold);letter-spacing:1px;font-weight:bold}
@@ -44,7 +50,7 @@ footer{border-top:1px solid var(--line);padding:20px 0;color:#9B89AE;font-size:9
 .prop-row small{display:block;color:var(--muted);font-size:10px;margin-top:5px}
 .prop-price{text-align:right;font-size:11px;white-space:nowrap}
 .game-state-live{color:#72D8B3!important}
-@media(max-width:700px){.game-grid{grid-template-columns:1fr}.game-board h1{font-size:25px}.prop-row{gap:8px}}
+@media(max-width:700px){.game-board h1{font-size:25px}.prop-row{gap:8px}}
 
 .research-note{margin-top:10px;padding:10px 11px;border:1px solid #60452d;border-left:3px solid var(--gold);border-radius:8px;background:#24192f}.research-note b{display:block;color:var(--gold);font-size:10px;letter-spacing:.7px}.research-note small{display:block;color:#D2C4DE;font-size:10px;line-height:1.55;margin-top:5px}
 
@@ -55,7 +61,7 @@ main{max-width:1600px;padding:0 25px 36px}
 .ops-header{height:76px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:16px;color:var(--text);margin-bottom:6px}
 .ops-brand{display:flex;align-items:center;gap:12px}.ops-mark{width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#bd91ff,#6e42b8);display:grid;place-items:center;color:white;font-size:21px;font-weight:900;box-shadow:0 8px 30px #8d5bcb55}
 .ops-brand b{display:block;font-size:16px;letter-spacing:.1em}.ops-brand b i{font-style:normal;color:var(--gold)}.ops-brand small{display:block;color:var(--muted);font-size:9px;letter-spacing:.14em;margin-top:3px}
-.ops-header-right{display:flex;align-items:center;gap:10px}.ops-live,.ops-clock{border:1px solid var(--line);border-radius:999px;padding:8px 12px;background:#171124aa;color:var(--muted);font-size:10px;letter-spacing:.06em;white-space:nowrap}.ops-live i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-right:7px;box-shadow:0 0 10px #62d6a4}
+.ops-header-right{display:flex;align-items:center;gap:10px}.ops-clock{display:none!important}.ops-live,.ops-clock{border:1px solid var(--line);border-radius:999px;padding:8px 12px;background:#171124aa;color:var(--muted);font-size:10px;letter-spacing:.06em;white-space:nowrap}.ops-live i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-right:7px;box-shadow:0 0 10px #62d6a4}
 .view{padding:25px 0 29px;border-bottom:1px solid #2a2037;scroll-margin-top:12px}
 h1{font-size:clamp(27px,4vw,37px);letter-spacing:-.045em;margin:7px 0 5px}h2{font-size:17px;letter-spacing:-.015em;margin:5px 0 14px}
 .eyebrow{color:var(--gold);font-size:9px;font-weight:850;letter-spacing:.19em;text-transform:uppercase}
@@ -86,11 +92,11 @@ footer{border-color:var(--line);color:#8f80a1}
 .form-mark{display:inline-grid;place-items:center;vertical-align:middle;margin-left:6px;width:19px;height:19px;border-radius:50%;font-size:13px;font-weight:900}.form-positive{background:#15372d;color:#62d6a4}.form-negative{background:#3c2029;color:#ff7185}.form-unknown{background:#342a40;color:#a99bbd}.recommendation-card{border-color:#4a3860}.recommendation-card .meta{line-height:1.5}
 </style></head>
 <body>
-<main><header class="ops-header"><div class="ops-brand"><span class="ops-mark">B</span><span><b>BETTING <i>AGENCY</i></b><small>SPORTS RESEARCH · COMMAND CENTER</small></span></div><div class="ops-header-right"><span class="ops-live"><i></i> ESPN LIVE DATA</span><span class="ops-clock" id="ops-clock">LIVE WORKSPACE</span></div></header>
+<main><header class="ops-header"><div class="ops-brand"><span class="ops-mark">B</span><span><b>BETTING <i>AGENCY</i></b><small>SPORTS RESEARCH · COMMAND CENTER</small></span></div><div class="ops-header-right"><span class="ops-live"><i></i> ESPN LIVE DATA</span></div></header>
 <section class="game-board" id="game-board">
   <p class="eyebrow">AUTOMATIC GAME CENTER</p>
   <h1>Live & Upcoming Games</h1>
-  <p class="muted">Tap any matchup to load every prop returned by the connected free feed for that game. The board updates from a free public schedule feed.</p>
+  <p class="muted">Today’s live and upcoming matchups. Swipe left or right to browse; select a game to open its full research room.</p>
   <div class="game-toolbar">
     <div class="filters" id="game-sport-filters"><button class="selected" data-game-sport="all">NFL + NBA</button><button data-game-sport="nfl">NFL</button><button data-game-sport="nba">NBA</button></div>
     <button class="small" id="game-refresh">Refresh games</button>
@@ -98,8 +104,8 @@ footer{border-color:var(--line);color:#8f80a1}
   <p id="game-status" class="muted">Loading live and upcoming games…</p>
   <div id="game-grid" class="game-grid"></div>
   
-</section><section class="game-board" id="recommendations"><p class="eyebrow">AUTOMATIC SCOUTING</p><h1>Recommended Props</h1><p class="muted">Best research candidates rise here after a matchup is analyzed. Green checks and X marks reflect the evidence actually returned—not guesses.</p><div id="recommendation-cards" class="list"><div class="panel muted">Select an NFL or NBA matchup to populate researched player props here.</div></div></section>
-<div id="game-detail" class="game-detail"></div>
+</section>
+ <div id="game-detail" class="game-detail" role="dialog" aria-modal="true" aria-label="Selected game research"></div>
 
 
 
