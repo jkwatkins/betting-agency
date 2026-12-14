@@ -132,7 +132,8 @@ export default {
         note: "The feed is ready only after a free API key is configured and a props request succeeds."
       });
     }
-    if (request.method === "GET" && url.pathname === "/api/games") return games(request);\n    if (request.method === "GET" && url.pathname === "/api/fanduel/props") return props(request, env);
+    if (request.method === "GET" && url.pathname === "/api/games") return games(request);
+    if (request.method === "GET" && url.pathname === "/api/fanduel/props") return props(request, env);
     if (!env.ASSETS) return json({ error: "Static website asset binding is missing. Check the Cloudflare deployment configuration." }, 503);
     return env.ASSETS.fetch(request);
   }
