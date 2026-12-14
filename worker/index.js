@@ -100,6 +100,34 @@ async function games(request) {
 }
 
 const API_BASE = "https://fanduelapi.com/api/v1";
+const providerEventCache = new Map();
+const PROVIDER_EVENT_CACHE_MS = 30 * 60 * 1000;
+async function providerEvents(request, env) {
+  const url = new URL(request.url);
+  const sport = (url.searchParams.get("sport") || "").toLowerCase();
+  const limit = Math.min(200, Math.max(1, Number(url.searchParams.get("limit")) || 100));
+  if (!["nfl", "nba"].includes(sport)) return json({ error: "Sport must be nfl or nba." }, 400);
+  if (!env.FANDUEL_API_KEY) return json({ error: "A provider key is required to look up full game event IDs. Public sample mode is limited to five props." }, 409);
+  const key = sport + ":" + limit;
+  const cached = providerEventCache.get(key);
+  if (cached && Date.now() - cached.at < PROVIDER_EVENT_CACHE_MS) return json({ ...cached.body, cached: true });
+  const params = new URLSearchParams({ sport, limit: String(limit) });
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
+  try {
+    const upstream = await fetch(API_BASE + "/events?" + params.toString(), {
+      headers: { "Authorization": "Bearer " + env.FANDUEL_API_KEY, "Accept": "application/json", "X-User-Request": "Match the selected ESPN game to its sportsbook event before loading the game's player props." },
+      signal: controller.signal
+    });
+    const payload = await upstream.json().catch(() => ({}));
+    if (!upstream.ok) return json({ error: payload.error?.message || payload.error || payload.message || "FanDuel API event lookup failed." }, upstream.status);
+    const body = { ...payload, source: "FanDuel API (independent third party)", fetchedAt: new Date().toISOString(), cached: false };
+    providerEventCache.set(key, { at: Date.now(), body });
+    return json(body);
+  } catch (error) {
+    return json({ error: error.name === "AbortError" ? "FanDuel API event lookup timed out." : "Could not reach FanDuel API event lookup." }, 502);
+  } finally { clearTimeout(timeout); }
+}
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -124,13 +152,16 @@ async function props(request, env) {
   const url = new URL(request.url);
   const sport = (url.searchParams.get("sport") || "").toLowerCase();
   const stat = (url.searchParams.get("stat") || "").toLowerCase();
+  const eventId = (url.searchParams.get("event_id") || "").trim();
   const requestedLimit = Math.min(100, Math.max(1, Number(url.searchParams.get("limit")) || 100));
   if (!["nfl", "nba"].includes(sport)) return json({ error: "Sport must be nfl or nba." }, 400);
   if (stat && !/^[a-z0-9_]{1,48}$/.test(stat)) return json({ error: "Invalid market filter." }, 400);
+  if (eventId && !/^[a-zA-Z0-9._:-]{1,100}$/.test(eventId)) return json({ error: "Invalid provider event ID." }, 400);
   const sampleMode = !env.FANDUEL_API_KEY;
   const limit = sampleMode ? Math.min(5, requestedLimit) : requestedLimit;
   const params = new URLSearchParams({ sport, limit: String(limit) });
   if (stat) params.set("stat", stat);
+  if (eventId) params.set("event_id", eventId);
   const key = params.toString(), cached = responseCache.get(key), now = Date.now();
   if (cached && now - cached.at < CACHE_MS) return json({ ...cached.body, cached: true });
   const controller = new AbortController();
@@ -378,6 +409,7 @@ export default {
     if (request.method === "GET" && url.pathname === "/api/games") return games(request);
     if (request.method === "GET" && url.pathname === "/api/research/game") return research(request);
     if (request.method === "GET" && url.pathname === "/api/fanduel/props") return props(request, env);
+    if (request.method === "GET" && url.pathname === "/api/fanduel/events") return providerEvents(request, env);
     if (!env.ASSETS) return json({ error: "Static website asset binding is missing. Check the Cloudflare deployment configuration." }, 503);
     return env.ASSETS.fetch(request);
   }
