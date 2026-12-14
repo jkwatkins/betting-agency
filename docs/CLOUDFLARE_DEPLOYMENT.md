@@ -1,36 +1,34 @@
 # Cloudflare deployment
 
-The app now includes a Cloudflare Workers entry point and static-asset configuration.
+The repository contains a Cloudflare Worker entry point, Wrangler configuration, and the static website in `public/`. GitHub Actions now validates the Worker and website bundle on every push and pull request. A separate deployment workflow publishes to the existing Worker after Cloudflare credentials are authorized.
 
-## Cloudflare Worker settings
+## Existing Worker
 
-- Existing Worker name: `betting-agency-api`
+- Worker name: `betting-agency-api`
 - Wrangler config: `wrangler.jsonc`
 - Entry point: `worker/index.js`
-- Static app assets: `public/`
-- Public address: `https://betting-agency-api.james-4232.workers.dev`
-- Required secret for the optional third-party props feed: `FANDUEL_API_KEY`
+- Static website assets: `public/`
+- Expected public address: `https://betting-agency-api.james-4232.workers.dev`
 
-The app and API can deploy without a FanDuel API key. The feed remains clearly marked disconnected until a free key is added and a real props request succeeds. Do not put the key in GitHub source code or browser JavaScript.
+The Worker can serve the website without a FanDuel key. The optional feed remains disconnected until a free provider key is configured and a real request succeeds.
 
-## Connect GitHub to the existing Worker
+## Automated deployment
 
-Cloudflare's Workers Builds connection is an account authorization step and cannot be completed from this repository alone. In the Cloudflare dashboard, open Workers & Pages, select the existing `betting-agency-api` Worker, open Settings / Builds & deployments, and connect the GitHub repository `jkwatkins/betting-agency` on branch `main`.
+The workflow `.github/workflows/deploy-cloudflare.yml` deploys the Worker and website on pushes to `main`, and can also be run manually from GitHub Actions.
 
-Use the repository root as the build root. Set the deploy command to:
+For the workflow to authenticate, the repository needs two GitHub Actions secrets:
 
-```sh
-npm install && npx wrangler deploy
-```
+- `CLOUDFLARE_API_TOKEN`: a Cloudflare API token scoped to the correct account with permission to edit Workers.
+- `CLOUDFLARE_ACCOUNT_ID`: the Cloudflare account ID that owns the existing Worker.
 
-Cloudflare may ask you to authorize its GitHub App to access the repository. Approve access to this repository. Do not authorize unrelated repositories if the screen offers a repository selection.
+These are account credentials and cannot be read or created through the repository connection. Do not paste the token into chat or commit it to the repository. Until both secrets exist, the deploy job safely skips rather than failing or deploying to an unknown account.
 
-After connecting, Cloudflare should deploy on each push to `main`. Verify the Worker at `/health` and load the root page. If the existing Worker name is already in use by a different project or its configuration differs, stop and inspect it before replacing it.
+Once authorized, every push to `main` runs the app tests and deploys using the repository's `wrangler.jsonc` configuration. The quality workflow also runs `wrangler deploy --dry-run` so static assets and Worker configuration are validated before release.
 
-## Secrets
+## Optional FanDuel feed
 
-Only if enabling the free third-party feed, add `FANDUEL_API_KEY` as a Worker secret in the Cloudflare dashboard. Never add it to GitHub files, build logs, or chat. No paid data plan is authorized.
+Only if enabling the free third-party props feed, add `FANDUEL_API_KEY` as a Worker secret. Never add it to GitHub source code or browser JavaScript. No paid data plan is authorized.
 
-## Storage limitation
+## Storage status
 
-Research and wager records are currently stored in browser localStorage, not D1. They stay in that browser and are not synchronized across devices. D1 is not yet bound to this Worker.
+Research and wager records currently use browser `localStorage`, not Cloudflare D1. They remain in the browser where they were entered and do not synchronize across devices. The `/health` response explicitly reports `database: not_configured` so it cannot be mistaken for a connected cloud database.
