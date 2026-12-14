@@ -5,16 +5,18 @@ const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;
 const dateLabel=value=>value?new Date(value).toLocaleString([], {weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"Start time unavailable";
 function statusLabel(game){return game.status==="live"?"● LIVE":game.status==="completed"?"FINAL":dateLabel(game.startTime).toUpperCase()}
 function gameDetail(game){if(game.status==="live"){const parts=[];if(game.period)parts.push("Period "+game.period);if(game.displayClock)parts.push(game.displayClock);if(game.statusDetail)parts.push(game.statusDetail);return parts.join(" · ")||"In progress"}return game.statusDetail||dateLabel(game.startTime)}
+function localDateKey(value){const d=value?new Date(value):new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("");}
 function renderGames(){
- const rows=state.events.filter(g=>(g.status==="live"||g.status==="upcoming")&&(state.sport==="all"||g.sport===state.sport));
+ const today=localDateKey();
+ const rows=state.events.filter(g=>(g.status==="live"||(g.status==="upcoming"&&localDateKey(g.startTime)===today))&&(state.sport==="all"||g.sport===state.sport));
  $("game-grid").innerHTML=rows.length?rows.map(g=>'<button class="game-card" data-game-id="'+esc(g.id)+'"><span class="game-state '+(g.status==="live"?"game-state-live":"")+'">'+esc(statusLabel(g))+' · '+esc(g.league)+'</span><div class="teams"><span class="team">'+esc(g.away.abbreviation||g.away.name)+'<small>'+esc(g.away.name)+(g.away.score!==null?' · '+esc(g.away.score):'')+'</small></span><span class="vs">AT</span><span class="team">'+esc(g.home.abbreviation||g.home.name)+'<small>'+esc(g.home.name)+(g.home.score!==null?' · '+esc(g.home.score):'')+'</small></span></div><small class="muted">'+esc(g.venue||"Venue not supplied")+'</small></button>').join(""):'<div class="panel muted">No games returned in this schedule window.</div>';
 }
 async function loadGames(){
  if(state.loading)return;state.loading=true;$("game-status").textContent="Loading the latest schedule…";$("game-refresh").disabled=true;
  try{
-  const response=await fetch("/api/games?sport=all&days=14",{cache:"no-store"});const body=await response.json();if(!response.ok)throw new Error(body.error||"Schedule request failed.");
+  const response=await fetch("/api/games?sport=all&date="+localDateKey()+"&days=0",{cache:"no-store"});const body=await response.json();if(!response.ok)throw new Error(body.error||"Schedule request failed.");
   state.events=Array.isArray(body.events)?body.events:[];renderGames();
-  const live=state.events.filter(g=>g.status==="live").length,upcoming=state.events.filter(g=>g.status==="upcoming").length;
+  const live=state.events.filter(g=>g.status==="live").length,upcoming=state.events.filter(g=>g.status==="upcoming"&&localDateKey(g.startTime)===localDateKey()).length;
   const feedErrors=Object.entries(body.errors||{}).map(([league,message])=>league.toUpperCase()+": "+message).join(" · ");
   $("game-status").textContent=live+" live · "+upcoming+" upcoming · ESPN scores · Updated "+new Date(body.observedAt).toLocaleTimeString()+(body.cached?" · cached":"")+(feedErrors?" · "+feedErrors:"");
  }catch(error){$("game-status").textContent=error.message+" Games will not be guessed or filled with sample data.";$("game-grid").innerHTML="";}
@@ -33,7 +35,9 @@ function collectInjuries(payload){
  function walk(node,teamName){
   if(!node||typeof node!=="object")return;
   if(Array.isArray(node)){node.forEach(item=>walk(item,teamName));return;}
-  const team=node.team?.displayName||node.team?.name||node.team?.abbreviation||teamName||"Team not identified";
+  const teamObject=node.team||node.athlete?.team||node.player?.team||{};
+  const groupTeam=Array.isArray(node.injuries)?(node.displayName||node.display_name||node.name||null):null;
+  const team=teamObject.displayName||teamObject.name||teamObject.abbreviation||node.display_name||groupTeam||teamName||"Team not identified";
   const athlete=node.athlete||node.player;
   const status=node.status?.type?.description||node.status?.type?.name||node.status?.description||node.status?.name||node.status;
   if(athlete&&(typeof status==="string"||node.details)){
@@ -47,7 +51,8 @@ function collectInjuries(payload){
 async function loadGameResearch(game,rows){
  const ids=[...new Set(rows.map(p=>p.espn_athlete_id||p.espnAthleteId).filter(id=>/^\d{1,12}$/.test(String(id||""))))].slice(0,8);
  const names=[...new Set(rows.map(p=>p.player||p.player_name||p.participant||p.name).filter(name=>typeof name==="string"&&name.trim()))].slice(0,8);
- const url="/api/research/game?sport="+encodeURIComponent(game.sport)+"&event="+encodeURIComponent(game.id)+(ids.length?"&players="+ids.join(","):"")+(names.length?"&playerNames="+encodeURIComponent(names.join("|")):"");
+ const teams=[game.away.id,game.home.id].filter(Boolean).join(",");
+ const url="/api/research/game?sport="+encodeURIComponent(game.sport)+"&event="+encodeURIComponent(game.id)+(teams?"&teams="+teams:"")+(ids.length?"&players="+ids.join(","):"")+(names.length?"&playerNames="+encodeURIComponent(names.join("|")):"");
  const response=await fetch(url,{cache:"no-store"});const body=await response.json();
  if(!response.ok)throw new Error(body.error||"ESPN research request failed.");return body;
 }
@@ -155,7 +160,7 @@ function evaluateProp(prop,researchData){
  return {state:"pass",average:avg,hits:Math.max(overHits,underHits),total:values.length,reason:"PASS — recent results do not show a strong, consistent trend against this line."};
 }
 function renderRecommendations(rows,game,researchData){
- const target=$("recommendation-cards");
+ const target=$("game-detail-recommendations");
  if(!target)return;
  const candidates=rows.map(prop=>({prop,eval:evaluateProp(prop,researchData)})).filter(item=>item.eval.state==="cleared").sort((a,b)=>b.eval.hits-a.eval.hits);
  if(!candidates.length){target.innerHTML='<div class="panel muted"><b>NO PICKS CLEARED — PASS IS THE DEFAULT.</b><p>Recent form by itself is not enough. A prop must also pass opponent-defense, role and opportunity, injury/practice, game-script and verified-price checks before it can be recommended. No bet is better than forcing a weak one.</p></div>';return;}
