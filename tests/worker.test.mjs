@@ -4,12 +4,13 @@ import worker from "../worker/index.js";
 
 const assetStub = { fetch: async () => new Response("asset page") };
 
-test("Cloudflare worker health endpoint responds", async () => {
+test("Cloudflare worker health endpoint reports truthful storage status", async () => {
   const response = await worker.fetch(new Request("https://example.workers.dev/health"), { ASSETS: assetStub });
   assert.equal(response.status, 200);
   const body = await response.json();
-  assert.equal(body.ok, true);
-  assert.equal(body.runtime, "cloudflare-workers");
+  assert.equal(body.status, "online");
+  assert.equal(body.database, "not_configured");
+  assert.equal(body.storage, "browser-localStorage");
 });
 
 test("Cloudflare worker reports feed disconnected without a key", async () => {
@@ -52,4 +53,10 @@ test("Cloudflare worker keeps provider key server-side and caches successful pro
 test("Cloudflare worker serves the app through the static asset binding", async () => {
   const response = await worker.fetch(new Request("https://example.workers.dev/"), { ASSETS: assetStub });
   assert.equal(await response.text(), "asset page");
+});
+
+test("Cloudflare worker explains missing static asset binding instead of throwing", async () => {
+  const response = await worker.fetch(new Request("https://example.workers.dev/"), {});
+  assert.equal(response.status, 503);
+  assert.match((await response.json()).error, /asset binding is missing/i);
 });
