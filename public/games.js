@@ -92,12 +92,12 @@ function marketMetric(stats,market,sport){
 function playerFormHtml(prop,researchData){
  if(!researchData)return '<small>Recent form unavailable: ESPN research feed did not return.</small>';
  const name=prop.player||prop.player_name||prop.participant||prop.name||"";
- const match=(researchData.resolvedPlayers||[]).find(p=>p.status==="exact_match"&&String(p.query).toLowerCase()===String(name).toLowerCase());
+ const match=(researchData.resolvedPlayers||[]).find(p=>p.status==="exact_match"&&normalizePlayerName(p.query)===normalizePlayerName(name));
  if(!match)return '<small>Recent form unavailable: player identity was not matched exactly by ESPN.</small>';
  const rows=researchData.playerGameLogs?.[match.id]||[];
  if(!rows.length)return '<small>Recent form unavailable: no dated ESPN game-log rows were returned.</small>';
  const market=prop.stat||prop.market||prop.market_name||prop.prop_type||"";
- const values=rows.map(row=>({row,value:marketMetric(row.stats||{},market,prop.sport||"")})).filter(item=>item.value!==null).slice(0,5);
+ const values=recentGameRows(rows).map(row=>({row,value:marketMetric(row.stats||{},market,prop.sport||"")})).filter(item=>item.value!==null).slice(0,5);
  if(!values.length)return '<small>ESPN game log is linked, but this market statistic was not found in the returned game-log categories.</small>';
  const line=Number(prop.line??prop.point),average=values.reduce((sum,item)=>sum+item.value,0)/values.length;
  const hitCount=Number.isFinite(line)?values.filter(item=>item.value>line).length:null;
@@ -105,6 +105,13 @@ function playerFormHtml(prop,researchData){
  return '<small>Last '+values.length+' games: '+results+'</small><small>Recent average: '+average.toFixed(1)+(hitCount===null?"":" · Above this line in "+hitCount+"/"+values.length+" games")+'. Historical sample only — not a prediction or pick signal.</small>';
 }
 function normalizePlayerName(value){return String(value||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();}
+function recentGameRows(rows){
+ const now=Date.now(),maxAge=45*24*60*60*1000;
+ return (Array.isArray(rows)?rows:[]).filter(row=>{
+  const stamp=Date.parse(row.date||"");
+  return Number.isFinite(stamp)&&stamp<=now+24*60*60*1000&&stamp>=now-maxAge;
+ }).sort((a,b)=>Date.parse(b.date)-Date.parse(a.date));
+}
 function opportunityMetric(stats,market){
  const text=String(market||"").toLowerCase().replace(/[_-]+/g," ");
  if(text.includes("reception")||text.includes("receiving")||text.includes("target"))return marketMetric(stats,"targets");
@@ -114,7 +121,7 @@ function opportunityMetric(stats,market){
 }
 function evaluateProp(prop,researchData){
  const name=prop.player||prop.player_name||prop.participant||prop.name||"";
- const match=(researchData?.resolvedPlayers||[]).find(p=>p.status==="exact_match"&&String(p.query).toLowerCase()===String(name).toLowerCase());
+ const match=(researchData?.resolvedPlayers||[]).find(p=>p.status==="exact_match"&&normalizePlayerName(p.query)===normalizePlayerName(name));
  if(!match)return {state:"unknown",reason:"Player identity is not confirmed by ESPN."};
  const rows=researchData?.playerGameLogs?.[match.id]||[];
  const market=prop.stat||prop.market||prop.market_name||prop.prop_type||"";
@@ -125,12 +132,15 @@ function evaluateProp(prop,researchData){
   if(/out|inactive|injured reserve|\bir\b|suspend/.test(status))return {state:"blocked",reason:"ESPN injury report lists "+injury.name+" as "+injury.status+"."};
   if(/questionable|doubtful|probable|day.to.day/.test(status))return {state:"caution",reason:"ESPN injury report lists "+injury.name+" as "+injury.status+"; availability is a risk."};
  }
- const values=rows.map(row=>marketMetric(row.stats||{},market,prop.sport||"")).filter(value=>value!==null).slice(0,5);
+ const recentRows=recentGameRows(rows);
+ const sample=recentRows.map(row=>({row,value:marketMetric(row.stats||{},market,prop.sport||""),opportunity:opportunityMetric(row.stats||{},market)})).filter(item=>item.value!==null).slice(0,5);
+ const values=sample.map(item=>item.value);
  const needsOpportunity=/reception|receiving|rushing|passing/i.test(market);
- const opportunityValues=needsOpportunity?rows.map(row=>opportunityMetric(row.stats||{},market)).filter(value=>value!==null).slice(0,5):[];
+ const opportunityValues=needsOpportunity?sample.filter(item=>item.opportunity!==null).map(item=>item.opportunity):[];
  const line=Number(prop.line??prop.point);
  if(!Number.isFinite(line)||!values.length)return {state:"unknown",reason:"Exact line or matching recent game-log stats are missing."};
- if(needsOpportunity&&opportunityValues.length<4)return {state:"unknown",reason:"Recent market results exist, but fewer than four recent target/attempt opportunity records were returned. No check mark without opportunity context."};
+ if(values.length<4)return {state:"unknown",reason:"Fewer than four dated, recent game-log results (within 45 days) are available. Older or undated games are excluded."};
+ if(needsOpportunity&&opportunityValues.length<4)return {state:"unknown",reason:"Recent market results exist, but fewer than four matching recent target/attempt opportunity records were returned. No check mark without opportunity context."};
  const avg=values.reduce((sum,value)=>sum+value,0)/values.length;
  const avgOpportunity=opportunityValues.length?opportunityValues.reduce((sum,value)=>sum+value,0)/opportunityValues.length:null;
  const opportunityNote=avgOpportunity===null?"":" Average recent "+(/reception|receiving/i.test(market)?"targets":/rushing/i.test(market)?"rushing attempts":"passing attempts")+": "+avgOpportunity.toFixed(1)+".";
