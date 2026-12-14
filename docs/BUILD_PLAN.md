@@ -147,3 +147,13 @@ The review is documented in [PICK_REVIEW_CHRISTIAN_MCCAFFREY_2026-12-13.md](PICK
 - Initial shortlist: SportsDataIO and Sportradar for primary evaluation; FanDuel API as a possible limited prototype pending provenance/terms review; The Odds API as a conditional secondary odds source.
 - No vendor selected. Pricing, book-level FanDuel market coverage, licensing/display rights, historical depth, quotas, and sample payloads must be confirmed before committing.
 - No credentials or live data connections have been added.
+
+
+## Free provider decision — 2026-12-13
+
+- Selected one provider for the first integration: FanDuel API (independent third-party service, not affiliated with FanDuel).
+- The only intended tier is its published free plan: 25 credits/month, five-minute delay, 20 requests/minute. Credit consumption varies by endpoint/rows, so no automatic polling is allowed.
+- SportsDataIO and Sportradar were declined and removed from the active provider configuration. No paid plan, subscription, or payment details are authorized.
+- **Implemented in repository:** server-side provider adapter, status endpoint, NFL/NBA props endpoint, five-minute response cache, Data feed screen, private environment-variable placeholder, and setup documentation.
+- **Not connected yet:** user must create the free account and add the key to the server environment. No live props have been fetched or validated in this project session.
+- **Needs verification:** run the Node server, run the test suite, configure the key, then make one controlled test request and inspect the returned data and credit usage.
