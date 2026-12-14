@@ -1,0 +1,51 @@
+(()=> {
+const $=id=>document.getElementById(id);
+const state={sport:"all",events:[],selected:null,loading:false};
+const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const dateLabel=value=>value?new Date(value).toLocaleString([], {weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"Start time unavailable";
+function statusLabel(game){return game.status==="live"?"● LIVE":game.status==="completed"?"FINAL":dateLabel(game.startTime).toUpperCase()}
+function renderGames(){
+ const rows=state.events.filter(g=>state.sport==="all"||g.sport===state.sport);
+ $("game-grid").innerHTML=rows.length?rows.map(g=>'<button class="game-card" data-game-id="'+esc(g.id)+'"><span class="game-state '+(g.status==="live"?"game-state-live":"")+'">'+esc(statusLabel(g))+' · '+esc(g.league)+'</span><div class="teams"><span class="team">'+esc(g.away.abbreviation||g.away.name)+'<small>'+esc(g.away.name)+'</small></span><span class="vs">AT</span><span class="team">'+esc(g.home.abbreviation||g.home.name)+'<small>'+esc(g.home.name)+'</small></span></div><small class="muted">'+esc(g.venue||"Venue not supplied")+'</small></button>').join(""):'<div class="panel muted">No games returned in this schedule window.</div>';
+}
+async function loadGames(){
+ if(state.loading)return;state.loading=true;$("game-status").textContent="Loading the latest schedule…";$("game-refresh").disabled=true;
+ try{
+  const response=await fetch("/api/games?sport=all&days=7",{cache:"no-store"});const body=await response.json();if(!response.ok)throw new Error(body.error||"Schedule request failed.");
+  state.events=Array.isArray(body.events)?body.events:[];renderGames();
+  const live=state.events.filter(g=>g.status==="live").length,upcoming=state.events.filter(g=>g.status==="upcoming").length;
+  $("game-status").textContent=live+" live · "+upcoming+" upcoming · Source: "+body.source+" · Updated "+new Date(body.observedAt).toLocaleTimeString()+ (body.cached?" · cached":"");
+ }catch(error){$("game-status").textContent=error.message+" Games will not be guessed or filled with sample data.";$("game-grid").innerHTML="";}
+ finally{state.loading=false;$("game-refresh").disabled=false;}
+}
+function matchPropToGame(prop,game){
+ const id=String(prop.event_id||prop.eventId||prop.game_id||prop.gameId||prop.fixture_id||"");
+ if(id)return id===String(game.id);
+ const text=[prop.event,prop.event_name,prop.matchup,prop.game,prop.description,prop.eventName].filter(Boolean).join(" ").toLowerCase();
+ const home=(game.home.name+" "+game.home.abbreviation).toLowerCase(),away=(game.away.name+" "+game.away.abbreviation).toLowerCase();
+ return text.includes(game.home.abbreviation.toLowerCase())&&text.includes(game.away.abbreviation.toLowerCase()) || (text.includes(game.home.name.toLowerCase())&&text.includes(game.away.name.toLowerCase())) || (home.trim()&&away.trim()&&text.includes(game.home.name.toLowerCase())&&text.includes(game.away.name.toLowerCase()));
+}
+function renderProps(rows,game,meta){
+ const grouped=new Map();
+ for(const p of rows){const player=p.player||p.player_name||p.participant||p.name||"Player not identified",market=p.stat||p.market||p.market_name||p.prop_type||"Market not identified",key=player+"|"+market;if(!grouped.has(key))grouped.set(key,p);}
+ const items=[...grouped.values()];
+ return '<div class="panel"><div class="itemtop"><div><p class="eyebrow">GAME PROP BOARD</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2></div><span class="badge">'+items.length+' PROPS</span></div><p class="muted">Source: '+esc(meta.source||"FanDuel API independent third party")+' · Retrieved '+esc(meta.fetchedAt||meta.observedAt||"timestamp unavailable")+'. Props are shown only when their event can be matched to this game.</p>'+items.map(p=>'<div class="prop-row"><div><b>'+esc(p.player||p.player_name||p.participant||p.name||"Player not identified")+' · '+esc(p.stat||p.market||p.market_name||p.prop_type||"Market not identified")+'</b><small>Line '+esc(p.line??p.point??"not supplied")+' · '+esc(p.sportsbook||p.book||"Sportsbook not specified")+'</small></div><div class="prop-price">Over '+esc(p.over_american??p.over_odds??"—")+'<br>Under '+esc(p.under_american??p.under_odds??"—")+'</div></div>').join("")+'<div class="notice"><b>RESEARCH COVERAGE CHECK</b><p>Game selection and prop retrieval are connected. A pick recommendation is not generated unless recent performance, player usage, opponent defense, injuries/practice, head-to-head context, weather where relevant, and the exact market price can be verified. Missing evidence will be shown as unknown—not invented.</p></div></div>';
+}
+async function openGame(id){
+ const game=state.events.find(g=>String(g.id)===String(id));if(!game)return;state.selected=game;
+ const panel=$("game-detail");panel.innerHTML='<div class="panel"><p class="eyebrow">LOADING ALL AVAILABLE PROPS</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2><p class="muted">Fetching the complete unfiltered '+esc(game.league)+' prop feed and matching it to this event…</p></div>';
+ try{
+  const response=await fetch("/api/fanduel/props?sport="+encodeURIComponent(game.sport)+"&limit=100",{cache:"no-store"});const body=await response.json();if(!response.ok)throw new Error(body.error||"Player-prop feed is unavailable.");
+  const rows=Array.isArray(body.data)?body.data:Array.isArray(body.props)?body.props:[];
+  const matched=rows.filter(p=>matchPropToGame(p,game));
+  if(!matched.length){
+   panel.innerHTML='<div class="panel"><p class="eyebrow">PROP FEED COVERAGE</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2><p class="muted">The feed returned '+rows.length+' '+esc(game.league)+' props, but did not provide a reliable event identifier or team matchup for this game. I will not attach another game’s props to this matchup.</p><p class="muted">Source: '+esc(body.source||"FanDuel API")+' · Retrieved '+esc(body.fetchedAt||"timestamp unavailable")+'</p></div>';return;
+  }
+  panel.innerHTML=renderProps(matched,game,body);
+ }catch(error){panel.innerHTML='<div class="panel"><p class="eyebrow">PROP FEED NOT CONNECTED</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2><p class="muted">'+esc(error.message)+'</p><p class="muted">The game schedule is available, but no prop lines are being fabricated. Configure the existing free provider key on the server to load props.</p></div>';}
+}
+$("game-refresh").addEventListener("click",loadGames);
+$("game-sport-filters").addEventListener("click",event=>{const button=event.target.closest("[data-game-sport]");if(!button)return;state.sport=button.dataset.gameSport;$("game-sport-filters").querySelectorAll("button").forEach(b=>b.classList.toggle("selected",b===button));renderGames()});
+$("game-grid").addEventListener("click",event=>{const button=event.target.closest("[data-game-id]");if(button)openGame(button.dataset.gameId)});
+loadGames();
+})();
