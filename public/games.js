@@ -11,7 +11,7 @@ function renderGames(){
 async function loadGames(){
  if(state.loading)return;state.loading=true;$("game-status").textContent="Loading the latest schedule…";$("game-refresh").disabled=true;
  try{
-  const response=await fetch("/api/games?sport=all&days=7",{cache:"no-store"});const body=await response.json();if(!response.ok)throw new Error(body.error||"Schedule request failed.");
+  const response=await fetch("/api/games?sport=all&days=14",{cache:"no-store"});const body=await response.json();if(!response.ok)throw new Error(body.error||"Schedule request failed.");
   state.events=Array.isArray(body.events)?body.events:[];renderGames();
   const live=state.events.filter(g=>g.status==="live").length,upcoming=state.events.filter(g=>g.status==="upcoming").length;
   $("game-status").textContent=live+" live · "+upcoming+" upcoming · Source: "+body.source+" · Updated "+new Date(body.observedAt).toLocaleTimeString()+ (body.cached?" · cached":"");
@@ -27,7 +27,7 @@ function matchPropToGame(prop,game){
 }
 function renderProps(rows,game,meta){
  const grouped=new Map();
- for(const p of rows){const player=p.player||p.player_name||p.participant||p.name||"Player not identified",market=p.stat||p.market||p.market_name||p.prop_type||"Market not identified",key=player+"|"+market;if(!grouped.has(key))grouped.set(key,p);}
+ for(const p of rows){const player=p.player||p.player_name||p.participant||p.name||"Player not identified",market=p.stat||p.market||p.market_name||p.prop_type||"Market not identified",key=player+"|"+market+"|"+String(p.line??p.point??"")+"|"+String(p.sportsbook||p.book||"");if(!grouped.has(key))grouped.set(key,p);}
  const items=[...grouped.values()];
  return '<div class="panel"><div class="itemtop"><div><p class="eyebrow">GAME PROP BOARD</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2></div><span class="badge">'+items.length+' PROPS</span></div><p class="muted">Source: '+esc(meta.source||"FanDuel API independent third party")+' · Retrieved '+esc(meta.fetchedAt||meta.observedAt||"timestamp unavailable")+'. Props are shown only when their event can be matched to this game.</p>'+items.map(p=>'<div class="prop-row"><div><b>'+esc(p.player||p.player_name||p.participant||p.name||"Player not identified")+' · '+esc(p.stat||p.market||p.market_name||p.prop_type||"Market not identified")+'</b><small>Line '+esc(p.line??p.point??"not supplied")+' · '+esc(p.sportsbook||p.book||"Sportsbook not specified")+'</small></div><div class="prop-price">Over '+esc(p.over_american??p.over_odds??"—")+'<br>Under '+esc(p.under_american??p.under_odds??"—")+'</div></div>').join("")+'<div class="notice"><b>RESEARCH COVERAGE CHECK</b><p>Game selection and prop retrieval are connected. A pick recommendation is not generated unless recent performance, player usage, opponent defense, injuries/practice, head-to-head context, weather where relevant, and the exact market price can be verified. Missing evidence will be shown as unknown—not invented.</p></div></div>';
 }
@@ -48,4 +48,5 @@ $("game-refresh").addEventListener("click",loadGames);
 $("game-sport-filters").addEventListener("click",event=>{const button=event.target.closest("[data-game-sport]");if(!button)return;state.sport=button.dataset.gameSport;$("game-sport-filters").querySelectorAll("button").forEach(b=>b.classList.toggle("selected",b===button));renderGames()});
 $("game-grid").addEventListener("click",event=>{const button=event.target.closest("[data-game-id]");if(button)openGame(button.dataset.gameId)});
 loadGames();
+setInterval(()=>{if(!document.hidden)loadGames()},60000);
 })();
