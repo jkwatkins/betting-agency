@@ -29,9 +29,10 @@ test("Cloudflare worker rejects unsupported sports without calling upstream", as
 
 test("Cloudflare worker keeps provider key server-side and caches successful props", async () => {
   const originalFetch = globalThis.fetch;
-  let calls = 0, authHeader = "";
+  let calls = 0, authHeader = "", calledUrl = "";
   globalThis.fetch = async (_url, options) => {
     calls++;
+    calledUrl = String(_url);
     authHeader = options.headers.Authorization;
     return new Response(JSON.stringify({ data: [{ player: "Example", line: 10.5 }] }), { status: 200, headers: { "content-type": "application/json" } });
   };
