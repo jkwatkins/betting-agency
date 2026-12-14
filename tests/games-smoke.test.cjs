@@ -39,7 +39,7 @@ function boot() {
     if (String(url).startsWith('/api/fanduel/props')) return {
       ok: true, json: async () => ({
         source: 'Test props feed', fetchedAt: '2026-12-14T17:00:00Z',
-        data: [{ event_id: 'live-1', player: 'Test Player', stat: 'rushing_yards', line: 42.5 }]
+        data: [{ event_id: 'live-1', player: 'Test Player', stat: 'rushing_yards', line: 42.5 }, { event_id: 'provider-event-77', event: 'Live Away at Live Home', player: 'Matchup Player', stat: 'passing_yards', line: 245.5 }]
       })
     };
     throw new Error('Unexpected request: ' + url);
@@ -68,6 +68,7 @@ test('selected game props are not promoted to picks without supporting evidence'
   await new Promise(resolve => setImmediate(resolve));
   const detail = app.get('game-detail').innerHTML;
   assert.match(detail, /Test Player/);
+  assert.match(detail, /Matchup Player/);
   assert.match(detail, /RESEARCH STATUS · NOT CLEARED/);
   assert.match(detail, /NO PICK RECOMMENDATION/);
   assert.ok(app.calls.some(url => url.startsWith('/api/fanduel/props')));
