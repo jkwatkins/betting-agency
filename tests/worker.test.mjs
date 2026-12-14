@@ -249,23 +249,36 @@ test("ESPN league failures do not hide games returned by the other league", asyn
   } finally { globalThis.fetch = originalFetch; }
 });
 
-test("Cloudflare worker returns a five-row public props sample without exposing a key", async () => {
+test("Cloudflare worker reads the five-row public props sample through MCP without a key", async () => {
   const originalFetch = globalThis.fetch;
-  let calledUrl = "", authHeader = null;
+  const calls = [];
   globalThis.fetch = async (url, options) => {
-    calledUrl = String(url);
-    authHeader = options.headers.Authorization || null;
-    return new Response(JSON.stringify({ data: [{ player: "Sample Player", event_id: "event-1" }] }), { status: 200 });
+    calls.push({ url: String(url), body: JSON.parse(options.body), headers: options.headers });
+    if (calls.length === 1) return new Response(JSON.stringify({
+      jsonrpc: "2.0", id: 1, result: { tools: [{
+        name: "get_sample_props",
+        inputSchema: { type: "object", properties: { sport: { type: "string", enum: ["nba", "nfl"] }, limit: { type: "integer" } }, required: ["sport"] }
+      }] }
+    }), { status: 200, headers: { "content-type": "application/json" } });
+    return new Response(JSON.stringify({
+      jsonrpc: "2.0", id: 2, result: { content: [{ type: "text", text: JSON.stringify({ data: [{ player: "Sample Player", event_id: "event-1" }] }) }] }
+    }), { status: 200, headers: { "content-type": "application/json" } });
   };
   try {
     const response = await worker.fetch(new Request("https://example.workers.dev/api/fanduel/props?sport=nba&limit=100"), { ASSETS: assetStub });
     const body = await response.json();
     assert.equal(response.status, 200);
-    assert.match(calledUrl, /limit=5/);
-    assert.equal(authHeader, null);
+    assert.equal(calls.length, 2);
+    assert.ok(calls.every(call => call.url === "https://fanduelapi.com/api/mcp"));
+    assert.equal(calls[0].body.method, "tools/list");
+    assert.equal(calls[1].body.method, "tools/call");
+    assert.equal(calls[1].body.params.name, "get_sample_props");
+    assert.equal(calls[1].body.params.arguments.sport, "nba");
+    assert.equal(calls[1].body.params.arguments.limit, 5);
+    assert.equal(calls[1].headers.Authorization, undefined);
     assert.equal(body.sampleMode, true);
     assert.equal(body.sampleLimit, 5);
-    assert.match(body.feedNotice, /five real props/i);
+    assert.equal(body.data[0].player, "Sample Player");
   } finally { globalThis.fetch = originalFetch; }
 });
 
