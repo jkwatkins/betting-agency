@@ -88,6 +88,8 @@ test('selected game props are not promoted to picks without supporting evidence'
   assert.match(detail, /NO PICK RECOMMENDATION/);
   assert.match(detail, /Recent average: 50.0/);
   assert.match(detail, /Above this line in 3\/5 games/);
+  assert.match(app.get('recommendation-cards').innerHTML, /FORM LEAN · OVER/);
+  assert.match(app.get('recommendation-cards').innerHTML, /4\/5 games/);
   assert.ok(app.calls.some(url => url.startsWith('/api/fanduel/props')));
 });
 
@@ -95,4 +97,10 @@ test('dashboard accurately distinguishes ESPN scores from disconnected props and
   assert.match(html, /ESPN SCORES CONNECTED/);
   assert.match(html, /player game logs/);
   assert.doesNotMatch(html, /LIVE DATA IS NOT CONNECTED/);
+});
+
+test('automatic research UI has no manual player or market entry form', () => {
+  assert.match(html, /id="recommendations"/);
+  assert.doesNotMatch(html, /id="research-form"/);
+  assert.doesNotMatch(html, /id="feed-form"/);
 });
