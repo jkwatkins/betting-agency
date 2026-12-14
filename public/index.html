@@ -24,6 +24,27 @@ input,select,textarea{width:100%;background:#160D25;color:white;border:1px solid
 footer{border-top:1px solid var(--line);padding:20px 0;color:#9B89AE;font-size:9px;display:flex;justify-content:space-between;gap:10px}
 #toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,15px);opacity:0;background:var(--gold);color:#21152F;padding:11px 16px;border-radius:8px;font-size:11px;transition:.2s;pointer-events:none}#toast.show{opacity:1;transform:translate(-50%,0)}
 @media(max-width:700px){main{margin:0;padding:0 13px 30px}header{height:54px}.view{padding:23px 0}h1{font-size:29px}.stats{grid-template-columns:1fr 1fr;gap:8px}.stats article{padding:12px}.form{grid-template-columns:1fr}.wide{grid-column:auto}footer{flex-direction:column}}
+
+.game-board{padding:22px 0 28px;border-bottom:1px solid var(--line)}
+.game-board h1{font-size:27px;margin:7px 0}
+.game-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:16px 0}
+.game-toolbar .filters{margin:0}
+.game-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.game-card{width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;color:var(--text)}
+.game-card:active,.game-card:hover{border-color:var(--gold)}
+.game-card .game-state{font-size:9px;color:var(--gold);letter-spacing:1px;font-weight:bold}
+.game-card .teams{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:12px 0}
+.game-card .team{text-align:center;font-size:12px;font-weight:bold}
+.game-card .team small{display:block;color:var(--muted);font-weight:normal;margin-top:4px}
+.game-card .vs{color:var(--muted);font-size:10px}
+.game-detail{margin-top:18px}
+.prop-row{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:13px 0;border-bottom:1px solid var(--line)}
+.prop-row:last-child{border-bottom:0}
+.prop-row b{display:block;font-size:12px}
+.prop-row small{display:block;color:var(--muted);font-size:10px;margin-top:5px}
+.prop-price{text-align:right;font-size:11px;white-space:nowrap}
+.game-state-live{color:#72D8B3!important}
+@media(max-width:700px){.game-grid{grid-template-columns:1fr}.game-board h1{font-size:25px}.prop-row{gap:8px}}
 </style></head>
 <body>
 <main><header><b>BETTING AGENCY</b><span>● ONE-PAGE WORKSPACE · SCROLL TO EXPLORE</span></header>
@@ -96,4 +117,4 @@ $("feed-form").onsubmit=async e=>{e.preventDefault();const btn=$("feed-fetch"),m
 refreshFeedStatus();
 const roles=[["01","Product Architect","Product scope, user journeys and roadmap."],["02","Frontend Engineer","Responsive screens, interaction design and accessibility."],["03","Backend Engineer","Secure services, business logic and API boundaries."],["04","Data Engineer","Ingestion, normalization, timestamps and provenance."],["05","Sports Data Researcher","Trustworthy data sources, coverage and limitations."],["06","Odds & Market Researcher","Sportsbook markets, price history and source terms."],["07","Matchup Analyst","Opponent tendencies, pace, scheme and matchup context."],["08","Player Usage Analyst","Snaps, routes, minutes, touches, targets and opportunity."],["09","Injury & Availability","Practice reports, official status and role changes."],["10","Recent Form Analyst","Recent performance with context and sample size."],["11","Data & Trends Analyst","Relevant splits and historical data without cherry-picking."],["12","Line & Odds Auditor","Exact market, sportsbook line, price and timestamp."],["13","News & Source Checker","Source quality, freshness and conflicting reports."],["14","Risk & Correlation Analyst","Exposure and correlated outcomes across a slip."],["15","Contrarian Reviewer","Builds the strongest evidence-based case against a pick."],["16","Responsible Betting & Compliance","User protection, disclosures and jurisdiction safeguards."],["17","Security & Privacy Engineer","Authentication, authorization, secrets and data minimization."],["18","QA & Accessibility Engineer","Core-flow tests, mobile layouts and accessible interaction."],["19","Performance & Reliability Engineer","Speed, failure handling, monitoring and recovery."],["20","Performance Auditor / Head Analyst","Settled results, methodology quality and final review."]];$("agent-list").innerHTML=roles.map(x=>'<div class="item"><b>'+x[0]+' · '+x[1]+'</b><p class="meta">'+x[2]+'</p></div>').join("");render();localStorage.setItem(KEY,JSON.stringify(data));
 })();
-</script></body></html>
+</script><script src="/games.js" defer></script></body></html>
