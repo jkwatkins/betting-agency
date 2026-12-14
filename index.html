@@ -71,7 +71,7 @@ $("ledger-list").innerHTML=settled.length?settled.slice().reverse().map(w=>'<div
 document.querySelectorAll("[data-filter]").forEach(b=>b.onclick=()=>{filter=b.dataset.filter;document.querySelectorAll("[data-filter]").forEach(x=>x.classList.toggle("selected",x===b));render()});
 document.querySelectorAll("[data-wfilter]").forEach(b=>b.onclick=()=>{wfilter=b.dataset.wfilter;document.querySelectorAll("[data-wfilter]").forEach(x=>x.classList.toggle("selected",x===b));render()});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)return;const x=data.research.find(v=>v.id===b.dataset.id),w=data.wagers.find(v=>v.id===b.dataset.id),a=b.dataset.act;
-if(a==="review"&&x){x.status="review";save();toast("Review started. Complete all four checks.")}
+if(a==="review"&&x){x.status="review";save();toast("Review started. Complete all six checks.")}
 if(a==="delete"&&x&&confirm("Delete this research record?")){data.research=data.research.filter(v=>v.id!==x.id);slip=slip.filter(v=>v.id!==x.id);save()}
 if(a==="approve"&&x&&Object.values(x.checks).every(Boolean)){x.status="approved";save();toast("Pick approved.")}
 if(a==="reject"&&x){x.status="rejected";save()}
