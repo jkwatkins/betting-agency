@@ -21,7 +21,7 @@ async function loadGames(){
 }
 function matchPropToGame(prop,game){
  const id=String(prop.event_id||prop.eventId||prop.game_id||prop.gameId||prop.fixture_id||"");
- if(id)return id===String(game.id);
+ if(id&&id===String(game.id))return true;
  const text=[prop.event,prop.event_name,prop.matchup,prop.game,prop.description,prop.eventName].filter(Boolean).join(" ").toLowerCase();
  const home=(game.home.name+" "+game.home.abbreviation).toLowerCase(),away=(game.away.name+" "+game.away.abbreviation).toLowerCase();
  return text.includes(game.home.abbreviation.toLowerCase())&&text.includes(game.away.abbreviation.toLowerCase()) || (text.includes(game.home.name.toLowerCase())&&text.includes(game.away.name.toLowerCase())) || (home.trim()&&away.trim()&&text.includes(game.home.name.toLowerCase())&&text.includes(game.away.name.toLowerCase()));
