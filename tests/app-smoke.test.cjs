@@ -53,13 +53,16 @@ function boot(initialData = {}) {
   };
 }
 
-test('first load keeps the historical recommendation record at 0–1', () => {
+test('first load imports the confirmed 1–2 recommendation record', () => {
   const app = boot({ research: [], wagers: [] });
   const data = app.data();
-  assert.equal(data.recommendations.length, 1);
-  assert.equal(data.recommendations[0].subject, 'Christian McCaffrey');
-  assert.equal(data.recommendations[0].status, 'lost');
-  assert.equal(app.elements.get('rec-losses').textContent, 1);
+  assert.equal(data.recommendations.length, 3);
+  assert.equal(data.recommendations.find(x => x.subject === 'Christian McCaffrey').status, 'lost');
+  assert.equal(data.recommendations.find(x => x.subject === 'Josh Allen').status, 'won');
+  assert.equal(data.recommendations.filter(x => x.status === 'lost').length, 2);
+  assert.equal(data.recommendations.filter(x => x.status === 'won').length, 1);
+  assert.equal(app.elements.get('rec-losses').textContent, 2);
+  assert.equal(app.elements.get('rec-wins').textContent, 1);
   assert.match(app.elements.get('recommendation-list').innerHTML, /Historical confirmed result/);
 });
 
@@ -76,7 +79,7 @@ test('approving research creates a pending recommendation and settlement is audi
   const created = data.recommendations.find(x => x.researchId === 'pick-1');
   assert.ok(created);
   assert.equal(created.status, 'pending');
-  assert.equal(data.recommendations.filter(x => x.status === 'lost').length, 1);
+  assert.equal(data.recommendations.filter(x => x.status === 'lost').length, 2);
 
   const settleButton = { dataset: { ract: 'settle', id: created.id, result: 'won' } };
   app.listeners.click[1]({ target: { closest(selector) { return selector === '[data-ract]' ? settleButton : null; } } });
@@ -86,12 +89,13 @@ test('approving research creates a pending recommendation and settlement is audi
   assert.ok(data.audit.some(x => x.action === 'Recommendation settled' && x.to === 'won'));
 });
 
-test('restore migrates an older backup and retains the historical loss', async () => {
+test('restore migrates an older backup and retains all confirmed results', async () => {
   const app = boot({ research: [], wagers: [] });
   await app.restore({ research: [], wagers: [] });
   const data = app.data();
-  assert.equal(data.recommendations.length, 1);
-  assert.equal(data.recommendations[0].status, 'lost');
+  assert.equal(data.recommendations.length, 3);
+  assert.equal(data.recommendations.filter(x => x.status === 'lost').length, 2);
+  assert.equal(data.recommendations.filter(x => x.status === 'won').length, 1);
   assert.ok(Array.isArray(data.audit));
   assert.ok(data.audit.some(x => x.action === 'Backup restored'));
 });
