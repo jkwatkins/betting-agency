@@ -33,33 +33,60 @@ function normalizeGame(event, sport, observedAt) {
     observedAt
   };
 }
+const scoreboardDayCache = new Map();
+const SCOREBOARD_TODAY_TTL_MS = 20 * 1000;
+const SCOREBOARD_FUTURE_TTL_MS = 30 * 60 * 1000;
+async function fetchScoreboardDay(league, date, ttl) {
+  const key = league + ":" + date;
+  const cached = scoreboardDayCache.get(key);
+  if (cached && Date.now() - cached.at < ttl) return { events: cached.events, cached: true };
+  const path = league === "nfl" ? "football/nfl" : "basketball/nba";
+  // ESPN's Site API currently rejects date ranges. Query one calendar day at a time.
+  const endpoint = ESPN_BASE + "/" + path + "/scoreboard?dates=" + date + "&limit=100";
+  const response = await fetch(endpoint, { headers: { Accept: "application/json" } });
+  if (!response.ok) throw new Error("ESPN returned " + response.status + " for " + league.toUpperCase() + " on " + date);
+  const payload = await response.json();
+  const events = (payload.events || []).map(event => normalizeGame(event, league, new Date().toISOString()));
+  scoreboardDayCache.set(key, { at: Date.now(), events });
+  return { events, cached: false };
+}
 async function games(request) {
   const url = new URL(request.url);
   const sport = (url.searchParams.get("sport") || "all").toLowerCase();
   const days = Math.min(14, Math.max(1, Number(url.searchParams.get("days")) || 7));
   if (!["all", "nfl", "nba"].includes(sport)) return json({ error: "Sport must be all, nfl, or nba." }, 400);
-  const now = new Date(), start = dateKey(now), endDate = new Date(now.getTime() + days * 86400000), end = dateKey(endDate);
-  const cacheKey = sport + ":" + start + ":" + end, cached = gameCache.get(cacheKey);
+  const now = new Date();
+  const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const dates = Array.from({ length: days + 1 }, (_, offset) => {
+    const date = new Date(today.getTime() + offset * 86400000);
+    return { key: dateKey(date), ttl: offset === 0 ? SCOREBOARD_TODAY_TTL_MS : SCOREBOARD_FUTURE_TTL_MS };
+  });
+  const cacheKey = sport + ":" + dates[0].key + ":" + dates[dates.length - 1].key;
+  const cached = gameCache.get(cacheKey);
   if (cached && Date.now() - cached.at < GAME_CACHE_MS) return json({ ...cached.body, cached: true });
   const leagues = sport === "all" ? ["nfl", "nba"] : [sport];
   const observedAt = new Date().toISOString();
-  const results = await Promise.allSettled(leagues.map(async league => {
-      const path = league === "nfl" ? "football/nfl" : "basketball/nba";
-      // ESPN's range scoreboard requires a high enough limit to include the
-      // full date window; 100 could truncate the requested schedule.
-      const endpoint = ESPN_BASE + "/" + path + "/scoreboard?limit=1000&dates=" + start + "-" + end;
-      const response = await fetch(endpoint, { headers: { Accept: "application/json" } });
-      if (!response.ok) throw new Error("ESPN returned " + response.status);
-      const payload = await response.json();
-      return { league, events: (payload.events || []).map(event => normalizeGame(event, league, observedAt)) };
-    }));
-    const events = results.flatMap(result => result.status === "fulfilled" ? result.value.events : []).sort((a,b) => {
-      if (a.status === "live" && b.status !== "live") return -1;
-      if (b.status === "live" && a.status !== "live") return 1;
-      return new Date(a.startTime || 0) - new Date(b.startTime || 0);
-    });
-    const errors = Object.fromEntries(results.flatMap((result, index) => result.status === "rejected" ? [[leagues[index], result.reason?.message || "Schedule unavailable"]] : []));
-    const body = { events, errors, source: "ESPN public scoreboard", sourceUrl: "https://www.espn.com/", provider: "ESPN", liveScoreRefreshSeconds: 20, observedAt, windowDays: days, cached: false };
+  const requests = leagues.flatMap(league => dates.map(date => ({ league, date })));
+  const results = await Promise.allSettled(requests.map(({ league, date }) => fetchScoreboardDay(league, date.key, date.ttl)));
+  const events = [], failures = {};
+  let allCached = true;
+  results.forEach((result, index) => {
+    const { league, date } = requests[index];
+    if (result.status === "fulfilled") {
+      events.push(...result.value.events);
+      if (!result.value.cached) allCached = false;
+    } else {
+      failures[league] ||= [];
+      failures[league].push(date.key + ": " + (result.reason?.message || "Schedule unavailable"));
+    }
+  });
+  const uniqueEvents = [...new Map(events.map(event => [event.id, event])).values()].sort((a,b) => {
+    if (a.status === "live" && b.status !== "live") return -1;
+    if (b.status === "live" && a.status !== "live") return 1;
+    return new Date(a.startTime || 0) - new Date(b.startTime || 0);
+  });
+  const errors = Object.fromEntries(Object.entries(failures).map(([league, messages]) => [league, messages.join("; ")]));
+  const body = { events: uniqueEvents, errors, source: "ESPN public scoreboard", sourceUrl: "https://www.espn.com/", provider: "ESPN", liveScoreRefreshSeconds: 20, observedAt, windowDays: days, cached: allCached };
   gameCache.set(cacheKey, { at: Date.now(), body });
   return json(body);
 }
