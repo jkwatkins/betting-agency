@@ -105,3 +105,14 @@ The review is documented in [PICK_REVIEW_CHRISTIAN_MCCAFFREY_2026-12-13.md](PICK
 - Restore accepts a JSON backup only when both `research` and `wagers` are arrays, asks for explicit confirmation before replacing current browser data, clears the unsaved parlay slip, saves the restored records, and rerenders the app.
 - Passed inline JavaScript syntax parsing after the change.
 - **Needs browser verification:** valid restore, malformed JSON rejection, cancel behavior, and persistence after reload have not yet been exercised in a real browser.
+
+
+## Implementation update — recommendation record and audit trail — 2026-12-13
+
+- Added a dedicated **Recommendation record** view, separate from the 100-win wager ledger.
+- The recommendation tracker reports wins, losses, pushes, and pending picks. A recommendation is added only when a research item passes the approval gate; the user confirms its final result separately from any wager they may have placed.
+- Seeded the previously user-confirmed Christian McCaffrey over 3.5 receptions loss as the historical starting result, preserving the existing 0–1 recommendation record. It is labeled historical, with sportsbook and price marked unrecorded rather than fabricated.
+- Added a local audit trail for research creation/review/approval/rejection, recommendation creation/settlement, wager draft creation, wager placement, and wager settlement.
+- Audit history is included in the full JSON backup because it is stored with browser data.
+- **Static validation passed:** inline JavaScript parses; source checks confirm the new navigation/section, distinct recommendation counters, historical loss seed, approval-to-pending flow, user-confirmed settlement controls, and audit logging paths.
+- **Needs browser verification:** localStorage migration/seed persistence, approval and settlement interactions, backup/restore round-trip, and mobile layout have not yet been exercised in a real browser.
