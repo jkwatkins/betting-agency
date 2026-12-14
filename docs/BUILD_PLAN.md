@@ -129,3 +129,13 @@ The review is documented in [PICK_REVIEW_CHRISTIAN_MCCAFFREY_2026-12-13.md](PICK
 - Test cases cover the historical 0–1 recommendation seed, approval creating a separate pending recommendation, user-confirmed recommendation settlement/audit, and migration of a pre-feature backup.
 - The test and workflow files were read back from GitHub after commit.
 - **Execution status:** GitHub Actions had not returned a run for the workflow-triggering commit at the time of this update. The tests are committed but are not yet reported as passing. Browser/mobile acceptance testing remains outstanding.
+
+
+## Implementation update — automated research engine foundation — 2026-12-13
+
+- Added [AUTOMATED_RESEARCH_ENGINE.md](AUTOMATED_RESEARCH_ENGINE.md) as the provider-neutral architecture for the automated research workflow.
+- Defined the end-to-end pipeline from event/market discovery through evidence collection, provenance, freshness gates, candidate analysis, independent challenge, card assembly, and user approval.
+- Defined normalized contracts for events, market quotes, player/team evidence, availability, research findings, and candidate decisions.
+- Documented backend-only secret handling, provider evaluation criteria, stale/missing-data behavior, and staged delivery milestones.
+- **Status:** architecture foundation committed; no provider has been selected and no live feed/backend integration is claimed.
+- **CI:** the smoke-test workflow for commit `fa472884fb49679f76ade7deb689257a7b41fbc7` was still running at the time of this update; final result must be checked before marking tests passed.
