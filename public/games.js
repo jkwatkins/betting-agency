@@ -61,25 +61,30 @@ function renderResearch(data){
 }
 
 function marketMetric(stats,market,sport){
- const text=String(market||"").toLowerCase();
+ const text=String(market||"").toLowerCase().replace(/[_-]+/g," ");
+ const get=keys=>{for(const key of keys){const value=stats[key];if(value!==undefined&&value!==null&&value!==""&&Number.isFinite(Number(value)))return Number(value);}return null;};
+ const p=get(["general.points","points","PTS"]),r=get(["general.rebounds","rebounds","REB"]),a=get(["general.assists","assists","AST"]);
+ if(text.includes("pra")||(text.includes("points")&&text.includes("rebounds")&&text.includes("assists")))return p===null||r===null||a===null?null:p+r+a;
+ if(text.includes("pr")&&text.includes("points")&&text.includes("rebounds"))return p===null||r===null?null:p+r;
+ if(text.includes("pa")&&text.includes("points")&&text.includes("assists"))return p===null||a===null?null:p+a;
+ if(text.includes("ra")&&text.includes("rebounds")&&text.includes("assists"))return r===null||a===null?null:r+a;
  const aliases=text.includes("rushing")&&text.includes("yard")?["rushing.rushingYards","rushingYards","rushing.YDS"]:
   text.includes("receiving")&&text.includes("yard")?["receiving.receivingYards","receivingYards","receiving.YDS"]:
   (text.includes("reception")||text==="rec")?["receiving.receptions","receptions","receiving.REC","REC"]:
+  text.includes("target")?["receiving.targets","targets","receiving.TGT","TGT"]:
   text.includes("passing")&&text.includes("yard")?["passing.passingYards","passingYards","passing.YDS"]:
-  text.includes("passing touchdown")||text.includes("pass td")?["passing.passingTouchdowns","passingTouchdowns","passing.TD"]:
-  text.includes("rushing touchdown")||text.includes("rush td")?["rushing.rushingTouchdowns","rushingTouchdowns","rushing.TD"]:
+  text.includes("passing")&&text.includes("touchdown")?["passing.passingTouchdowns","passingTouchdowns","passing.TD"]:
+  text.includes("rushing")&&text.includes("touchdown")?["rushing.rushingTouchdowns","rushingTouchdowns","rushing.TD"]:
+  text.includes("completion")?["passing.completions","completions","passing.CMP","CMP"]:
+  text.includes("passing")&&text.includes("attempt")?["passing.passingAttempts","passingAttempts","passing.ATT","ATT"]:
+  text.includes("rushing")&&text.includes("attempt")?["rushing.rushingAttempts","rushingAttempts","rushing.CAR","CAR"]:
   text.includes("points")||text==="pts"?["general.points","points","PTS"]:
   text.includes("rebound")||text==="reb"?["general.rebounds","rebounds","REB"]:
   text.includes("assist")||text==="ast"?["general.assists","assists","AST"]:
   text.includes("steal")?["general.steals","steals","STL"]:
   text.includes("block")?["general.blocks","blocks","BLK"]:
-  text.includes("three")||text.includes("3-pointer")?["general.threePointFieldGoalsMade","threePointFieldGoalsMade","3PT","3PM"]:
-  text.includes("pra")?["general.points","points","PTS","general.rebounds","rebounds","REB","general.assists","assists","AST"]:[];
- const get=keys=>{for(const key of keys){const value=stats[key];if(value!==undefined&&value!==null&&value!==""&&Number.isFinite(Number(value)))return Number(value);}return null;};
- if(text.includes("pra")){
-  const p=get(["general.points","points","PTS"]),r=get(["general.rebounds","rebounds","REB"]),a=get(["general.assists","assists","AST"]);
-  return p===null||r===null||a===null?null:p+r+a;
- }
+  text.includes("three")||text.includes("3 pointer")?["general.threePointFieldGoalsMade","threePointFieldGoalsMade","3PT","3PM"]:
+  [];
  for(const key of aliases){const value=get([key]);if(value!==null)return value;}
  return null;
 }
