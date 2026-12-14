@@ -275,12 +275,12 @@ test("ESPN date-specific game request queries only the requested local calendar 
     return new Response(JSON.stringify({ events: [] }), { status: 200 });
   };
   try {
-    const response = await worker.fetch(new Request("https://example.workers.dev/api/games?sport=all&date=20261214&days=0"), { ASSETS: assetStub });
+    const response = await worker.fetch(new Request("https://example.workers.dev/api/games?sport=all&date=20261231&days=0"), { ASSETS: assetStub });
     const body = await response.json();
     assert.equal(response.status, 200);
     assert.equal(body.windowDays, 0);
     assert.equal(requested.length, 2);
-    assert.ok(requested.every(url => url.includes("dates=20261214&limit=100")));
+    assert.ok(requested.every(url => url.includes("dates=20261231&limit=100")));
   } finally { globalThis.fetch = originalFetch; }
 });
 
