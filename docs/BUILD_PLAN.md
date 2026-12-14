@@ -77,4 +77,5 @@ The review is documented in [PICK_REVIEW_CHRISTIAN_MCCAFFREY_2026-12-13.md](PICK
 - **Verified in repository:** The updated `index.html` was read back from the default branch and contains all six evidence fields and all 20 role entries.
 - **Not yet verified:** Browser interaction, persistence across reloads, mobile behavior, and calculation regression tests. Do not call these features fully tested until those checks pass.
 - **Corrected:** The review-start toast now says six checks, matching the actual approval gate.
+- **Passed static check:** The current inline JavaScript parses successfully; a source-level check confirms all six review checks are present and the approval gate requires every check.
 - **Performance record:** First recommendation (Christian McCaffrey over 3.5 receptions) confirmed by user as a loss. Running record: 0–1. This must remain visible in future performance reviews; do not erase or reclassify it.
