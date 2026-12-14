@@ -179,3 +179,43 @@ test("ESPN research endpoint supports athlete game logs and rejects invalid IDs"
     assert.ok(body.playerLogs["player:12345"]);
   } finally { globalThis.fetch = originalFetch; }
 });
+
+test("ESPN research resolves exact player names before requesting game logs", async () => {
+  const originalFetch = globalThis.fetch;
+  const requested = [];
+  globalThis.fetch = async url => {
+    const value = String(url); requested.push(value);
+    if (value.includes("/summary?event=")) return new Response(JSON.stringify({ header: { id: "989" } }), { status: 200 });
+    if (value.endsWith("/injuries")) return new Response(JSON.stringify({ injuries: [] }), { status: 200 });
+    if (value.includes("/apis/search/v2?")) return new Response(JSON.stringify({ results: [{ contents: [{ id: "3139477", displayName: "Patrick Mahomes" }] }] }), { status: 200 });
+    if (value.includes("/athletes/3139477/gamelog")) return new Response(JSON.stringify({ events: [{ id: "game-1" }] }), { status: 200 });
+    throw new Error("Unexpected ESPN request: " + value);
+  };
+  try {
+    const response = await worker.fetch(new Request("https://example.workers.dev/api/research/game?sport=nfl&event=989&playerNames=Patrick%20Mahomes"), { ASSETS: assetStub });
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.resolvedPlayers[0].status, "exact_match");
+    assert.equal(body.resolvedPlayers[0].id, "3139477");
+    assert.equal(body.coverage.playerNamesMatched, 1);
+    assert.ok(body.playerLogs["player:3139477"]);
+    assert.ok(requested.some(url => url.includes("/athletes/3139477/gamelog")));
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("ESPN player lookup does not choose an ambiguous or partial name match", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async url => {
+    const value = String(url);
+    if (value.includes("/summary?event=")) return new Response(JSON.stringify({ header: { id: "990" } }), { status: 200 });
+    if (value.endsWith("/injuries")) return new Response(JSON.stringify({ injuries: [] }), { status: 200 });
+    if (value.includes("/apis/search/v2?")) return new Response(JSON.stringify({ results: [{ contents: [{ id: "1", displayName: "Patrick Mahomes II" }] }] }), { status: 200 });
+    throw new Error("Unexpected ESPN request: " + value);
+  };
+  try {
+    const response = await worker.fetch(new Request("https://example.workers.dev/api/research/game?sport=nfl&event=990&playerNames=Patrick%20Mahomes"), { ASSETS: assetStub });
+    const body = await response.json();
+    assert.equal(body.resolvedPlayers[0].status, "not_found");
+    assert.equal(body.coverage.playerLogsReturned, 0);
+  } finally { globalThis.fetch = originalFetch; }
+});
