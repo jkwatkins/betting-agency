@@ -18,7 +18,7 @@ function game(id, status, name) {
   };
 }
 
-function boot() {
+function boot(configured = false) {
   const elements = new Map();
   const get = id => {
     if (!elements.has(id)) elements.set(id, {
@@ -34,6 +34,10 @@ function boot() {
   const document = { hidden: false, body: { classList: { add() {}, remove() {} } }, getElementById: get, addEventListener() {} };
   const fetch = async url => {
     calls.push(String(url));
+    if (String(url).startsWith('/api/status')) return { ok: true, json: async () => ({ provider: { configured } }) };
+    if (String(url).startsWith('/api/fanduel/events')) return {
+      ok: true, json: async () => ({ data: [{ id: 'fd-event-1', name: 'Live Away at Live Home', home_team: 'Live Home', away_team: 'Live Away' }] })
+    };
     if (String(url).startsWith('/api/games')) return {
       ok: true, json: async () => ({ events, observedAt: '2026-12-14T17:00:00Z', cached: false })
     };
@@ -55,7 +59,7 @@ function boot() {
     if (String(url).startsWith('/api/fanduel/props')) return {
       ok: true, json: async () => ({
         source: 'Test props feed', sampleMode: true, fetchedAt: '2026-12-14T17:00:00Z',
-        data: [{ event_id: 'live-1', player: 'Test Player', stat: 'rushing_yards', line: 42.5 }, { event_id: 'provider-event-77', event: 'Live Away at Live Home', player: 'Matchup Player', stat: 'passing_yards', line: 245.5 }]
+        data: configured ? [{ event_id: 'fd-event-1', event: 'Live Away at Live Home', player: 'Test Player', stat: 'rushing_yards', line: 42.5 }] : [{ event_id: 'live-1', player: 'Test Player', stat: 'rushing_yards', line: 42.5 }, { event_id: 'provider-event-77', event: 'Live Away at Live Home', player: 'Matchup Player', stat: 'passing_yards', line: 245.5 }]
       })
     };
     throw new Error('Unexpected request: ' + url);
@@ -107,4 +111,18 @@ test('automatic research UI has no manual player or market entry form', () => {
   assert.match(source, /id="game-detail-recommendations"/);
   assert.doesNotMatch(html, /id="research-form"/);
   assert.doesNotMatch(html, /id="feed-form"/);
+});
+
+test('configured player feed resolves the sportsbook event before fetching that game props', async () => {
+  const app = boot(true);
+  await new Promise(resolve => setImmediate(resolve));
+  app.get('game-grid').listeners.click({
+    target: { closest(selector) { return selector === '[data-game-id]' ? { dataset: { gameId: 'live-1' } } : null; } }
+  });
+  await new Promise(resolve => setImmediate(resolve));
+  const detail = app.get('game-detail').innerHTML;
+  assert.match(detail, /Test Player/);
+  assert.match(detail, /Exact sportsbook event matched/);
+  assert.ok(app.calls.some(url => url.startsWith('/api/fanduel/events')));
+  assert.ok(app.calls.some(url => url.includes('event_id=fd-event-1')));
 });
