@@ -79,7 +79,7 @@ function renderResearch(data){
  const teamFormHtml=schedules.map(team=>{
   const recent=(team.games||[]).filter(game=>game.completed).slice(0,5);
   const streak=recent.length&&recent[0].outcome?(()=>{const outcome=recent[0].outcome;let count=0;for(const game of recent){if(game.outcome!==outcome)break;count++;}return outcome+count;})():"Unavailable";
-  const scored=recent.map(game=>Number(game.ownScore)).filter(Number.isFinite),allowed=recent.map(game=>Number(game.opponentScore)).filter(Number.isFinite);
+  const scored=recent.map(game=>game.ownScore===null?NaN:Number(game.ownScore)).filter(Number.isFinite),allowed=recent.map(game=>game.opponentScore===null?NaN:Number(game.opponentScore)).filter(Number.isFinite);
   const averages=scored.length&&allowed.length?"Average points for/against (n="+Math.min(scored.length,allowed.length)+"): "+(scored.reduce((sum,value)=>sum+value,0)/scored.length).toFixed(1)+" / "+(allowed.reduce((sum,value)=>sum+value,0)/allowed.length).toFixed(1):"Recent points for/against unavailable.";
   const results=recent.length?recent.map(game=>(game.outcome||"—")+" "+game.opponent+(game.ownScore!==null&&game.opponentScore!==null?" "+game.ownScore+"-"+game.opponentScore:"")+" · "+new Date(game.date).toLocaleDateString()).join(" | "):"No completed games returned.";
   return '<div class="split"><span>'+esc(team.teamName)+' · Recent 5</span><b>'+esc(team.recordSummary||"Record unavailable")+' · '+esc(streak)+'</b></div><p class="muted">'+esc(averages)+'</p><p class="muted">'+esc(results)+'</p>';
