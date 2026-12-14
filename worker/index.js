@@ -224,6 +224,38 @@ function normalizeEspnGameLog(payload) {
   }
   return [...unique.values()].sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0)).slice(0, 20);
 }
+function normalizeTeamSchedule(payload, teamId) {
+  const team = payload.team || {};
+  const events = Array.isArray(payload.events) ? payload.events : [];
+  const games = events.map(event => {
+    const competition = event.competitions?.[0] || {};
+    const competitors = competition.competitors || [];
+    const own = competitors.find(side => String(side.team?.id || side.id || "") === String(teamId));
+    const opponent = competitors.find(side => side !== own);
+    const status = competition.status?.type || event.status?.type || {};
+    const ownScore = own?.score?.displayValue ?? own?.score ?? null;
+    const opponentScore = opponent?.score?.displayValue ?? opponent?.score ?? null;
+    const completed = Boolean(status.completed || status.state === "post" || own?.winner !== undefined);
+    const outcome = own?.winner === true ? "W" : opponent?.winner === true ? "L" : own?.winner === false && opponent?.winner === false ? "T" : null;
+    return {
+      date: event.date || competition.date || null,
+      opponent: opponent?.team?.displayName || opponent?.team?.name || opponent?.team?.abbreviation || null,
+      opponentAbbreviation: opponent?.team?.abbreviation || null,
+      ownScore: ownScore === null ? null : String(ownScore),
+      opponentScore: opponentScore === null ? null : String(opponentScore),
+      completed,
+      outcome,
+      homeAway: own?.homeAway || null
+    };
+  }).filter(game => game.date && game.opponent).sort((a,b) => Date.parse(b.date) - Date.parse(a.date));
+  return {
+    teamId: String(team.id || teamId),
+    teamName: team.displayName || team.name || "Team " + teamId,
+    recordSummary: team.recordSummary || null,
+    games
+  };
+}
+
 async function research(request) {
   const url = new URL(request.url);
   const sport = (url.searchParams.get("sport") || "").toLowerCase();
@@ -232,7 +264,8 @@ async function research(request) {
   if (!/^\d{1,20}$/.test(event)) return json({ error: "A valid ESPN event ID is required." }, 400);
   const playerIds = [...new Set((url.searchParams.get("players") || "").split(",").map(x => x.trim()).filter(x => /^\d{1,12}$/.test(x)))].slice(0, 8);
   const playerNames = [...new Set((url.searchParams.get("playerNames") || "").split("|").map(x => x.trim()).filter(x => x.length > 1 && x.length <= 80))].slice(0, 8);
-  const cacheKey = sport + ":" + event + ":" + playerIds.join(",") + ":" + playerNames.join("|");
+  const teamIds = [...new Set((url.searchParams.get("teams") || "").split(",").map(x => x.trim()).filter(x => /^\d{1,12}$/.test(x)))].slice(0, 2);
+  const cacheKey = sport + ":" + event + ":" + teamIds.join(",") + ":" + playerIds.join(",") + ":" + playerNames.join("|");
   const cached = researchCache.get(cacheKey);
   if (cached && Date.now() - cached.at < RESEARCH_CACHE_MS) return json({ ...cached.body, cached: true });
   const paths = researchSportPath(sport);
@@ -242,6 +275,7 @@ async function research(request) {
     ["gameSummary", siteBase + "/summary?event=" + encodeURIComponent(event)],
     ["injuries", siteBase + "/injuries"]
   ];
+  for (const id of teamIds) requests.push(["teamSchedule:" + id, siteBase + "/teams/" + id + "/schedule"]);
   for (const id of playerIds) requests.push(["player:" + id, ESPN_WEB_BASE + "/" + paths.sport + "/" + paths.league + "/athletes/" + id + "/gamelog"]);
   for (let i = 0; i < playerNames.length; i++) {
     const search = new URL("https://site.web.api.espn.com/apis/search/v2");
@@ -288,6 +322,7 @@ async function research(request) {
   }
   const playerLogs = Object.fromEntries(Object.entries(data).filter(([key]) => key.startsWith("player:")));
   const playerGameLogs = Object.fromEntries(Object.entries(playerLogs).map(([key, payload]) => [key.replace("player:", ""), normalizeEspnGameLog(payload)]));
+  const teamSchedules = Object.fromEntries(teamIds.filter(id => data["teamSchedule:" + id]).map(id => [id, normalizeTeamSchedule(data["teamSchedule:" + id], id)]));
   const body = {
     sport, eventId: event, observedAt, cached: false,
     sources: {
@@ -300,6 +335,7 @@ async function research(request) {
     injuries: data.injuries || null,
     playerLogs,
     playerGameLogs,
+    teamSchedules,
     resolvedPlayers,
     errors,
     coverage: {
@@ -307,6 +343,7 @@ async function research(request) {
       injuries: Boolean(data.injuries),
       playerLogsRequested: playerIds.length + playerNames.length,
       playerLogsReturned: Object.keys(playerLogs).length,
+      teamSchedulesReturned: Object.keys(teamSchedules).length,
       playerNamesMatched: resolvedPlayers.filter(player => player.status === "exact_match").length
     }
   };
