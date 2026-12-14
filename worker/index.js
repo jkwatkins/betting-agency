@@ -1,7 +1,7 @@
 const responseCache = new Map();
 const CACHE_MS = 5 * 60 * 1000;
 const gameCache = new Map();
-const GAME_CACHE_MS = 60 * 1000;
+const GAME_CACHE_MS = 20 * 1000;
 const ESPN_BASE = "https://site.api.espn.com/apis/site/v2/sports";
 function dateKey(date) { return date.toISOString().slice(0, 10).replaceAll("-", ""); }
 function teamFrom(competitors, side) {
@@ -22,6 +22,9 @@ function normalizeGame(event, sport, observedAt) {
     startTime: event.date || competition.date || null,
     status: state === "in" ? "live" : state === "post" ? "completed" : state === "pre" ? "upcoming" : "unknown",
     statusDetail: statusType.detail || statusType.shortDetail || statusType.name || "Status unavailable",
+    displayClock: competition.status?.displayClock || event.status?.displayClock || null,
+    period: competition.status?.period || event.status?.period || null,
+    completed: state === "post",
     home: teamFrom(competitors, "home"),
     away: teamFrom(competitors, "away"),
     venue: competition.venue?.fullName || competition.venue?.address?.city || null,
@@ -54,7 +57,7 @@ async function games(request) {
       if (b.status === "live" && a.status !== "live") return 1;
       return new Date(a.startTime || 0) - new Date(b.startTime || 0);
     });
-    const body = { events, source: "ESPN public scoreboard", sourceUrl: "https://www.espn.com/", observedAt, windowDays: days, cached: false };
+    const body = { events, source: "ESPN public scoreboard", sourceUrl: "https://www.espn.com/", provider: "ESPN", liveScoreRefreshSeconds: 20, observedAt, windowDays: days, cached: false };
     gameCache.set(cacheKey, { at: Date.now(), body });
     return json(body);
   } catch (error) {
@@ -122,6 +125,7 @@ export default {
         runtime: "cloudflare-workers",
         database: "not_configured",
         storage: "browser-localStorage",
+        scoreboard: { provider: "ESPN public scoreboard", available: true, refreshSeconds: 20 },
         note: "The website is served from Worker static assets. Research and wager data are stored in the visitor's browser; no cloud database is connected."
       });
     }
