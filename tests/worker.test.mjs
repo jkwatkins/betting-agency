@@ -123,7 +123,7 @@ test("ESPN scoreboard normalization includes live scores, period, clock and sour
     }] }), { status: 200 });
   };
   try {
-    const response = await worker.fetch(new Request("https://example.workers.dev/api/games?sport=nfl&days=7"), { ASSETS: assetStub });
+    const response = await worker.fetch(new Request("https://example.workers.dev/api/games?sport=nfl&days=8"), { ASSETS: assetStub });
     const body = await response.json();
     assert.equal(response.status, 200);
     assert.equal(body.provider, "ESPN");
