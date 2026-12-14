@@ -140,6 +140,54 @@ function exactEspnPlayerMatches(payload, name) {
   walk(payload);
   return [...matches.values()];
 }
+
+function normalizeEspnGameLog(payload) {
+  if (!payload || typeof payload !== "object") return [];
+  const eventIndex = Array.isArray(payload.events)
+    ? Object.fromEntries(payload.events.map(item => [String(item.id || item.eventId || ""), item]))
+    : (payload.events || {});
+  const rows = [];
+  function addRows(category, entries, labels, names) {
+    for (const entry of entries || []) {
+      const eventId = String(entry.eventId || entry.id || "");
+      const meta = eventIndex[eventId] || {};
+      const values = entry.stats || entry.values || [];
+      const stats = {};
+      values.forEach((value, index) => {
+        const label = labels?.[index];
+        const name = names?.[index];
+        if (name) stats[String(name)] = value;
+        if (label) stats[String(label)] = value;
+        if (category && name) stats[category + "." + name] = value;
+        if (category && label) stats[category + "." + label] = value;
+      });
+      rows.push({
+        eventId,
+        date: meta.date || meta.gameDate || entry.date || null,
+        opponent: meta.opponent?.displayName || meta.opponent?.abbreviation || entry.opponent?.displayName || entry.opponent?.abbreviation || null,
+        result: meta.gameResult || entry.gameResult || null,
+        stats
+      });
+    }
+  }
+  if (Array.isArray(payload.seasonTypes)) {
+    for (const season of payload.seasonTypes) {
+      for (const category of season.categories || []) {
+        addRows(category.name || category.displayName || "", category.events, category.labels || payload.labels, category.names || payload.names);
+      }
+    }
+  }
+  if (Array.isArray(payload.events)) addRows("", payload.events, payload.labels, payload.names);
+  if (!rows.length && payload.gameLog?.events && Array.isArray(payload.gameLog.events)) {
+    addRows("", payload.gameLog.events, payload.gameLog.labels || payload.labels, payload.gameLog.names || payload.names);
+  }
+  const unique = new Map();
+  for (const row of rows) {
+    const key = row.eventId || row.date + ":" + row.opponent;
+    if (key) unique.set(key, { ...(unique.get(key) || {}), ...row, stats: { ...(unique.get(key)?.stats || {}), ...row.stats } });
+  }
+  return [...unique.values()].sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0)).slice(0, 20);
+}
 async function research(request) {
   const url = new URL(request.url);
   const sport = (url.searchParams.get("sport") || "").toLowerCase();
@@ -203,6 +251,7 @@ async function research(request) {
     if (error) errors[key] = error;
   }
   const playerLogs = Object.fromEntries(Object.entries(data).filter(([key]) => key.startsWith("player:")));
+  const playerGameLogs = Object.fromEntries(Object.entries(playerLogs).map(([key, payload]) => [key.replace("player:", ""), normalizeEspnGameLog(payload)]));
   const body = {
     sport, eventId: event, observedAt, cached: false,
     sources: {
@@ -214,6 +263,7 @@ async function research(request) {
     gameSummary: data.gameSummary || null,
     injuries: data.injuries || null,
     playerLogs,
+    playerGameLogs,
     resolvedPlayers,
     errors,
     coverage: {
