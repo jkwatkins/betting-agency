@@ -26,8 +26,16 @@ function matchPropToGame(prop,game){
  const id=String(prop.event_id||prop.eventId||prop.game_id||prop.gameId||prop.fixture_id||"");
  if(id&&id===String(game.id))return true;
  const text=[prop.event,prop.event_name,prop.matchup,prop.game,prop.description,prop.eventName,prop.name,prop.home_team,prop.away_team,prop.home_team_name,prop.away_team_name,prop.home?.displayName,prop.home?.name,prop.away?.displayName,prop.away?.name].filter(Boolean).join(" ").toLowerCase();
- const home=(game.home.name+" "+game.home.abbreviation).toLowerCase(),away=(game.away.name+" "+game.away.abbreviation).toLowerCase();
- return text.includes(game.home.abbreviation.toLowerCase())&&text.includes(game.away.abbreviation.toLowerCase()) || (text.includes(game.home.name.toLowerCase())&&text.includes(game.away.name.toLowerCase())) || (home.trim()&&away.trim()&&text.includes(game.home.name.toLowerCase())&&text.includes(game.away.name.toLowerCase()));
+ const homeName=String(game.home.name||"").toLowerCase(),awayName=String(game.away.name||"").toLowerCase();
+ const homeAbbr=String(game.home.abbreviation||"").toLowerCase(),awayAbbr=String(game.away.abbreviation||"").toLowerCase();
+ return Boolean((homeAbbr&&awayAbbr&&text.includes(homeAbbr)&&text.includes(awayAbbr))||(homeName&&awayName&&text.includes(homeName)&&text.includes(awayName)));
+}
+function matchProviderEvent(event,game){
+ if(!matchPropToGame(event,game))return false;
+ const start=event.start_time||event.startTime||event.date||event.commence_time||event.scheduled_start||event.start_at;
+ if(!start)return false;
+ const delta=Math.abs(Date.parse(start)-Date.parse(game.startTime));
+ return Number.isFinite(delta)&&delta<=3*60*60*1000;
 }
 
 function collectInjuries(payload){
@@ -206,13 +214,13 @@ async function loadPropsForGame(game){
   const eventBody=await eventResponse.json();
   if(!eventResponse.ok)throw new Error(eventBody.error||"Sportsbook event lookup failed.");
   const eventRows=Array.isArray(eventBody.data)?eventBody.data:Array.isArray(eventBody.events)?eventBody.events:[];
-  const providerEvent=eventRows.find(item=>matchPropToGame(item,game));
+  const providerEvent=eventRows.find(item=>matchProviderEvent(item,game));
   const providerEventId=providerEvent?.event_id||providerEvent?.eventId||providerEvent?.game_id||providerEvent?.id;
   if(!providerEventId)throw new Error("No matching sportsbook event was found. Props from another game will not be shown.");
   const response=await fetch("/api/fanduel/props?sport="+encodeURIComponent(game.sport)+"&event_id="+encodeURIComponent(providerEventId)+"&limit=100",{cache:"no-store"});
   const body=await response.json();
   if(!response.ok)throw new Error(body.error||"Game-specific player props are unavailable.");
-  return {...body,eventLookup:"Exact sportsbook event matched"};
+  return {...body,eventLookup:"Exact sportsbook event matched",providerEventId:String(providerEventId),providerEventName:providerEvent.name||providerEvent.event_name||null};
  }
  const response=await fetch("/api/fanduel/props?sport="+encodeURIComponent(game.sport)+"&limit=5",{cache:"no-store"});
  const body=await response.json();
@@ -235,7 +243,7 @@ async function openGame(id){
   return;
  }
 remove duplicate event lookupconst rows=Array.isArray(propBody.data)?propBody.data:Array.isArray(propBody.props)?propBody.props:[];
- const matched=rows.filter(p=>matchPropToGame(p,game));
+ const matched=rows.filter(p=>String(p.event_id||p.eventId||p.game_id||p.gameId||"")===String(propBody.providerEventId||"")||matchPropToGame(p,game));
  if(!matched.length){
   panel.innerHTML='<div class="game-detail-page"><div class="game-detail-top"><button class="small" data-close-game>← Back to today’s games</button></div><div class="panel"><p class="eyebrow">PROP FEED COVERAGE</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2><p class="muted">The feed returned '+rows.length+' '+esc(game.league)+' props, but did not provide a reliable event identifier or team matchup for this game. I will not attach another game’s props to this matchup.</p><p class="muted">Source: '+esc(propBody.source||"FanDuel API")+' · Retrieved '+esc(propBody.fetchedAt||"timestamp unavailable")+'</p></div>'+renderResearch(researchData)+'</div>';
   return;
