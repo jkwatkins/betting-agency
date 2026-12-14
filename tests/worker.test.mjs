@@ -240,7 +240,7 @@ test("ESPN league failures do not hide games returned by the other league", asyn
     assert.equal(body.events[0].sport, "nfl");
     assert.match(body.errors.nba, /503/);
     assert.equal(requested.length, 24);
-    assert.ok(requested.every(url => /dates=\\d{8}&limit=100$/.test(url)));
-    assert.ok(requested.every(url => !/dates=\\d{8}-\\d{8}/.test(url)));
+    assert.ok(requested.every(url => /dates=\d{8}&limit=100$/.test(url)));
+    assert.ok(requested.every(url => !/dates=\d{8}-\d{8}/.test(url)));
   } finally { globalThis.fetch = originalFetch; }
 });
