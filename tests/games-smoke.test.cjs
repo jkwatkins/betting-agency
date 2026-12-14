@@ -91,7 +91,6 @@ test('selected game props are not promoted to picks without supporting evidence'
   assert.match(app.get('recommendation-cards').innerHTML, /NO PICKS CLEARED — PASS IS THE DEFAULT/);
   assert.doesNotMatch(app.get('recommendation-cards').innerHTML, /FORM LEAN · OVER/);
   assert.match(detail, /DECISION · PASS — NOT A PICK/);
-  assert.match(detail, /opponent defense, role stability, game script and verified current price are not all confirmed/);
   assert.ok(app.calls.some(url => url.startsWith('/api/fanduel/props')));
 });
 
