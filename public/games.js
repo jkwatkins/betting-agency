@@ -104,21 +104,40 @@ function playerFormHtml(prop,researchData){
  const results=values.map(item=>esc(item.value)+(item.row.opponent?" vs "+esc(item.row.opponent):"")+(item.row.date?" · "+esc(new Date(item.row.date).toLocaleDateString()):"")).join(" | ");
  return '<small>Last '+values.length+' games: '+results+'</small><small>Recent average: '+average.toFixed(1)+(hitCount===null?"":" · Above this line in "+hitCount+"/"+values.length+" games")+'. Historical sample only — not a prediction or pick signal.</small>';
 }
+function normalizePlayerName(value){return String(value||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();}
+function opportunityMetric(stats,market){
+ const text=String(market||"").toLowerCase().replace(/[_-]+/g," ");
+ if(text.includes("reception")||text.includes("receiving")||text.includes("target"))return marketMetric(stats,"targets");
+ if(text.includes("rushing"))return marketMetric(stats,"rushing attempts");
+ if(text.includes("passing"))return marketMetric(stats,"passing attempts");
+ return null;
+}
 function evaluateProp(prop,researchData){
  const name=prop.player||prop.player_name||prop.participant||prop.name||"";
  const match=(researchData?.resolvedPlayers||[]).find(p=>p.status==="exact_match"&&String(p.query).toLowerCase()===String(name).toLowerCase());
  if(!match)return {state:"unknown",reason:"Player identity is not confirmed by ESPN."};
  const rows=researchData?.playerGameLogs?.[match.id]||[];
  const market=prop.stat||prop.market||prop.market_name||prop.prop_type||"";
+ const injury=collectInjuries(researchData?.injuries).find(item=>normalizePlayerName(item.name)===normalizePlayerName(name));
+ if(injury){
+  const status=String(injury.status||"").toLowerCase();
+  if(/out|inactive|injured reserve|\bir\b|suspend/.test(status))return {state:"blocked",reason:"ESPN injury report lists "+injury.name+" as "+injury.status+"."};
+  if(/questionable|doubtful|probable|day.to.day/.test(status))return {state:"caution",reason:"ESPN injury report lists "+injury.name+" as "+injury.status+"; availability is a risk."};
+ }
  const values=rows.map(row=>marketMetric(row.stats||{},market,prop.sport||"")).filter(value=>value!==null).slice(0,5);
+ const needsOpportunity=/reception|receiving|rushing|passing/i.test(market);
+ const opportunityValues=needsOpportunity?rows.map(row=>opportunityMetric(row.stats||{},market)).filter(value=>value!==null).slice(0,5):[];
  const line=Number(prop.line??prop.point);
  if(!Number.isFinite(line)||!values.length)return {state:"unknown",reason:"Exact line or matching recent game-log stats are missing."};
+ if(needsOpportunity&&opportunityValues.length<4)return {state:"unknown",reason:"Recent market results exist, but fewer than four recent target/attempt opportunity records were returned. No check mark without opportunity context."};
  const avg=values.reduce((sum,value)=>sum+value,0)/values.length;
+ const avgOpportunity=opportunityValues.length?opportunityValues.reduce((sum,value)=>sum+value,0)/opportunityValues.length:null;
+ const opportunityNote=avgOpportunity===null?"":" Average recent "+(/reception|receiving/i.test(market)?"targets":/rushing/i.test(market)?"rushing attempts":"passing attempts")+": "+avgOpportunity.toFixed(1)+".";
  const overHits=values.filter(value=>value>line).length;
  const underHits=values.filter(value=>value<line).length;
- if(values.length>=4&&overHits>=4&&avg>line)return {state:"over",side:"OVER",average:avg,hits:overHits,total:values.length,reason:"Recent form cleared this line in "+overHits+"/"+values.length+" games; average "+avg.toFixed(1)+"."};
- if(values.length>=4&&underHits>=4&&avg<line)return {state:"under",side:"UNDER",average:avg,hits:underHits,total:values.length,reason:"Recent form stayed below this line in "+underHits+"/"+values.length+" games; average "+avg.toFixed(1)+"."};
- return {state:"mixed",average:avg,hits:Math.max(overHits,underHits),total:values.length,reason:"Recent results do not show a clear four-of-five trend against this line."};
+ if(values.length>=4&&overHits>=4&&avg>line)return {state:"over",side:"OVER",average:avg,hits:overHits,total:values.length,reason:"Recent form cleared this line in "+overHits+"/"+values.length+" games; average "+avg.toFixed(1)+"."+opportunityNote};
+ if(values.length>=4&&underHits>=4&&avg<line)return {state:"under",side:"UNDER",average:avg,hits:underHits,total:values.length,reason:"Recent form stayed below this line in "+underHits+"/"+values.length+" games; average "+avg.toFixed(1)+"."+opportunityNote};
+ return {state:"mixed",average:avg,hits:Math.max(overHits,underHits),total:values.length,reason:"Recent results do not show a clear four-of-five trend against this line."+opportunityNote};
 }
 function renderRecommendations(rows,game,researchData){
  const target=$("recommendation-cards");
@@ -128,7 +147,8 @@ function renderRecommendations(rows,game,researchData){
  target.innerHTML=candidates.slice(0,8).map(({prop,eval:e})=>{
   const mark=e.state==="over"||e.state==="under"?"✓":"×";
   const cls=e.state==="over"||e.state==="under"?"form-positive":"form-negative";
-  return '<article class="item recommendation-card"><div class="itemtop"><div><b>'+esc(prop.player||prop.player_name||prop.participant||prop.name||"Player")+' · '+esc(prop.stat||prop.market||prop.market_name||"Player prop")+'</b><div class="meta">'+esc(game.away.name)+' at '+esc(game.home.name)+' · Line '+esc(prop.line??prop.point??"not supplied")+'</div></div><span class="form-mark '+cls+'">'+mark+'</span></div><p class="meta">'+esc(e.state==="over"||e.state==="under"?"FORM LEAN · "+e.side:"NO CLEAR FORM EDGE")+'</p><p class="muted">'+esc(e.reason)+'</p><p class="meta">Form-only research signal. Opponent defense, role/opportunity, official practice status and price confirmation still need to be checked before this becomes a pick recommendation.</p></article>';
+  const label=e.state==="over"?"FORM LEAN · OVER":e.state==="under"?"FORM LEAN · UNDER":e.state==="blocked"?"AVAILABILITY BLOCK":e.state==="caution"?"INJURY RISK · HOLD":"NO CLEAR FORM EDGE";
+  return '<article class="item recommendation-card"><div class="itemtop"><div><b>'+esc(prop.player||prop.player_name||prop.participant||prop.name||"Player")+' · '+esc(prop.stat||prop.market||prop.market_name||"Player prop")+'</b><div class="meta">'+esc(game.away.name)+' at '+esc(game.home.name)+' · Line '+esc(prop.line??prop.point??"not supplied")+'</div></div><span class="form-mark '+cls+'">'+mark+'</span></div><p class="meta">'+esc(label)+'</p><p class="muted">'+esc(e.reason)+'</p><p class="meta">Form-only research signal. Opponent defense, role/opportunity, official practice status and price confirmation still need to be checked before this becomes a pick recommendation.</p></article>';
  }).join("");
 }
 function renderProps(rows,game,meta,researchData){
@@ -142,8 +162,8 @@ function renderProps(rows,game,meta,researchData){
   const book=p.sportsbook||p.book;
   const formHtml=playerFormHtml(p,researchData);
   const evaluation=evaluateProp(p,researchData);
-  const formMark=evaluation.state==="over"||evaluation.state==="under"?"✓":evaluation.state==="mixed"?"×":"—";
-  const formClass=evaluation.state==="over"||evaluation.state==="under"?"form-positive":evaluation.state==="mixed"?"form-negative":"form-unknown";
+  const formMark=evaluation.state==="over"||evaluation.state==="under"?"✓":evaluation.state==="mixed"||evaluation.state==="blocked"||evaluation.state==="caution"?"×":"—";
+  const formClass=evaluation.state==="over"||evaluation.state==="under"?"form-positive":evaluation.state==="mixed"||evaluation.state==="blocked"||evaluation.state==="caution"?"form-negative":"form-unknown";
   const checks=[hasLine?"Exact prop line supplied: "+line+".":"No exact prop line supplied — do not evaluate this market yet.",hasPrice?"A price is present in the feed; verify the same line and price in your sportsbook.":"No over/under price supplied — market price is unverified.",book?"Feed identifies "+book+" as the book/source; confirm the actual offer.":"Sportsbook is not identified in this record.","Player game logs, recent opportunity/usage, opponent defense, official injury/practice status and relevant weather are not attached to this prop yet."];
   return '<div class="prop-row"><div><b>'+esc(p.player||p.player_name||p.participant||p.name||"Player not identified")+' · '+esc(p.stat||p.market||p.market_name||p.prop_type||"Market not identified")+' <span class="form-mark '+formClass+'">'+formMark+'</span></b><small>Line '+esc(line??"not supplied")+' · '+esc(book||"Sportsbook not specified")+'</small>'+formHtml+'<div class="research-note"><b>RESEARCH STATUS · NOT CLEARED</b>'+checks.map(x=>'<small>'+esc(x)+'</small>').join("")+'<small><b>Current decision: NO PICK RECOMMENDATION.</b> The evidence needed to explain why this player should go over or under is incomplete. Avoid treating this line as a researched pick until those checks are populated and the price is verified.</small></div></div><div class="prop-price">Over '+esc(over??"—")+'<br>Under '+esc(under??"—")+'</div></div>';
  }).join("")+'<div class="notice"><b>RESEARCH COVERAGE CHECK</b><p>Game selection and prop retrieval are connected. A pick recommendation requires current player performance and opportunity data, opponent context, official availability, exact market price and a contrarian review. Missing evidence stays marked unknown — it is never invented.</p></div></div>'+renderResearch(researchData);
