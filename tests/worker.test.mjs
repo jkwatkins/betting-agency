@@ -68,7 +68,21 @@ test("Cloudflare worker serves live and upcoming NFL and NBA games from the free
   globalThis.fetch = async url => {
     calls++;
     assert.match(String(url), /site\.api\.espn\.com/);
-    return new Response(JSON.stringify({ events: [{ id: "123", name: "Away at Home", date: "2026-12-14T20:00:00Z", competitions: [{ competitors: [{ homeAway: "away", team: { id: "1", displayName: "Away Team", abbreviation: "AWY" } }, { homeAway: "home", team: { id: "2", displayName: "Home Team", abbreviation: "HME" } }], status: { type: { state: "pre", detail: "Scheduled" } } }] }), status: 200 });
+    const fixture = {
+      events: [{
+        id: "123",
+        name: "Away at Home",
+        date: "2026-12-14T20:00:00Z",
+        competitions: [{
+          competitors: [
+            { homeAway: "away", team: { id: "1", displayName: "Away Team", abbreviation: "AWY" } },
+            { homeAway: "home", team: { id: "2", displayName: "Home Team", abbreviation: "HME" } }
+          ],
+          status: { type: { state: "pre", detail: "Scheduled" } }
+        }]
+      }]
+    };
+    return new Response(JSON.stringify(fixture), { status: 200 });
   };
   try {
     const response = await worker.fetch(new Request("https://example.workers.dev/api/games?sport=nfl&days=7"), { ASSETS: assetStub });
