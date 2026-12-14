@@ -139,3 +139,11 @@ The review is documented in [PICK_REVIEW_CHRISTIAN_MCCAFFREY_2026-12-13.md](PICK
 - Documented backend-only secret handling, provider evaluation criteria, stale/missing-data behavior, and staged delivery milestones.
 - **Status:** architecture foundation committed; no provider has been selected and no live feed/backend integration is claimed.
 - **CI passed:** GitHub Actions run `49193440244` completed successfully for commit `fa472884fb49679f76ade7deb689257a7b41fbc7`; all three smoke tests passed. This verifies the Node smoke-test harness, not browser/mobile end-to-end behavior.
+
+
+## Provider evaluation update — 2026-12-13
+
+- Added [SPORTS_DATA_PROVIDER_SHORTLIST.md](SPORTS_DATA_PROVIDER_SHORTLIST.md) after reviewing public documentation for SportsDataIO, Sportradar Odds Comparison, FanDuel API (an independent third-party service), and The Odds API.
+- Initial shortlist: SportsDataIO and Sportradar for primary evaluation; FanDuel API as a possible limited prototype pending provenance/terms review; The Odds API as a conditional secondary odds source.
+- No vendor selected. Pricing, book-level FanDuel market coverage, licensing/display rights, historical depth, quotas, and sample payloads must be confirmed before committing.
+- No credentials or live data connections have been added.
