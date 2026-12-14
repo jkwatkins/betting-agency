@@ -221,3 +221,25 @@ test("ESPN player lookup does not choose an ambiguous or partial name match", as
     assert.equal(body.coverage.playerLogsReturned, 0);
   } finally { globalThis.fetch = originalFetch; }
 });
+
+test("ESPN league failures do not hide games returned by the other league", async () => {
+  const originalFetch = globalThis.fetch;
+  const requested = [];
+  globalThis.fetch = async url => {
+    const value = String(url);
+    requested.push(value);
+    if (value.includes("/football/nfl/")) return new Response(JSON.stringify({ events: [{ id: "nfl-ok", date: "2026-12-15T20:00:00Z", competitions: [{ competitors: [{ homeAway: "away", team: { displayName: "Away" } }, { homeAway: "home", team: { displayName: "Home" } }], status: { type: { state: "pre" } } }] }] }), { status: 200 });
+    if (value.includes("/basketball/nba/")) return new Response("unavailable", { status: 503 });
+    throw new Error("Unexpected scoreboard URL: " + value);
+  };
+  try {
+    const response = await worker.fetch(new Request("https://example.workers.dev/api/games?sport=all&days=11"), { ASSETS: assetStub });
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.events.length, 1);
+    assert.equal(body.events[0].sport, "nfl");
+    assert.match(body.errors.nba, /503/);
+    assert.equal(requested.length, 2);
+    assert.ok(requested.every(url => url.includes("limit=1000")));
+  } finally { globalThis.fetch = originalFetch; }
+});
