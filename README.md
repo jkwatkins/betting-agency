@@ -17,7 +17,7 @@ The browser app supports manual research entry, a structured pick-review checkli
 
 ## Cloudflare deployment
 
-The repository now includes a Cloudflare Workers entry point, Wrangler configuration, and static assets in `public/`. See [Cloudflare deployment instructions](docs/CLOUDFLARE_DEPLOYMENT.md) to connect the existing `betting-agency-api` Worker to this GitHub repository. The GitHub-to-Cloudflare authorization must be approved in the Cloudflare account; it cannot be granted by a repository commit. The site can deploy before the optional FanDuel key is configured.
+The repository includes a Cloudflare Workers entry point, Wrangler configuration, and static assets in `public/`. GitHub Actions validates the Worker and website bundle on every push. The automated deployment workflow publishes to the existing `betting-agency-api` Worker once the two Cloudflare credentials described in [Cloudflare deployment instructions](docs/CLOUDFLARE_DEPLOYMENT.md) are added as repository secrets. The site can deploy before the optional FanDuel key is configured.
 
 ## Run the app and API locally
 
