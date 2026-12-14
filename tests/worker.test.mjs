@@ -106,3 +106,33 @@ test("Cloudflare worker rejects unsupported game-board sports", async () => {
     assert.equal(called, false);
   } finally { globalThis.fetch = originalFetch; }
 });
+
+test("ESPN scoreboard normalization includes live scores, period, clock and source metadata", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async url => {
+    assert.match(String(url), /site\\.api\\.espn\\.com/);
+    return new Response(JSON.stringify({ events: [{
+      id: "live-456", name: "Away at Home", date: "2026-12-14T20:00:00Z",
+      competitions: [{
+        competitors: [
+          { homeAway: "away", score: "17", team: { id: "1", displayName: "Away Team", abbreviation: "AWY" } },
+          { homeAway: "home", score: "21", team: { id: "2", displayName: "Home Team", abbreviation: "HME" } }
+        ],
+        status: { displayClock: "04:32", period: 3, type: { state: "in", detail: "3rd Quarter" } }
+      }]
+    }] }), { status: 200 });
+  };
+  try {
+    const response = await worker.fetch(new Request("https://example.workers.dev/api/games?sport=nfl&days=7"), { ASSETS: assetStub });
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.provider, "ESPN");
+    assert.equal(body.liveScoreRefreshSeconds, 20);
+    assert.equal(body.events[0].status, "live");
+    assert.equal(body.events[0].away.score, "17");
+    assert.equal(body.events[0].home.score, "21");
+    assert.equal(body.events[0].displayClock, "04:32");
+    assert.equal(body.events[0].period, 3);
+    assert.equal(body.events[0].statusDetail, "3rd Quarter");
+  } finally { globalThis.fetch = originalFetch; }
+});
