@@ -1,0 +1,62 @@
+# Betting Agency — Coordinated Build Plan
+
+## Current baseline
+- Repository: https://github.com/jkwatkins/betting-agency
+- Branch: main
+- Existing app: single-file responsive static MVP in `index.html`.
+- Existing workflows: manual research entry, review checklist, approved-only parlay builder, manual wager tracker, win ledger, JSON export, and a planned specialist-role room.
+- Current limits: browser localStorage only; no live feeds, authentication, backend, cloud database, or autonomous agents.
+
+## Workstreams and deliverables
+
+| Workstream | Lead role(s) | First deliverable | Acceptance check |
+|---|---|---|---|
+| Product and roadmap | Product Architect, Betting Hatter | Product requirements and prioritized backlog | Each feature has user value, scope, dependencies, and status |
+| UI and mobile | Frontend Engineer, QA & Accessibility | Mobile-first page/component plan | Core screens usable at phone width and keyboard accessible |
+| Data foundation | Data Engineer, Sports Data Researcher | Source registry and normalized data model | Every data field has source, timestamp, and freshness rule |
+| Market verification | Odds & Market Researcher, Line & Odds Auditor | Market/odds verification specification | Exact book, market, line, price, and observed time recorded |
+| Analysis workflow | Matchup, Usage, Injury, Form, Trends Analysts | Evidence template for each pick | Findings distinguish fact, analysis, and unknown |
+| Challenge and risk | Risk & Correlation, Contrarian Reviewer | Mandatory challenge checklist | Correlation and strongest opposing case are documented |
+| Trust and protection | Responsible Betting & Compliance, Security & Privacy | Risk register and privacy/security requirements | No secrets in client code; clear non-guarantee disclosures |
+| Quality and operations | QA, Performance Engineer, Head Analyst | Test plan and release checklist | Critical workflows tested; limitations documented |
+| Measurement | Performance Auditor / Head Analyst | Settled-pick and method-review specification | Results only count after settlement is recorded and auditable |
+
+## Priority sequence
+
+### P0 — Stabilize the MVP
+- Verify all existing controls and calculations.
+- Validate inputs and handle empty/error states.
+- Improve phone layout and accessibility.
+- Document local-only storage and export/import limitations.
+- Add a clear audit trail for review and settlement changes.
+
+### P1 — Make research trustworthy
+- Define source registry, timestamps, freshness rules, and source-quality labels.
+- Design provider adapters without hardcoding or fabricating feed data.
+- Define a consistent pick/evidence schema.
+- Add independent contrarian and correlation review before approval.
+
+### P2 — Prepare a secure connected product
+- Choose data providers only after checking coverage, licensing, terms, and cost.
+- Design backend, authentication, database, and secret management.
+- Add tests and monitoring before enabling public user accounts.
+- Keep any live data clearly separated from manually entered research.
+
+### P3 — Release and operate
+- Configure a deployment pipeline and verify the public URL.
+- Run mobile and desktop acceptance checks.
+- Establish backup, incident, and change-management procedures.
+- Publish a release note that accurately describes supported features.
+
+## Decision log
+- The product is a research and tracking tool, not a wagering execution service.
+- The current MVP must not display fabricated live data.
+- The Betting Hatter coordinates all 20 specialist workstreams and records conflicts and unresolved questions.
+- The existing specialist research checks remain part of the approval process.
+
+## Status vocabulary
+- **Not started** — no work performed.
+- **In progress** — implementation or research underway.
+- **Blocked** — requires a dependency, permission, or decision.
+- **Needs verification** — implementation exists but has not passed its acceptance check.
+- **Done** — acceptance check passed and evidence is recorded.
