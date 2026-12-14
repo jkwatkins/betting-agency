@@ -59,7 +59,7 @@ async function games(request) {
       if (b.status === "live" && a.status !== "live") return 1;
       return new Date(a.startTime || 0) - new Date(b.startTime || 0);
     });
-    const errors = Object.fromEntries(results.filter(result => result.status === "rejected").map((result, index) => [leagues[index], result.reason?.message || "Schedule unavailable"]));
+    const errors = Object.fromEntries(results.flatMap((result, index) => result.status === "rejected" ? [[leagues[index], result.reason?.message || "Schedule unavailable"]] : []));
     const body = { events, errors, source: "ESPN public scoreboard", sourceUrl: "https://www.espn.com/", provider: "ESPN", liveScoreRefreshSeconds: 20, observedAt, windowDays: days, cached: false };
     gameCache.set(cacheKey, { at: Date.now(), body });
     return json(body);
