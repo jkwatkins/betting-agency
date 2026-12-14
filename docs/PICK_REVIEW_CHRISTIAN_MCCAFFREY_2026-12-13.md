@@ -3,7 +3,7 @@
 **Review date:** 2026-12-13  
 **Market discussed:** Christian McCaffrey over 3.5 receptions  
 **Book/price previously discussed:** FanDuel, -158  
-**Status at time of user feedback:** In progress; user reported 3 receptions and expected no further catch. The game had not been confirmed final in this review.
+**Final outcome:** User confirmed the pick did not hit. Record the first recommendation as a loss (0–1). No claim is made here about independently verifying the official box score or sportsbook settlement.
 
 ## What happened
 
@@ -15,7 +15,7 @@ This is a meaningful warning: the pick needed stronger verification and a more c
 
 - Do not defend the pick just because some historical trends supported it.
 - Do not treat the user's live observation as independently verified official statistics; record it as user-reported until checked against a reliable source.
-- Three catches is one short of the over 3.5 threshold. Until the game is final, the wager is pending—not a settled loss.
+- The user later confirmed that the pick did not hit. The project record is 0–1 for the first recommendation. The user-reported outcome is recorded as a loss; an independent sportsbook settlement receipt was not supplied.
 - Do not recommend chasing the result, adding another wager, or increasing stake to recover losses.
 - Do not describe this outcome as proof that one analyst or statistic was the sole cause. Review the full evidence and decision process.
 
@@ -33,4 +33,4 @@ This is a meaningful warning: the pick needed stronger verification and a more c
 
 The app must make it easy to see whether a pick is pregame or live, when its evidence was last checked, the current opportunity count, and what could prevent it from reaching the line. A pick should not pass review solely because historical hit rates look favorable.
 
-**Current data limitation:** The MVP has no live sports feed. It cannot independently verify this game's current statistics, targets, game state, or settlement.
+**Current data limitation:** The MVP has no live sports feed. It cannot independently verify this game's current statistics, targets, game state, or settlement. The loss is recorded from the user's confirmation, not from an automated result feed.
