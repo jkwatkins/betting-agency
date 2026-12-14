@@ -43,8 +43,7 @@ async function games(request) {
   if (cached && Date.now() - cached.at < GAME_CACHE_MS) return json({ ...cached.body, cached: true });
   const leagues = sport === "all" ? ["nfl", "nba"] : [sport];
   const observedAt = new Date().toISOString();
-  try {
-    const results = await Promise.allSettled(leagues.map(async league => {
+  const results = await Promise.allSettled(leagues.map(async league => {
       const path = league === "nfl" ? "football/nfl" : "basketball/nba";
       // ESPN's range scoreboard requires a high enough limit to include the
       // full date window; 100 could truncate the requested schedule.
@@ -61,8 +60,8 @@ async function games(request) {
     });
     const errors = Object.fromEntries(results.flatMap((result, index) => result.status === "rejected" ? [[leagues[index], result.reason?.message || "Schedule unavailable"]] : []));
     const body = { events, errors, source: "ESPN public scoreboard", sourceUrl: "https://www.espn.com/", provider: "ESPN", liveScoreRefreshSeconds: 20, observedAt, windowDays: days, cached: false };
-    gameCache.set(cacheKey, { at: Date.now(), body });
-    return json(body);
+  gameCache.set(cacheKey, { at: Date.now(), body });
+  return json(body);
 }
 
 const API_BASE = "https://fanduelapi.com/api/v1";
