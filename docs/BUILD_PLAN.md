@@ -120,3 +120,12 @@ The review is documented in [PICK_REVIEW_CHRISTIAN_MCCAFFREY_2026-12-13.md](PICK
 - **Compatibility fix:** JSON restore now accepts older backups that predate the recommendation/audit fields. It initializes those fields safely, carries forward the known historical 0–1 recommendation result when absent, and records the restore event in the audit trail.
 - **Static re-check after compatibility fix:** inline JavaScript parses successfully; the recommendation view, separate result counters, approval-to-pending path, result confirmation, audit events, export inclusion, and old-backup migration anchors are present.
 - **Browser QA remains open:** this GitHub-hosted static page has not been exercised in a real browser session here. No claim of end-to-end or mobile interaction testing is made.
+
+
+## Implementation update — automated smoke tests — 2026-12-13
+
+- Added `tests/app-smoke.test.cjs` using Node's built-in test runner and a lightweight DOM/localStorage harness; no third-party test dependency is required.
+- Added `.github/workflows/quality.yml` to run the smoke tests on pushes and pull requests to `main`.
+- Test cases cover the historical 0–1 recommendation seed, approval creating a separate pending recommendation, user-confirmed recommendation settlement/audit, and migration of a pre-feature backup.
+- The test and workflow files were read back from GitHub after commit.
+- **Execution status:** GitHub Actions had not returned a run for the workflow-triggering commit at the time of this update. The tests are committed but are not yet reported as passing. Browser/mobile acceptance testing remains outstanding.
