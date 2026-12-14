@@ -35,7 +35,7 @@ async function props(request, env) {
   const timeout = setTimeout(() => controller.abort(), 12000);
   try {
     const upstream = await fetch(API_BASE + "/props?" + params.toString(), {
-      headers: { Authorization: "Bearer " + env.FANDUEL_API_KEY, Accept: "application/json },
+      headers: { "Authorization": "Bearer " + env.FANDUEL_API_KEY, "Accept": "application/json" },
       signal: controller.signal
     });
     const payload = await upstream.json().catch(() => ({}));
