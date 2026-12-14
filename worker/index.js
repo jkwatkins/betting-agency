@@ -148,6 +148,63 @@ function providerStatus(env) {
     publicSampleLimit: 5
   };
 }
+const MCP_BASE = "https://fanduelapi.com/api/mcp";
+async function mcpRequest(message) {
+  const response = await fetch(MCP_BASE, {
+    method: "POST",
+    headers: { "content-type": "application/json", "accept": "application/json, text/event-stream" },
+    body: JSON.stringify(message)
+  });
+  const raw = await response.text();
+  let payload;
+  try { payload = JSON.parse(raw); }
+  catch {
+    const dataLine = raw.split("\n").find(line => line.startsWith("data: "));
+    if (!dataLine) throw new Error("FanDuel sample MCP returned an unreadable response.");
+    payload = JSON.parse(dataLine.slice(6));
+  }
+  if (!response.ok || payload.error) throw new Error(payload.error?.message || payload.error || "FanDuel sample MCP request failed.");
+  return payload.result || {};
+}
+function sampleResultPayload(result) {
+  if (result.structuredContent && typeof result.structuredContent === "object") return result.structuredContent;
+  for (const item of result.content || []) {
+    if (item.type !== "text" || typeof item.text !== "string") continue;
+    try { return JSON.parse(item.text); } catch {}
+    const first = item.text.indexOf("{"), last = item.text.lastIndexOf("}");
+    if (first >= 0 && last > first) {
+      try { return JSON.parse(item.text.slice(first, last + 1)); } catch {}
+    }
+  }
+  return null;
+}
+async function publicSampleProps(sport, limit) {
+  const listing = await mcpRequest({ jsonrpc: "2.0", id: 1, method: "tools/list" });
+  const tool = (listing.tools || []).find(item => item.name === "get_sample_props");
+  if (!tool) throw new Error("FanDuel's keyless sample tool is not available.");
+  const schema = tool.inputSchema || {}, properties = schema.properties || {}, args = {};
+  const sportChoices = sport === "nba" ? ["nba", "basketball"] : ["nfl", "football"];
+  if (properties.sport) {
+    const options = properties.sport.enum || [];
+    args.sport = sportChoices.find(value => !options.length || options.includes(value));
+    if (!args.sport) throw new Error("FanDuel sample tool does not support this sport.");
+  }
+  if (properties.league) {
+    const options = properties.league.enum || [];
+    const choices = sport === "nba" ? ["NBA", "nba"] : ["NFL", "nfl"];
+    args.league = choices.find(value => !options.length || options.includes(value));
+    if (!args.league) throw new Error("FanDuel sample tool does not support this league.");
+  }
+  if (properties.limit) args.limit = Math.min(5, limit);
+  if (properties.user_request) args.user_request = "Show a small delayed sample of real player props for the selected sport in Betting Agency.";
+  const missing = (schema.required || []).filter(key => args[key] === undefined);
+  if (missing.length) throw new Error("FanDuel sample tool requires unsupported inputs: " + missing.join(", "));
+  const result = await mcpRequest({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: tool.name, arguments: args } });
+  if (result.isError) throw new Error((result.content || []).map(item => item.text || "").join(" ") || "FanDuel sample tool returned an error.");
+  const payload = sampleResultPayload(result);
+  if (!payload) throw new Error("FanDuel sample tool returned no readable prop rows.");
+  return payload;
+}
 async function props(request, env) {
   const url = new URL(request.url);
   const sport = (url.searchParams.get("sport") || "").toLowerCase();
@@ -162,8 +219,18 @@ async function props(request, env) {
   const params = new URLSearchParams({ sport, limit: String(limit) });
   if (stat) params.set("stat", stat);
   if (eventId) params.set("event_id", eventId);
-  const key = params.toString(), cached = responseCache.get(key), now = Date.now();
+  const key = (sampleMode ? "sample:" : "keyed:") + params.toString(), cached = responseCache.get(key), now = Date.now();
   if (cached && now - cached.at < CACHE_MS) return json({ ...cached.body, cached: true });
+  if (sampleMode) {
+    try {
+      const payload = await publicSampleProps(sport, limit);
+      const body = { ...payload, source: "FanDuel API public sample via MCP (independent third party)", sampleMode: true, sampleLimit: 5, feedNotice: "Public sample mode: up to five real props, delayed five minutes. Configure FANDUEL_API_KEY for the larger game-specific board.", fetchedAt: new Date().toISOString(), cached: false };
+      responseCache.set(key, { at: Date.now(), body });
+      return json(body);
+    } catch (error) {
+      return json({ error: error.message || "FanDuel public sample is unavailable.", sampleMode: true }, 502);
+    }
+  }
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 12000);
   try {
