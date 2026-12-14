@@ -24,6 +24,7 @@ function boot() {
     if (!elements.has(id)) elements.set(id, {
       id, innerHTML: '', textContent: '', disabled: false, listeners: {},
       addEventListener(type, fn) { this.listeners[type] = fn; },
+      classList: { add() {}, remove() {}, toggle() {} },
       querySelectorAll() { return []; }
     });
     return elements.get(id);
