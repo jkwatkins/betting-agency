@@ -198,11 +198,32 @@ function renderProps(rows,game,meta,researchData){
   return '<div class="prop-row"><div><b>'+esc(p.player||p.player_name||p.participant||p.name||"Player not identified")+' · '+esc(p.stat||p.market||p.market_name||p.prop_type||"Market not identified")+' <span class="form-mark '+formClass+'">'+formMark+'</span></b><small>Line '+esc(line??"not supplied")+' · '+esc(book||"Sportsbook not specified")+'</small>'+formHtml+'<div class="research-note"><b>DECISION · PASS — NOT A PICK</b>'+checks.map(x=>'<small>'+esc(x)+'</small>').join("")+'<small><b>Current decision: NO PICK RECOMMENDATION.</b> The evidence needed to explain why this player should go over or under is incomplete. Avoid treating this line as a researched pick until those checks are populated and the price is verified.</small></div></div><div class="prop-price">Over '+esc(over??"—")+'<br>Under '+esc(under??"—")+'</div></div>';
  }).join("")+'<div class="notice"><b>RESEARCH COVERAGE CHECK</b><p>Game selection and prop retrieval are connected. A pick recommendation requires current player performance and opportunity data, opponent context, official availability, exact market price and a contrarian review. Missing evidence stays marked unknown — it is never invented.</p></div></div><div class="panel"><p class="eyebrow">AUTOMATIC SCOUTING</p><h2>Recommendation review</h2><div id="game-detail-recommendations" class="list"><p class="muted">Evaluating available evidence…</p></div></div>'+renderResearch(researchData)+'</div>';
 }
+async function loadPropsForGame(game){
+ const statusResponse=await fetch("/api/status",{cache:"no-store"});
+ const statusBody=await statusResponse.json();
+ if(statusBody.provider?.configured){
+  const eventResponse=await fetch("/api/fanduel/events?sport="+encodeURIComponent(game.sport)+"&limit=100",{cache:"no-store"});
+  const eventBody=await eventResponse.json();
+  if(!eventResponse.ok)throw new Error(eventBody.error||"Sportsbook event lookup failed.");
+  const eventRows=Array.isArray(eventBody.data)?eventBody.data:Array.isArray(eventBody.events)?eventBody.events:[];
+  const providerEvent=eventRows.find(item=>matchPropToGame(item,game));
+  const providerEventId=providerEvent?.event_id||providerEvent?.eventId||providerEvent?.game_id||providerEvent?.id;
+  if(!providerEventId)throw new Error("No matching sportsbook event was found. Props from another game will not be shown.");
+  const response=await fetch("/api/fanduel/props?sport="+encodeURIComponent(game.sport)+"&event_id="+encodeURIComponent(providerEventId)+"&limit=100",{cache:"no-store"});
+  const body=await response.json();
+  if(!response.ok)throw new Error(body.error||"Game-specific player props are unavailable.");
+  return {...body,eventLookup:"Exact sportsbook event matched"};
+ }
+ const response=await fetch("/api/fanduel/props?sport="+encodeURIComponent(game.sport)+"&limit=5",{cache:"no-store"});
+ const body=await response.json();
+ if(!response.ok)throw new Error(body.error||"Public player-prop sample is unavailable.");
+ return body;
+}
 async function openGame(id){
  const game=state.events.find(g=>String(g.id)===String(id));if(!game)return;state.selected=game;
  const panel=$("game-detail");panel.classList.add("is-open");document.body.classList.add("game-detail-open");panel.innerHTML='<div class="game-detail-page"><div class="game-detail-top"><button class="small" data-close-game>← Back to today’s games</button></div><div class="panel"><p class="eyebrow">LOADING GAME RESEARCH</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2><p class="muted">Fetching player props, ESPN game context and injury information…</p></div></div>';
  const [propsResult,researchResult]=await Promise.allSettled([
-  fetch("/api/fanduel/props?sport="+encodeURIComponent(game.sport)+"&limit=100",{cache:"no-store"}).then(async response=>{const body=await response.json();if(!response.ok)throw new Error(body.error||"Player-prop feed is unavailable.");return body;}),
+  loadPropsForGame(game),
   loadGameResearch(game,[])
  ]);
  let researchData=researchResult.status==="fulfilled"?researchResult.value:null;
@@ -213,24 +234,7 @@ async function openGame(id){
   panel.innerHTML='<div class="game-detail-page"><div class="game-detail-top"><button class="small" data-close-game>← Back to today’s games</button></div><div class="panel"><p class="eyebrow">PLAYER PROP FEED UNAVAILABLE</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2><p class="muted">'+esc(friendlyError)+'</p><p class="muted">No player prop lines are fabricated. The provider’s public sample or configured key is required for verified lines.</p></div>'+renderResearch(researchData)+'</div>';
   return;
  }
- if(!propBody.sampleMode){
-  try{
-   const eventResponse=await fetch("/api/fanduel/events?sport="+encodeURIComponent(game.sport)+"&limit=100",{cache:"no-store"});
-   const eventBody=await eventResponse.json();
-   if(eventResponse.ok){
-    const eventRows=Array.isArray(eventBody.data)?eventBody.data:Array.isArray(eventBody.events)?eventBody.events:[];
-    const providerEvent=eventRows.find(item=>matchPropToGame(item,game));
-    const providerEventId=providerEvent?.event_id||providerEvent?.eventId||providerEvent?.game_id||providerEvent?.id;
-    if(providerEventId){
-     const gamePropsResponse=await fetch("/api/fanduel/props?sport="+encodeURIComponent(game.sport)+"&event_id="+encodeURIComponent(providerEventId)+"&limit=100",{cache:"no-store"});
-     const gamePropsBody=await gamePropsResponse.json();
-     if(gamePropsResponse.ok)propBody={...gamePropsBody,source:gamePropsBody.source||propBody.source,eventLookup:"Exact provider event matched"};
-     else propBody={...propBody,eventLookupNotice:gamePropsBody.error||"Exact game prop request failed."};
-    }else propBody={...propBody,eventLookupNotice:"No matching sportsbook event was found. Props from another game will not be shown."};
-   }else propBody={...propBody,eventLookupNotice:eventBody.error||"Sportsbook event lookup unavailable."};
-  }catch(error){propBody={...propBody,eventLookupNotice:"Sportsbook event lookup unavailable: "+error.message};}
- }
- const rows=Array.isArray(propBody.data)?propBody.data:Array.isArray(propBody.props)?propBody.props:[];
+remove duplicate event lookupconst rows=Array.isArray(propBody.data)?propBody.data:Array.isArray(propBody.props)?propBody.props:[];
  const matched=rows.filter(p=>matchPropToGame(p,game));
  if(!matched.length){
   panel.innerHTML='<div class="game-detail-page"><div class="game-detail-top"><button class="small" data-close-game>← Back to today’s games</button></div><div class="panel"><p class="eyebrow">PROP FEED COVERAGE</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2><p class="muted">The feed returned '+rows.length+' '+esc(game.league)+' props, but did not provide a reliable event identifier or team matchup for this game. I will not attach another game’s props to this matchup.</p><p class="muted">Source: '+esc(propBody.source||"FanDuel API")+' · Retrieved '+esc(propBody.fetchedAt||"timestamp unavailable")+'</p></div>'+renderResearch(researchData)+'</div>';
