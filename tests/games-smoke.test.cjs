@@ -54,7 +54,7 @@ function boot() {
     };
     if (String(url).startsWith('/api/fanduel/props')) return {
       ok: true, json: async () => ({
-        source: 'Test props feed', fetchedAt: '2026-12-14T17:00:00Z',
+        source: 'Test props feed', sampleMode: true, fetchedAt: '2026-12-14T17:00:00Z',
         data: [{ event_id: 'live-1', player: 'Test Player', stat: 'rushing_yards', line: 42.5 }, { event_id: 'provider-event-77', event: 'Live Away at Live Home', player: 'Matchup Player', stat: 'passing_yards', line: 245.5 }]
       })
     };
