@@ -1,58 +1,35 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { providerStatus, probeProvider } from "../server/providers.mjs";
+import { fetchPlayerProps, providerStatus } from "../server/providers.mjs";
 
-test("provider status never exposes API keys", () => {
-  const status = providerStatus({
-    SPORTSDATAIO_API_KEY: "secret-one",
-    SPORTSDATAIO_PROBE_URL: "https://api.sportsdata.io/test",
-    SPORTRADAR_API_KEY: ""
-  });
-  assert.equal(status[0].ready, true);
-  assert.equal(status[1].ready, false);
-  assert.equal(JSON.stringify(status).includes("secret-one"), false);
+test("provider status exposes only the free FanDuel connector", () => {
+  const status = providerStatus({ FANDUEL_API_KEY: "secret" });
+  assert.equal(status.id, "fanduelapi");
+  assert.equal(status.configured, true);
+  assert.equal(status.monthlyCreditsAdvertised, 25);
+  assert.equal(status.delaySeconds, 300);
+  assert.equal("key" in status, false);
 });
 
-test("SportsDataIO probe sends its key in the documented header", async () => {
-  let request;
-  const result = await probeProvider("sportsdataio", {
-    env: {
-      SPORTSDATAIO_API_KEY: "test-key",
-      SPORTSDATAIO_PROBE_URL: "https://api.sportsdata.io/test"
-    },
-    fetchImpl: async (url, options) => {
-      request = { url: String(url), options };
-      return new Response(JSON.stringify({ healthy: true }), { status: 200 });
-    }
-  });
-  assert.equal(request.options.headers["Ocp-Apim-Subscription-Key"], "test-key");
-  assert.equal(result.ok, true);
-  assert.deepEqual(result.data, { healthy: true });
+test("props request validates sport and never calls provider for invalid sport", async () => {
+  let called = false;
+  await assert.rejects(fetchPlayerProps({ sport: "mlb" }, { env: { FANDUEL_API_KEY: "x" }, fetchImpl: async () => { called = true; } }), /Sport must be nfl or nba/);
+  assert.equal(called, false);
 });
 
-test("Sportradar probe sends its key in the documented header", async () => {
-  let request;
-  await probeProvider("sportradar", {
-    env: {
-      SPORTRADAR_API_KEY: "test-key",
-      SPORTRADAR_PROBE_URL: "https://api.sportradar.com/test"
-    },
-    fetchImpl: async (_url, options) => {
-      request = options;
-      return new Response("{}", { status: 200 });
-    }
-  });
-  assert.equal(request.headers["x-api-key"], "test-key");
-});
-
-test("probe rejects non-provider hosts", async () => {
-  await assert.rejects(
-    probeProvider("sportradar", {
-      env: {
-        SPORTRADAR_API_KEY: "test-key",
-        SPORTRADAR_PROBE_URL: "https://attacker.example/collect"
-      }
-    }),
-    /official API host/
-  );
+test("props request sends key only in server-side authorization header and caches", async () => {
+  let calls = 0, request;
+  const fetchImpl = async (url, options) => {
+    calls++; request = { url: String(url), options };
+    return { ok: true, json: async () => ({ data: [{ player: "Sample Player", line: 20.5 }], meta: { delay_seconds: 300 } }) };
+  };
+  const options = { env: { FANDUEL_API_KEY: "private-key" }, fetchImpl, now: () => 1000 };
+  const first = await fetchPlayerProps({ sport: "nba", stat: "points" }, options);
+  const second = await fetchPlayerProps({ sport: "nba", stat: "points" }, options);
+  assert.equal(calls, 1);
+  assert.match(request.url, /sport=nba/);
+  assert.match(request.url, /stat=points/);
+  assert.equal(request.options.headers.Authorization, "Bearer private-key");
+  assert.equal(first.cached, false);
+  assert.equal(second.cached, true);
 });
