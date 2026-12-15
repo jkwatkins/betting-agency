@@ -148,7 +148,7 @@ function trackSelectedPick(index){
  if(!lineField||lineField.value.trim()===""||!Number.isFinite(Number(lineField.value))){alert("Enter the exact sportsbook line before keeping this pick for live tracking.");return;}
  const actualLine=Number(lineField.value);
  const saved=api.trackResearchPick({
-  id:"pick-"+game.id+"-"+pick.playerId+"-"+normalizePlayerName(pick.market).replace(/ /g,"-"),
+  id:"pick-"+game.id+"-"+pick.playerId+"-"+String(pick.market||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""),
   eventId:game.id,playerId:pick.playerId,sport:game.sport,player:pick.player,
   market:pick.market,side:pick.side,line:actualLine,target:actualLine,
   matchup:game.away.name+" at "+game.home.name,reason:pick.reason||"Top research-ranked recommendation."
