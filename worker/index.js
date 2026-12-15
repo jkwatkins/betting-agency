@@ -1011,8 +1011,10 @@ async function research(request) {
     coverage: {
       gameSummary: Boolean(data.gameSummary),
       injuries: Boolean(data.injuries),
-      playerLogsRequested: playerIds.length + playerNames.length + autoRosterPlayers.length,
-      playerLogsReturned: Object.keys(playerLogs).length,
+      playerLogsRequested: sport==="nba" ? boxscoreGameIds.length : playerIds.length + playerNames.length + autoRosterPlayers.length,
+      playerLogsReturned: Object.keys(playerGameLogs).length,
+      boxscoreGamesRequested: boxscoreGameIds.length,
+      boxscoreGamesReturned,
       teamSchedulesReturned: Object.keys(teamSchedules).length,
       playerNamesMatched: resolvedPlayers.filter(player => player.status === "exact_match").length,
       autoRosterPlayersReturned: autoRosterPlayers.length,
