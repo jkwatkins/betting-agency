@@ -836,7 +836,7 @@ async function research(request) {
       seen.add(node);
       if (Array.isArray(node)) { node.forEach(walk); return; }
       const keys = Object.keys(node).map(key => key.toLowerCase());
-      const hasRecord = keys.some(key => ["wins","losses","ties","summary","displayvalue","recordsummary"].includes(key));
+      const hasRecord = keys.some(key => ["wins","losses","ties","summary","displayvalue","recordsummary","record","description","value"].includes(key));
       if (hasRecord) values.push(node);
       for (const value of Object.values(node)) walk(value);
     };
