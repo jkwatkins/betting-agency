@@ -772,8 +772,8 @@ function buildESPNResearchPicks(players, playerGameLogs, injuries, teamSchedules
       const availability = injury ? (/questionable|doubtful|day.to.day|limited|probable/i.test(injury.status)?"CAUTION":"CHECK") : "CLEAR";
       const teamForm = researchTeamForm(teamSchedules?.[player.teamId]);
       candidates.push({
-        player:player.displayName,market,side,target,average,values,hits,total:values.length,
-        score:consistency*4+stability+trendStrength-(availability==="CAUTION"?1.5:0),
+        player:player.displayName,market,side,target,average,values,hits,total:values.length,averageMinutes:sport==="nba"?averageMinutes:null,
+        score:consistency*4+stability+trendStrength+(sport==="nba"?Math.min(averageMinutes,40)/100:0)-(availability==="CAUTION"?1.5:0),
         trend,source:sport==="nba"?"ESPN completed-game boxscores":"ESPN public athlete game logs",availability,injuryStatus:injury?.status||null,
         opponents:sample.map(item=>item.row.opponent).filter(Boolean),
         reason:"Last "+values.length+" games: "+hits+"/"+values.length+" cleared the research threshold; latest sample average "+recentAverage.toFixed(1)+" vs comparison sample "+baseline.toFixed(1)+(sport==="nba"?"; average minutes "+averageMinutes.toFixed(1):"")+" ("+(trend>0.01?"rising trend":trend< -0.01?"falling trend":"stable production") +")."+(teamForm?" "+teamForm:"")
