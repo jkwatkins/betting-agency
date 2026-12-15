@@ -49,13 +49,17 @@ test("Frontend Bug Hunter: common mobile widths do not create page-level horizon
 });
 
 
-test("Frontend Bug Hunter: theme selection persists after reload", async ({ page }) => {
+test("Frontend Bug Hunter: visible theme button switches themes and persists after reload", async ({ page }) => {
   await page.goto("/");
-  const theme = page.locator("#themeSelect");
+  const theme = page.locator("#themeToggle");
   await expect(theme).toBeVisible();
-  await theme.selectOption("christmas");
+  await expect(theme).toContainText("Pooh Christmas");
+  await theme.click();
   await expect(page.locator("body")).toHaveAttribute("data-theme", "christmas");
+  await expect(theme).toContainText("Purple & Gold");
   await page.reload();
-  await expect(page.locator("#themeSelect")).toHaveValue("christmas");
   await expect(page.locator("body")).toHaveAttribute("data-theme", "christmas");
+  await expect(theme).toContainText("Purple & Gold");
+  await theme.click();
+  await expect(page.locator("body")).toHaveAttribute("data-theme", "classic");
 });
