@@ -873,6 +873,7 @@ async function research(request) {
         siteBase+"/teams/"+teamIds[0]+"/schedule?season="+year
       ]);
       const historyResults = await Promise.all(historyRequests.map(([key,endpoint])=>fetchJson(key,endpoint)));
+      const returnedHistorySeasons = historyResults.filter(row=>row[1]).length;
       const schedules = [teamSchedules[teamIds[0]],...historyResults.filter(row=>row[1]).map(row=>normalizeTeamSchedule(row[1],teamIds[0]))].filter(Boolean);
       const opponentName = teamSchedules[teamIds[1]]?.teamName ||
         data.gameSummary?.header?.competitions?.[0]?.competitors?.find(item=>String(item.team?.id)===String(teamIds[1]))?.team?.displayName || "";
@@ -889,12 +890,12 @@ async function research(request) {
         historicalHeadToHead = {
           available:true,wins,losses,ties,
           summary:wins+"-"+losses+(ties?"-"+ties:""),
-          games:gamesCount,scope:"last20",
-          period:(Number.isFinite(firstYear)?firstYear:years[0])+"–"+seasonYear,
-          source:"ESPN completed team schedules · 20-season matchup history",
-          note:"Computed from completed ESPN schedule results for the last 20 seasons; this is not an all-time franchise total."
+          games:gamesCount,scope:returnedHistorySeasons>0?"last20":"currentSeason",
+          period:(Number.isFinite(firstYear)?firstYear:seasonYear)+"–"+seasonYear,
+          source:returnedHistorySeasons>0?"ESPN completed team schedules · 20-season matchup history":"ESPN current-season completed team schedule",
+          note:returnedHistorySeasons>0?"Computed from ESPN completed schedule results for the last 20 seasons; this is not an all-time franchise total.":"Only current-season schedule data was available; this is not an all-time franchise total."
         };
-        historicalHeadToHeadCache.set(cacheKey,{at:Date.now(),body:historicalHeadToHead});
+        if(returnedHistorySeasons>0)historicalHeadToHeadCache.set(cacheKey,{at:Date.now(),body:historicalHeadToHead});
       } else {
         historicalHeadToHead = {available:false,source:"ESPN historical team schedules",note:"No completed meetings were returned in the 20-season schedule window."};
       }
