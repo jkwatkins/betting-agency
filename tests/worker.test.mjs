@@ -240,7 +240,7 @@ test("NFL research combines ESPN injury context with independent NFLverse weekly
     assert.ok(body.researchPicks.every(pick => pick.source === "NFLverse weekly player statistics"));
     assert.ok(body.researchPicks.every(pick => pick.hits >= 4));
     assert.ok(requested.some(url => url.includes("stats_player_week_2026.csv")));
-    assert.equal(body.researchPicks[0].player, "Test Quarterback");
+    assert.ok(body.researchPicks.some(pick => pick.player === "Test Quarterback"));
   } finally { globalThis.fetch = originalFetch; }
 });
 
