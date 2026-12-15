@@ -257,6 +257,54 @@ async function props(request, env) {
   }
 }
 
+
+const espnOddsCache = new Map();
+const ESPN_ODDS_CACHE_MS = 60 * 1000;
+async function espnGameOdds(request) {
+  const url = new URL(request.url);
+  const sport = (url.searchParams.get("sport") || "").toLowerCase();
+  const event = (url.searchParams.get("event") || "").trim();
+  if (!["nfl", "nba"].includes(sport)) return json({ error: "Sport must be nfl or nba." }, 400);
+  if (!/^\d{1,20}$/.test(event)) return json({ error: "A valid ESPN event ID is required." }, 400);
+  const cacheKey = sport + ":" + event;
+  const cached = espnOddsCache.get(cacheKey);
+  if (cached && Date.now() - cached.at < ESPN_ODDS_CACHE_MS) return json({ ...cached.body, cached: true });
+  const paths = researchSportPath(sport);
+  const endpoint = "https://sports.core.api.espn.com/v2/sports/" + paths.sport + "/leagues/" + paths.league + "/events/" + event + "/competitions/" + event + "/odds/37";
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
+  try {
+    const response = await fetch(endpoint, { headers: { Accept: "application/json" }, signal: controller.signal });
+    if (!response.ok) {
+      return json({
+        error: response.status === 404 ? "ESPN has no FanDuel game-odds record for this event." : "ESPN odds feed returned HTTP " + response.status,
+        source: "ESPN public odds endpoint",
+        provider: "FanDuel",
+        providerId: "37",
+        eventId: event,
+        observedAt: new Date().toISOString()
+      }, response.status === 404 ? 404 : 502);
+    }
+    const odds = await response.json();
+    const body = {
+      sport, eventId: event, provider: "FanDuel", providerId: "37",
+      source: "ESPN public odds endpoint (FanDuel provider listing)",
+      observedAt: new Date().toISOString(),
+      odds
+    };
+    espnOddsCache.set(cacheKey, { at: Date.now(), body });
+    return json(body);
+  } catch (error) {
+    return json({
+      error: error.name === "AbortError" ? "ESPN odds request timed out." : "Could not reach ESPN's public odds feed.",
+      source: "ESPN public odds endpoint",
+      provider: "FanDuel",
+      eventId: event,
+      observedAt: new Date().toISOString()
+    }, 502);
+  } finally { clearTimeout(timeout); }
+}
+
 const researchCache = new Map();
 const RESEARCH_CACHE_MS = 5 * 60 * 1000;
 const ESPN_WEB_BASE = "https://site.web.api.espn.com/apis/common/v3/sports";
@@ -478,11 +526,14 @@ export default {
       return json({
         provider: providerStatus(env),
         liveDataConnected: false,
-        note: "The feed is ready only after a free API key is configured and a props request succeeds."
+        freeOdds: { provider: "FanDuel via ESPN public odds endpoint", availableWithoutKey: true, marketScope: "game-level odds; player props are not included" },
+        propsFeed: { provider: "Independent third-party provider", keyConfigured: Boolean(env.FANDUEL_API_KEY), publicSampleAvailable: true, publicSampleLimit: 5 },
+        note: "ESPN scores and supported FanDuel game-level odds do not require a provider key. The separate full player-prop feed remains dependent on its third-party provider; the no-key sample is limited to five props."
       });
     }
     if (request.method === "GET" && url.pathname === "/api/games") return games(request);
     if (request.method === "GET" && url.pathname === "/api/research/game") return research(request);
+    if (request.method === "GET" && url.pathname === "/api/espn/odds") return espnGameOdds(request);
     if (request.method === "GET" && url.pathname === "/api/fanduel/props") return props(request, env);
     if (request.method === "GET" && url.pathname === "/api/fanduel/events") return providerEvents(request, env);
     if (!env.ASSETS) return json({ error: "Static website asset binding is missing. Check the Cloudflare deployment configuration." }, 503);
