@@ -20,7 +20,7 @@ function game(id, status, name) {
   };
 }
 
-function boot(configured = false) {
+function boot(configured = false, scheduleEvents = null) {
   const elements = new Map();
   const get = id => {
     if (!elements.has(id)) elements.set(id, {
@@ -32,7 +32,7 @@ function boot(configured = false) {
     return elements.get(id);
   };
   const calls = [];
-  const events = [game('live-1', 'live', 'Live'), game('upcoming-1', 'upcoming', 'Next'), game('final-1', 'completed', 'Old')];
+  const events = scheduleEvents || [game('live-1', 'live', 'Live'), game('upcoming-1', 'upcoming', 'Next'), game('final-1', 'completed', 'Old')];
   const document = { hidden: false, body: { classList: { add() {}, remove() {} } }, getElementById: get, addEventListener() {} };
   const fetch = async url => {
     calls.push(String(url));
@@ -123,4 +123,14 @@ test('configured player feed resolves the sportsbook event before fetching that 
   assert.match(detail, /Exact sportsbook event matched/);
   assert.ok(app.calls.some(url => url.startsWith('/api/fanduel/events')));
   assert.ok(app.calls.some(url => url.includes('event_id=fd-event-1')));
+});
+
+
+test('today-scoped ESPN response is trusted without a second browser timezone filter', async () => {
+  const crossBoundary = game('upcoming-boundary', 'upcoming', 'Boundary');
+  crossBoundary.startTime = '2000-01-01T00:30:00Z';
+  const app = boot(false, [crossBoundary]);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.match(app.get('game-grid').innerHTML, /Boundary Home/);
+  assert.ok(app.calls.some(url => /\/api\/games\?sport=all&date=\d{8}&days=0/.test(url)));
 });
