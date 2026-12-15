@@ -7,9 +7,11 @@ const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname, '..', 'public', 'games.js'), 'utf8');
 const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
 
+const GAME_START = (() => { const date = new Date(); date.setHours(20, 0, 0, 0); return date.toISOString(); })();
+
 function game(id, status, name) {
   return {
-    id, sport: 'nfl', league: 'NFL', status, startTime: '2026-12-14T20:00:00Z',
+    id, sport: 'nfl', league: 'NFL', status, startTime: GAME_START,
     statusDetail: status === 'live' ? '2nd Quarter' : 'Scheduled',
     displayClock: status === 'live' ? '08:12' : null, period: status === 'live' ? 2 : null,
     home: { name: name + ' Home', abbreviation: 'HOM', score: status === 'live' ? '14' : null },
@@ -36,7 +38,7 @@ function boot(configured = false) {
     calls.push(String(url));
     if (String(url).startsWith('/api/status')) return { ok: true, json: async () => ({ provider: { configured } }) };
     if (String(url).startsWith('/api/fanduel/events')) return {
-      ok: true, json: async () => ({ data: [{ id: 'fd-event-1', name: 'Live Away at Live Home', home_team: 'Live Home', away_team: 'Live Away', start_time: '2026-12-14T20:00:00Z' }] })
+      ok: true, json: async () => ({ data: [{ id: 'fd-event-1', name: 'Live Away at Live Home', home_team: 'Live Home', away_team: 'Live Away', start_time: GAME_START }] })
     };
     if (String(url).startsWith('/api/games')) return {
       ok: true, json: async () => ({ events, observedAt: '2026-12-14T17:00:00Z', cached: false })
