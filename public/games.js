@@ -182,9 +182,27 @@ function buildFreeResearchPicks(data,game){
  return chosen;
 }
 function renderFreeResearchPicks(data,game){
- const picks=buildFreeResearchPicks(data,game);
- if(!picks.length)return '<div class="notice"><b>PLAYER PICKS NOT READY YET</b><p>ESPN did not return enough recent player game logs from the teams’ public rosters to build three responsible prop ideas. No player names, stat lines, odds, or results are being invented.</p></div>';
- return '<div class="pick-intro"><b>TOP 3 PLAYER PROP IDEAS</b><p>Built from ESPN roster data and recent game logs — no FanDuel or paid props feed. Pick any one, two, or all three. The target shown is our research threshold, not a live sportsbook line or guaranteed outcome.</p></div><div class="research-picks">'+picks.map((pick,index)=>'<article class="research-pick"><div class="pick-heading"><span class="pick-number">PICK '+(index+1)+'</span><span class="badge">'+pick.side+'</span></div><h3>'+esc(pick.player)+'</h3><p class="pick-market">'+esc(marketLabel(pick.market))+'</p><div class="pick-target">'+pick.side+' '+esc(pick.target)+' <small>research target</small></div><div class="pick-stats"><span><b>'+pick.average.toFixed(1)+'</b><small>Last '+pick.total+' avg</small></span><span><b>'+pick.hits+'/'+pick.total+'</b><small>Past results past target</small></span><span><b>'+esc(pick.values.join(" · "))+'</b><small>Recent game log</small></span></div><p class="pick-reason">Why it made the list: recent trend was '+(pick.trend>=0.5?"moving":"relatively steady")+'; last '+pick.total+' game average was '+pick.average.toFixed(1)+'.</p><p class="pick-caution">Check the actual sportsbook line before betting. If its line is worse than this research target, pass. Odds and opponent-specific defensive adjustments are not supplied by this free ESPN feed.</p></article>').join("")+'</div><p class="muted">These are three ranked research ideas, not a claim of certainty. They can be used as one-leg, two-leg, or three-leg combinations after checking real book lines.</p>';
+ const primaryPicks=Array.isArray(data.researchPicks)?data.researchPicks:[];
+ const fallbackPicks=buildFreeResearchPicks(data,game);
+ const seenPlayers=new Set(primaryPicks.map(pick=>normalizePlayerName(pick.player)));
+ const picks=[...primaryPicks,...fallbackPicks.filter(pick=>!seenPlayers.has(normalizePlayerName(pick.player))&&seenPlayers.add(normalizePlayerName(pick.player)))].slice(0,3);
+ const sources=data.researchSources||{};
+ if(!picks.length){
+  const espn=sources.espn?.available?"ESPN connected":"ESPN unavailable";
+  const nflverse=sources.nflverse?.available?"NFLverse connected":(sources.nflverse?.error||"NFLverse unavailable");
+  return '<div class="notice"><b>NOT ENOUGH VERIFIED PLAYER DATA</b><p>The research engines ran, but they could not verify enough current player-game records to rank three responsible picks. '+esc(espn)+' · '+esc(nflverse)+'. The page will not invent players, stats, or sportsbook lines.</p></div>';
+ }
+ const sourceNames=[sources.espn?.available?"ESPN game, injury and team-context feed":null,sources.nflverse?.available?"NFLverse independent weekly player-stat feed":null].filter(Boolean);
+ const cards=picks.slice(0,3).map((pick,index)=>{
+  const take=(pick.availability===undefined||pick.availability==="CLEAR")&&pick.hits>=Math.ceil(pick.total*.8);
+  const status=take?"TAKE":"PASS";
+  const source=pick.source||"ESPN recent player game logs";
+  const targetRule=pick.side==="OVER"?"Only take if the sportsbook line is at or below "+pick.target+".":"Only take if the sportsbook line is at or above "+pick.target+".";
+  const opponents=Array.isArray(pick.opponents)&&pick.opponents.length?" · Opponents: "+pick.opponents.join(", "):"";
+  const availability=pick.injuryStatus?" · Injury status: "+pick.injuryStatus:"";
+  return '<article class="research-pick"><div class="pick-heading"><span class="pick-number">PICK '+(index+1)+'</span><span class="badge '+(take?"approved":"")+'">'+status+'</span></div><h3>'+esc(pick.player)+'</h3><p class="pick-market">'+esc(marketLabel(pick.market))+'</p><div class="pick-target">'+esc(pick.side)+' '+esc(pick.target)+' <small>research threshold · not a sportsbook line</small></div><div class="pick-stats"><span><b>'+Number(pick.average).toFixed(1)+'</b><small>Recent avg</small></span><span><b>'+pick.hits+'/'+pick.total+'</b><small>Cleared threshold</small></span><span><b>'+esc((pick.values||[]).join(" · "))+'</b><small>Recent game logs</small></span></div><p class="pick-reason">'+esc(pick.reason||("Recent trend: "+(pick.trend>=0?"up":"down")+"; sample average "+Number(pick.average).toFixed(1)+"."))+'</p><p class="pick-caution">'+esc(status==="TAKE"?targetRule:"PASS: the evidence is not strong enough for a recommended play.")+esc(availability)+esc(opponents)+'</p><p class="muted">Source: '+esc(source)+'</p></article>';
+ }).join("");
+ return '<div class="pick-intro"><b>TOP 3 RESEARCH-RANKED PLAYER PROPS</b><p>These are the three strongest available player/market combinations after recent production, trend, consistency and injury checks. TAKE is conditional on the real sportsbook line meeting the threshold shown; PASS means stay away.</p><p class="muted">Research engines: '+esc(sourceNames.join(" + ")||"ESPN public data")+'. No paid props feed or invented odds.</p></div><div class="research-picks">'+cards+'</div>';
 }
 function playerFormHtml(prop,researchData){
  if(!researchData)return '<small>Recent form unavailable: ESPN research feed did not return.</small>';
