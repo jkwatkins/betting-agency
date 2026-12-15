@@ -613,7 +613,7 @@ function buildNFLVerseResearchPicks(players,logs,injuries,teamSchedules,gameSumm
       const availability=injury?(/questionable|doubtful|day.to.day|limited|probable/i.test(injury.status)?"CAUTION":"CHECK"): "CLEAR";
       const score=consistency*4+stability+trendStrength-(availability==="CAUTION"?1.5:0);
       candidates.push({
-        player:player.displayName,market,side,target,average,values,hits,total:values.length,score,trend,
+        player:player.displayName,market,side,target,average,values,hits,total:values.length,averageMinutes:sport==="nba"?averageMinutes:null,score,trend,
         source:"NFLverse weekly player statistics",availability,injuryStatus:injury?.status||null,
         opponents:sample.map(item=>item.row.opponent).filter(Boolean),
         reason:"NFLverse independent weekly logs: "+hits+"/"+values.length+" recent games cleared the research target; last 3 average "+recentAverage.toFixed(1)+" vs prior sample "+baselineAverage.toFixed(1)+"."+[researchTeamForm(teamSchedules?.[player.teamId]),researchTeamForm(Object.values(teamSchedules||{}).find(team=>String(team.teamId)!==String(player.teamId))),researchWeatherNote(gameSummary)].filter(Boolean).join(" · ")
@@ -662,6 +662,8 @@ function normalizeEspnBoxscorePlayerLogs(summary, eventId) {
             const label = String(labels[index] || "");
             const name = String(names[index] || "");
             let value = rawValue;
+            const minuteClock = String(rawValue).match(/^(\d+):(\d{2})$/);
+            if (minuteClock && /min|minutes/i.test(label+" "+name)) value = Number(minuteClock[1])+Number(minuteClock[2])/60;
             const threePointPair = String(rawValue).match(/^(\d+)\s*[-/]\s*\d+$/);
             if (threePointPair && /3pt|threepoint|fg3m/i.test(label+" "+name)) value = Number(threePointPair[1]);
             setStat(label,value);
@@ -671,6 +673,7 @@ function normalizeEspnBoxscorePlayerLogs(summary, eventId) {
             if (/\bPTS\b|POINTS/.test(tag)) setStat("points",value);
             if (/\bREB\b|REBOUNDS/.test(tag)) setStat("rebounds",value);
             if (/\bAST\b|ASSISTS/.test(tag)) setStat("assists",value);
+            if (/\bMIN\b|MINUTES/.test(tag)) setStat("minutes",value);
             if (/3PT|THREEPOINT|FG3M/.test(tag)) setStat("threePointFieldGoalsMade",value);
             if (/\bSTL\b|STEALS/.test(tag)) setStat("steals",value);
             if (/\bBLK\b|BLOCKS/.test(tag)) setStat("blocks",value);
@@ -748,6 +751,9 @@ function buildESPNResearchPicks(players, playerGameLogs, injuries, teamSchedules
       const sample = rows.map(row => ({row,value:metric(row.stats||{},market)})).filter(item => item.value !== null).slice(0,8);
       if (sample.length < 3) continue;
       const values = sample.map(item => item.value);
+      const minutesValues = sample.map(item=>Number(item.row.stats?.minutes)).filter(value=>Number.isFinite(value)&&value>0);
+      const averageMinutes = minutesValues.length ? minutesValues.reduce((sum,value)=>sum+value,0)/minutesValues.length : 0;
+      if (sport==="nba" && (minutesValues.length<3 || averageMinutes<15)) continue;
       const average = values.reduce((sum,value)=>sum+value,0)/values.length;
       const recent = values.slice(0,Math.min(3,values.length));
       const older = values.slice(3);
@@ -770,7 +776,7 @@ function buildESPNResearchPicks(players, playerGameLogs, injuries, teamSchedules
         score:consistency*4+stability+trendStrength-(availability==="CAUTION"?1.5:0),
         trend,source:sport==="nba"?"ESPN completed-game boxscores":"ESPN public athlete game logs",availability,injuryStatus:injury?.status||null,
         opponents:sample.map(item=>item.row.opponent).filter(Boolean),
-        reason:"Last "+values.length+" games: "+hits+"/"+values.length+" cleared the research threshold; latest sample average "+recentAverage.toFixed(1)+" vs comparison sample "+baseline.toFixed(1)+" ("+(trend>0.01?"rising trend":trend< -0.01?"falling trend":"stable production") +")."+(teamForm?" "+teamForm:"")
+        reason:"Last "+values.length+" games: "+hits+"/"+values.length+" cleared the research threshold; latest sample average "+recentAverage.toFixed(1)+" vs comparison sample "+baseline.toFixed(1)+(sport==="nba"?"; average minutes "+averageMinutes.toFixed(1):"")+" ("+(trend>0.01?"rising trend":trend< -0.01?"falling trend":"stable production") +")."+(teamForm?" "+teamForm:"")
       });
     }
   }
