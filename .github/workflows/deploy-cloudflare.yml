@@ -59,4 +59,13 @@ jobs:
           } else {
             console.log("Free provider key is present. A live game-specific props request is still required to verify matchup coverage.");
           }
+          const agentStatusResponse = await fetch(base + "/api/agents/status", { signal: AbortSignal.timeout(10000) });
+          if (!agentStatusResponse.ok) throw new Error("free agent status endpoint returned HTTP " + agentStatusResponse.status);
+          const agentStatus = await agentStatusResponse.json();
+          if (agentStatus.totalAgents !== 20 || agentStatus.modelCalls !== 0) throw new Error("free specialist agent status did not match expected configuration");
+          const agentRunResponse = await fetch(base + "/api/agents/run", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ items: [] }), signal: AbortSignal.timeout(10000) });
+          if (!agentRunResponse.ok) throw new Error("free agent run endpoint returned HTTP " + agentRunResponse.status);
+          const agentRun = await agentRunResponse.json();
+          if (agentRun.agents?.length !== 20 || agentRun.modelCalls !== 0) throw new Error("free specialist agent run did not return all 20 checks");
+          console.log("Free specialist endpoints: reachable; 20 checks available; zero AI-model calls.");
           NODE
