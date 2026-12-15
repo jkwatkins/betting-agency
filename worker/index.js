@@ -428,6 +428,164 @@ function extractRosterAthletes(payload) {
   walk(payload);
   return [...found.values()];
 }
+
+const nflverseCache = new Map();
+const NFLVERSE_CACHE_MS = 30 * 60 * 1000;
+function parseCsvLine(line) {
+  const cells=[]; let value="", quoted=false;
+  for(let i=0;i<line.length;i++){
+    const char=line[i];
+    if(char==='"'&&quoted&&line[i+1]==='"'){value+='"';i++;}
+    else if(char==='"') quoted=!quoted;
+    else if(char===","&&!quoted){cells.push(value);value="";}
+    else value+=char;
+  }
+  cells.push(value); return cells;
+}
+function csvNumber(value) {
+  if(value===undefined||value===null||value==="")return null;
+  const number=Number(value); return Number.isFinite(number)?number:null;
+}
+async function getNFLVersePlayerLogs(players, year=new Date().getUTCFullYear()) {
+  const cache=nflverseCache.get(year);
+  let rowsByPlayer=cache&&Date.now()-cache.at<NFLVERSE_CACHE_MS?cache.rowsByPlayer:null;
+  if(!rowsByPlayer){
+    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
+    try{
+      const url="https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_week_"+year+".csv";
+      const response=await fetch(url,{headers:{Accept:"text/csv"},signal:controller.signal});
+      if(!response.ok)throw new Error("NFLverse returned HTTP "+response.status);
+      const csv=await response.text();
+      if(csv.length>12*1024*1024)throw new Error("NFLverse weekly file exceeded the 12 MB safety limit");
+      const lines=csv.split(/\r?\n/),headers=parseCsvLine(lines.shift()||"");
+      const index=Object.fromEntries(headers.map((name,i)=>[name,i]));
+      const pick=(cells,...names)=>{for(const name of names){const i=index[name];if(i!==undefined)return cells[i];}return "";};
+      rowsByPlayer={};
+      for(const line of lines){
+        if(!line)continue;
+        const cells=parseCsvLine(line);
+        const season=Number(pick(cells,"season"));
+        if(season!==year)continue;
+        const seasonType=String(pick(cells,"season_type")||"REG").toUpperCase();
+        if(!["REG","POST","REGULAR","POSTSEASON"].includes(seasonType))continue;
+        const name=String(pick(cells,"player_display_name","player_name")||"").trim();
+        const key=normalizePersonName(name);
+        if(!key)continue;
+        const row={
+          week:csvNumber(pick(cells,"week"))||0,
+          season,
+          seasonType,
+          opponent:String(pick(cells,"opponent_team")||""),
+          team:String(pick(cells,"recent_team","team")||""),
+          stats:{
+            passingYards:csvNumber(pick(cells,"passing_yards")),
+            passingTouchdowns:csvNumber(pick(cells,"passing_tds")),
+            passingAttempts:csvNumber(pick(cells,"attempts","passing_attempts")),
+            rushingYards:csvNumber(pick(cells,"rushing_yards")),
+            rushingAttempts:csvNumber(pick(cells,"carries","rushing_attempts")),
+            rushingTouchdowns:csvNumber(pick(cells,"rushing_tds")),
+            receivingYards:csvNumber(pick(cells,"receiving_yards")),
+            receptions:csvNumber(pick(cells,"receptions")),
+            targets:csvNumber(pick(cells,"targets")),
+            receivingTouchdowns:csvNumber(pick(cells,"receiving_tds"))
+          }
+        };
+        (rowsByPlayer[key] ||= []).push(row);
+      }
+      for(const rows of Object.values(rowsByPlayer))rows.sort((a,b)=>b.week-a.week);
+      nflverseCache.set(year,{at:Date.now(),rowsByPlayer});
+    }catch(error){
+      return {available:false,error:error.name==="AbortError"?"NFLverse weekly stats timed out":error.message,rowsByPlayer:{}};
+    }finally{clearTimeout(timeout);}
+  }
+  const selected={};
+  for(const player of players||[]){
+    const key=normalizePersonName(player.displayName);
+    if(key&&rowsByPlayer[key])selected[key]=rowsByPlayer[key].slice(0,8);
+  }
+  return {available:true,year,source:"NFLverse weekly player statistics",updatedAt:new Date().toISOString(),rowsByPlayer:selected};
+}
+function nflverseMetric(stats,market){
+  const keys={
+    "passing yards":"passingYards",
+    "passing touchdowns":"passingTouchdowns",
+    "rushing yards":"rushingYards",
+    "rushing attempts":"rushingAttempts",
+    "receiving yards":"receivingYards",
+    "receptions":"receptions",
+    "targets":"targets"
+  };
+  const value=stats?.[keys[market]];
+  return Number.isFinite(value)?value:null;
+}
+function injuryForResearchPlayer(payload,playerName){
+  const wanted=normalizePersonName(playerName);let found=null;
+  const walk=node=>{
+    if(!node||typeof node!=="object"||found)return;
+    if(Array.isArray(node)){for(const item of node)walk(item);return;}
+    const athlete=node.athlete||node.player;
+    const name=athlete?.displayName||athlete?.fullName||athlete?.name;
+    const raw=node.status?.type?.description||node.status?.type?.name||node.status?.description||node.status?.name||node.status;
+    if(name&&normalizePersonName(name)===wanted){
+      const status=typeof raw==="string"?raw:"Status not supplied";
+      found={status,detail:node.details?.detail||node.description||""};return;
+    }
+    for(const [key,value] of Object.entries(node))if(key!=="athlete"&&key!=="player")walk(value);
+  };
+  walk(payload);return found;
+}
+function buildNFLVerseResearchPicks(players,logs,injuries){
+  const candidates=[];
+  const marketsByPosition={
+    QB:["passing yards","passing touchdowns"],
+    RB:["rushing yards","rushing attempts","receptions"],
+    WR:["receiving yards","receptions","targets"],
+    TE:["receiving yards","receptions","targets"]
+  };
+  for(const player of players||[]){
+    const position=String(player.position||"").toUpperCase();
+    const markets=marketsByPosition[position]||[];
+    const rows=logs?.[normalizePersonName(player.displayName)]||[];
+    if(rows.length<4)continue;
+    const injury=injuryForResearchPlayer(injuries,player.displayName);
+    if(injury&&/out|inactive|injured reserve|\bir\b|suspended/i.test(injury.status))continue;
+    for(const market of markets){
+      const sample=rows.map(row=>({row,value:nflverseMetric(row.stats,market)})).filter(item=>item.value!==null).slice(0,5);
+      if(sample.length<4)continue;
+      const values=sample.map(item=>item.value),recent=values.slice(0,3),baseline=values.slice(3);
+      const recentAverage=recent.reduce((sum,value)=>sum+value,0)/recent.length;
+      const baselineAverage=baseline.reduce((sum,value)=>sum+value,0)/baseline.length;
+      const trend=recentAverage-baselineAverage;
+      if(Math.abs(trend)<0.01)continue;
+      const side=trend>0?"OVER":"UNDER";
+      const sorted=[...values].sort((a,b)=>a-b),median=sorted[Math.floor(sorted.length/2)];
+      const target=Math.max(0,Math.round((median+(side==="OVER"?-0.5:0.5))*2)/2);
+      const hits=values.filter(value=>side==="OVER"?value>target:value<target).length;
+      const average=values.reduce((sum,value)=>sum+value,0)/values.length;
+      const variance=values.reduce((sum,value)=>sum+Math.pow(value-average,2),0)/values.length;
+      const stability=1/(1+Math.sqrt(variance)/Math.max(average,1));
+      const consistency=hits/values.length;
+      const trendStrength=Math.min(Math.abs(trend)/Math.max(average,1),1);
+      const availability=injury?(/questionable|doubtful|day.to.day|limited|probable/i.test(injury.status)?"CAUTION":"CHECK"): "CLEAR";
+      const score=consistency*4+stability+trendStrength-(availability==="CAUTION"?1.5:0);
+      candidates.push({
+        player:player.displayName,market,side,target,average,values,hits,total:values.length,score,trend,
+        source:"NFLverse weekly player statistics",availability,injuryStatus:injury?.status||null,
+        opponents:sample.map(item=>item.row.opponent).filter(Boolean),
+        reason:"NFLverse independent weekly logs: "+hits+"/"+values.length+" recent games cleared the research target; last 3 average "+recentAverage.toFixed(1)+" vs prior sample "+baselineAverage.toFixed(1)+"."
+      });
+    }
+  }
+  candidates.sort((a,b)=>b.score-a.score);
+  const chosen=[],seen=new Set();
+  for(const item of candidates){
+    if(seen.has(item.player))continue;
+    chosen.push(item);seen.add(item.player);
+    if(chosen.length===3)break;
+  }
+  return chosen;
+}
+
 async function research(request) {
   const url = new URL(request.url);
   const sport = (url.searchParams.get("sport") || "").toLowerCase();
@@ -505,7 +663,10 @@ async function research(request) {
       resolvedPlayers.push({ query: name, id: null, displayName: null, status: matches.length ? "ambiguous_exact_matches" : "not_found", matchCount: matches.length });
     }
   }
-  const logResults = await Promise.all(logRequests.map(([key, endpoint]) => fetchJson(key, endpoint)));
+  const [logResults, nflverseResult] = await Promise.all([
+    Promise.all(logRequests.map(([key, endpoint]) => fetchJson(key, endpoint))),
+    sport === "nfl" && autoRoster ? getNFLVersePlayerLogs(autoRosterPlayers) : Promise.resolve({ available: false, error: "NFLverse supplement is NFL-only." })
+  ]);
   for (const [key, payload, error] of logResults) {
     if (payload) data[key] = payload;
     if (error) errors[key] = error;
@@ -528,7 +689,13 @@ async function research(request) {
     teamSchedules,
     resolvedPlayers,
     autoRosterPlayers,
-    errors,
+    researchPicks: sport === "nfl" && nflverseResult.available ? buildNFLVerseResearchPicks(autoRosterPlayers, nflverseResult.rowsByPlayer, data.injuries) : [],
+    researchSources: {
+      espn: { available: Boolean(data.gameSummary || data.injuries || Object.keys(playerLogs).length), name: "ESPN public schedule, game summary, injury report and athlete logs" },
+      nflverse: { available: Boolean(nflverseResult.available), name: "NFLverse weekly player statistics", updatedAt: nflverseResult.updatedAt || null, error: nflverseResult.error || null }
+    },
+    nflversePlayerGameLogs: nflverseResult.rowsByPlayer || {},
+    errors: { ...errors, ...(nflverseResult.error ? { nflverse: nflverseResult.error } : {}) },
     coverage: {
       gameSummary: Boolean(data.gameSummary),
       injuries: Boolean(data.injuries),
