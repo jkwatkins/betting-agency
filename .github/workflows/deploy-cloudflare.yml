@@ -77,7 +77,7 @@ jobs:
               try {
                 const researchResponse = await fetch(base + "/api/research/game?" + query.toString(), { signal: AbortSignal.timeout(60000) });
                 const research = await researchResponse.json();
-                console.log("Live NBA research probe: " + (research.researchPicks?.length || 0) + " ranked picks; " + (research.coverage?.playerLogsReturned || 0) + " player logs; search=" + Boolean(research.researchSources?.leagueNews?.available) + "; teamNews=" + Boolean(research.researchSources?.teamNews?.available) + ".");
+                console.log("Live NBA research probe: " + (research.researchPicks?.length || 0) + " ranked picks [" + (research.researchPicks || []).map(pick => pick.player + " " + pick.side + " " + pick.market + " target " + pick.target).join("; ") + "]; " + (research.coverage?.playerLogsReturned || 0) + " roster players with logs; boxscores=" + (research.coverage?.boxscoreGamesReturned || 0) + "/" + (research.coverage?.boxscoreGamesRequested || 0) + "; leagueNews=" + Boolean(research.researchSources?.leagueNews?.available) + "; teamNews=" + Boolean(research.researchSources?.teamNews?.available) + ".");
                 if (!research.researchPicks?.length) console.log("NBA probe details: " + JSON.stringify({ errors: research.errors, sources: research.researchSources, coverage: research.coverage }));
               } catch (error) {
                 console.log("Live NBA research probe could not complete: " + error.message);
