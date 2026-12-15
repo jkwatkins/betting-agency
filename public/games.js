@@ -132,6 +132,8 @@ function decidePick(index,decision){
  const pick=state.currentPicks[index],card=document.querySelector('[data-pick-card="'+index+'"]');
  if(!pick||!card)return;
  state.pickDecisions[index]=decision;
+ const game=state.selected;
+ if(typeof window!=="undefined"&&window.BettingAgency?.decideResearchPick)window.BettingAgency.decideResearchPick(pick,game,decision);
  const take=card.querySelector('[data-pick-action="take"]'),pass=card.querySelector('[data-pick-action="pass"]'),track=card.querySelector('[data-pick-action="track"]');
  if(decision==="take"){if(take)take.textContent="TAKEN ✓";if(pass)pass.hidden=true;if(track)track.hidden=false;const lineWrap=card.querySelector("[data-track-line-wrap]");if(lineWrap)lineWrap.hidden=false;card.classList.add("swipe-take");}
  else {state.pickDecisions[index]="pass";if(pass)pass.textContent="PASSED ✓";if(take)take.hidden=true;if(track)track.hidden=true;card.classList.add("swipe-pass");}
