@@ -827,12 +827,12 @@ async function research(request) {
   }
   const summaryCompetitors = data.gameSummary?.header?.competitions?.[0]?.competitors || [];
   const matchupNames = summaryCompetitors.map(item=>item.team?.displayName||item.team?.name).filter(Boolean);
-  const matchupSearchUrl = new URL("https://site.web.api.espn.com/apis/search/v2");
-  matchupSearchUrl.searchParams.set("query",matchupNames.join(" vs ") || sport.toUpperCase()+" matchup");
-  matchupSearchUrl.searchParams.set("sport",paths.sport);
-  matchupSearchUrl.searchParams.set("limit","10");
+  const leagueNewsUrl = new URL("https://now.core.api.espn.com/v1/sports/news");
+  leagueNewsUrl.searchParams.set("limit","20");
+  leagueNewsUrl.searchParams.set("sport",paths.sport);
+  leagueNewsUrl.searchParams.set("league",paths.league);
   const discoveryRequests = [
-    ["matchupSearch",matchupSearchUrl.toString()],
+    ["leagueNews",leagueNewsUrl.toString()],
     ...teamIds.map(id=>["teamNews:"+id,siteBase+"/teams/"+id+"/news?limit=6"])
   ];
   const discoveryResults = await Promise.all(discoveryRequests.map(([key,endpoint])=>fetchJson(key,endpoint)));
@@ -989,7 +989,7 @@ async function research(request) {
     },
     gameSummary: data.gameSummary || null,
     injuries: data.injuries || null,
-    researchSearch: data.matchupSearch || null,
+    leagueNews: data.leagueNews || null,
     teamNews: Object.fromEntries(teamIds.filter(id=>data["teamNews:"+id]).map(id=>[id,data["teamNews:"+id]])),
     playerLogs,
     playerGameLogs,
@@ -1000,7 +1000,7 @@ async function research(request) {
     researchPicks: sport === "nfl" && nflverseResult.available ? buildNFLVerseResearchPicks(autoRosterPlayers, nflverseResult.rowsByPlayer, data.injuries, teamSchedules, data.gameSummary) : buildESPNResearchPicks(autoRosterPlayers, playerGameLogs, data.injuries, teamSchedules, data.gameSummary, sport),
     researchSources: {
       espn: { available: Boolean(data.gameSummary || data.injuries || Object.keys(playerLogs).length), name: "ESPN public schedule, game summary, injury report and completed-game boxscores" },
-      search: { available: Boolean(data.matchupSearch), name: "ESPN public sports search index" },
+      leagueNews: { available: Boolean(data.leagueNews), name: "ESPN public league news feed" },
       teamNews: { available: teamIds.some(id=>Boolean(data["teamNews:"+id])), name: "ESPN public team news" },
       nflverse: { available: Boolean(nflverseResult.available), name: "NFLverse weekly player statistics", updatedAt: nflverseResult.updatedAt || null, error: nflverseResult.error || null }
     },
