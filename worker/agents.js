@@ -38,12 +38,15 @@ function inspectItem(item, index, all) {
   const sample = get(item, ["sampleSize","gamesSampled","gamesPlayed"]);
   const injury = get(item, ["availability","injuryStatus","injury","availabilityStatus"]);
   const counter = get(item, ["counterargument","opposingCase","risk","risks"]);
+  const searchEvidence = get(item, ["searchEvidence","researchSearch"]);
+  const newsEvidence = get(item, ["newsEvidence","teamNews"]);
+  const matchupEvidence = get(item, ["matchupEvidence","historicalH2H","headToHead","teamForm"]);
   const duplicate = all.some((other, otherIndex) => otherIndex !== index &&
     normalize(subject) && normalize(subject) === normalize(get(other, ["subject","player","playerName","name"])) &&
     normalize(market) === normalize(get(other, ["market","marketLabel","stat"])));
   return {
     item, source, timestamp, line, market, book, price, matchup, subject,
-    usage, recent, sample, injury, counter, duplicate
+    usage, recent, sample, injury, counter, searchEvidence, newsEvidence, matchupEvidence, duplicate
   };
 }
 function normalize(value) { return String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); }
@@ -65,8 +68,10 @@ function runChecks(items) {
     ["odds-market-researcher", inspected.length && inspected.every(x => x.market && x.book)
       ? result("passed","Market and sportsbook labels are present.")
       : result("needs_data","Exact market or sportsbook is missing.",["market","sportsbook"])],
-    ["matchup-analyst", inspected.some(x => x.matchup)
-      ? result("review","Matchup labels are present; opponent scheme and pace are not independently inferred.")
+    ["matchup-analyst", inspected.some(x => x.matchup && x.matchupEvidence)
+      ? result("review","Matchup labels and historical/team context are attached; opponent scheme and pace still need analyst interpretation.")
+      : inspected.some(x => x.matchup)
+      ? result("review","Matchup label is present, but historical head-to-head or team-form evidence is missing.")
       : result("needs_data","No matchup context is attached.")],
     ["player-usage-analyst", inspected.some(x => x.usage)
       ? result("review","Some opportunity/usage fields are present; units and source definitions need checking.")
@@ -83,8 +88,10 @@ function runChecks(items) {
     ["line-odds-auditor", inspected.length && inspected.every(x => x.line && x.market && x.book && x.price && x.timestamp)
       ? result("review","Required quote fields are present; the exact price must still be confirmed in the user's sportsbook.")
       : result("blocked","A quote cannot be treated as verified until line, market, sportsbook, price and timestamp are all present.",["line","market","sportsbook","price","observedAt"])],
-    ["news-source-checker", inspected.some(x => x.source && x.timestamp)
-      ? result("review","Source and timestamp fields exist; publication freshness and source credibility need manual review.")
+    ["news-source-checker", inspected.some(x => x.searchEvidence || x.newsEvidence)
+      ? result("review","ESPN matchup-search and/or team-news evidence is attached; verify headline relevance, publication freshness and injury implications.")
+      : inspected.some(x => x.source && x.timestamp)
+      ? result("review","Source and timestamp fields exist, but no search/news evidence was attached; publication freshness and source credibility need manual review.")
       : result("needs_data","No timestamped source is attached.")],
     ["risk-correlation-analyst", inspected.some(x => x.duplicate)
       ? result("warning","Repeated player/market exposure detected across submitted candidates.")
