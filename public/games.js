@@ -138,10 +138,13 @@ function trackSelectedPick(index){
  if(!pick.playerId){alert("ESPN could not confirm this player's identity, so live tracking is unavailable for this card.");return;}
  const api=typeof window!=="undefined"?window.BettingAgency:null;
  if(!api||typeof api.trackResearchPick!=="function"){alert("The pick tracker is not available in this browser session.");return;}
+ const lineField=document.querySelector('[data-pick-line="'+index+'"]');
+ if(!lineField||lineField.value.trim()===""||!Number.isFinite(Number(lineField.value))){alert("Enter the exact sportsbook line before keeping this pick for live tracking.");return;}
+ const actualLine=Number(lineField.value);
  const saved=api.trackResearchPick({
   id:"pick-"+game.id+"-"+pick.playerId+"-"+normalizePlayerName(pick.market).replace(/ /g,"-"),
   eventId:game.id,playerId:pick.playerId,sport:game.sport,player:pick.player,
-  market:pick.market,side:pick.side,line:Number(document.querySelector('[data-pick-line="'+index+'"]')?.value)||pick.target,target:Number(document.querySelector('[data-pick-line="'+index+'"]')?.value)||pick.target,
+  market:pick.market,side:pick.side,line:actualLine,target:actualLine,
   matchup:game.away.name+" at "+game.home.name,reason:pick.reason||"Top research-ranked recommendation."
  });
  if(saved){const card=document.querySelector('[data-pick-card="'+index+'"]');const button=card?.querySelector('[data-pick-action="track"]');if(button){button.textContent="TRACKED ✓";button.disabled=true;}const next=card?.nextElementSibling;if(next)next.scrollIntoView({behavior:"smooth",block:"nearest",inline:"start"});}
