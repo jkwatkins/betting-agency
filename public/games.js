@@ -83,7 +83,7 @@ async function loadGameResearch(game,rows){
  const ids=[...new Set(rows.map(p=>p.espn_athlete_id||p.espnAthleteId).filter(id=>/^\d{1,12}$/.test(String(id||""))))].slice(0,8);
  const names=[...new Set(rows.map(p=>p.player||p.player_name||p.participant||p.name).filter(name=>typeof name==="string"&&name.trim()))].slice(0,8);
  const teams=[game.away.id,game.home.id].filter(Boolean).join(",");
- const url="/api/research/game?sport="+encodeURIComponent(game.sport)+"&event="+encodeURIComponent(game.id)+(teams?"&teams="+teams:"")+(ids.length?"&players="+ids.join(","):"")+(names.length?"&playerNames="+encodeURIComponent(names.join("|")):"");
+ const url="/api/research/game?sport="+encodeURIComponent(game.sport)+"&event="+encodeURIComponent(game.id)+(teams?"&teams="+teams:"")+(ids.length?"&players="+ids.join(","):"")+(names.length?"&playerNames="+encodeURIComponent(names.join("|")):"")+"&autoPlayers=1";
  const response=await fetch(url,{cache:"no-store"});const body=await response.json();
  if(!response.ok)throw new Error(body.error||"ESPN research request failed.");return body;
 }
@@ -150,6 +150,41 @@ function marketMetric(stats,market,sport){
   [];
  for(const key of aliases){const value=get([key]);if(value!==null)return value;}
  return null;
+}
+function buildFreeResearchPicks(data,game){
+ const markets=game.sport==="nba"?["points","rebounds","assists","three pointers made","points rebounds assists"]:["passing yards","passing touchdowns","rushing yards","rushing attempts","receiving yards","receptions","targets"];
+ const candidates=[];
+ for(const player of data?.resolvedPlayers||[]){
+  if(player.status!=="exact_match"||!player.id)continue;
+  const rows=recentGameRows(data.playerGameLogs?.[player.id]||[]).slice(0,5);
+  if(rows.length<3)continue;
+  for(const market of markets){
+   const sample=rows.map(row=>({row,value:marketMetric(row.stats||{},market,game.sport)})).filter(item=>item.value!==null);
+   if(sample.length<3)continue;
+   const values=sample.map(item=>item.value),average=values.reduce((sum,value)=>sum+value,0)/values.length;
+   const recent=values.slice(0,Math.min(3,values.length)),older=values.slice(3);
+   const recentAverage=recent.reduce((sum,value)=>sum+value,0)/recent.length;
+   const olderAverage=older.length?older.reduce((sum,value)=>sum+value,0)/older.length:average;
+   const side=recentAverage>=olderAverage?"OVER":"UNDER";
+   const median=[...values].sort((a,b)=>a-b)[Math.floor(values.length/2)];
+   const target=Math.max(0,Math.round((median+(side==="OVER"?-0.5:0.5))*2)/2);
+   const hits=values.filter(value=>side==="OVER"?value>target:value<target).length;
+   const variance=values.reduce((sum,value)=>sum+Math.pow(value-average,2),0)/values.length;
+   const stability=1/(1+Math.sqrt(variance));
+   const trend=Math.abs(recentAverage-olderAverage);
+   const score=(hits/values.length)*3+stability+Math.min(trend/Math.max(average,1),1);
+   candidates.push({player:player.displayName,market,side,target,average,values,hits,total:values.length,score,trend});
+  }
+ }
+ candidates.sort((a,b)=>b.score-a.score);
+ const chosen=[],seen=new Set();
+ for(const item of candidates){if(seen.has(item.player))continue;chosen.push(item);seen.add(item.player);if(chosen.length===3)break;}
+ return chosen;
+}
+function renderFreeResearchPicks(data,game){
+ const picks=buildFreeResearchPicks(data,game);
+ if(!picks.length)return '<div class="notice"><b>PLAYER PICKS NOT READY YET</b><p>ESPN did not return enough recent player game logs from the teams’ public rosters to build three responsible prop ideas. No player names, stat lines, odds, or results are being invented.</p></div>';
+ return '<div class="pick-intro"><b>TOP 3 PLAYER PROP IDEAS</b><p>Built from ESPN roster data and recent game logs — no FanDuel or paid props feed. Pick any one, two, or all three. The target shown is our research threshold, not a live sportsbook line or guaranteed outcome.</p></div><div class="research-picks">'+picks.map((pick,index)=>'<article class="research-pick"><div class="pick-heading"><span class="pick-number">PICK '+(index+1)+'</span><span class="badge">'+pick.side+'</span></div><h3>'+esc(pick.player)+'</h3><p class="pick-market">'+esc(marketLabel(pick.market))+'</p><div class="pick-target">'+pick.side+' '+esc(pick.target)+' <small>research target</small></div><div class="pick-stats"><span><b>'+pick.average.toFixed(1)+'</b><small>Last '+pick.total+' avg</small></span><span><b>'+pick.hits+'/'+pick.total+'</b><small>Past results past target</small></span><span><b>'+esc(pick.values.join(" · "))+'</b><small>Recent game log</small></span></div><p class="pick-reason">Why it made the list: recent trend was '+(pick.trend>=0.5?"moving":"relatively steady")+'; last '+pick.total+' game average was '+pick.average.toFixed(1)+'.</p><p class="pick-caution">Check the actual sportsbook line before betting. If its line is worse than this research target, pass. Odds and opponent-specific defensive adjustments are not supplied by this free ESPN feed.</p></article>').join("")+'</div><p class="muted">These are three ranked research ideas, not a claim of certainty. They can be used as one-leg, two-leg, or three-leg combinations after checking real book lines.</p>';
 }
 function playerFormHtml(prop,researchData){
  if(!researchData)return '<small>Recent form unavailable: ESPN research feed did not return.</small>';
@@ -264,31 +299,15 @@ async function loadPropsForGame(game){
 }
 async function openGame(id){
  const game=state.events.find(g=>String(g.id)===String(id));if(!game)return;state.selected=game;
- const panel=$("game-detail");panel.classList.add("is-open");document.body.classList.add("game-detail-open");panel.innerHTML='<div class="game-detail-page"><div class="game-detail-top"><button class="small" data-close-game>← Back to today’s games</button></div><div class="panel"><p class="eyebrow">LOADING GAME RESEARCH</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2><p class="muted">Fetching player props, ESPN game context and injury information…</p></div></div>';
- const [propsResult,researchResult]=await Promise.allSettled([
-  loadPropsForGame(game),
-  loadGameResearch(game,[])
- ]);
- let researchData=researchResult.status==="fulfilled"?researchResult.value:null;
- let propBody=propsResult.status==="fulfilled"?propsResult.value:null;
- if(!propBody){
-  const feedError=String(propsResult.reason?.message||"No prop feed data returned.");
-  const friendlyError=feedError.includes("key is not configured")?"The free-tier third-party player-prop feed is not connected yet. ESPN scores and schedules are independent and do not require this feed. No prop lines will be invented.":feedError;
-  panel.innerHTML='<div class="game-detail-page"><div class="game-detail-top"><button class="small" data-close-game>← Back to today’s games</button></div><div class="panel"><p class="eyebrow">PLAYER PROP FEED UNAVAILABLE</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2><p class="muted">'+esc(friendlyError)+'</p><p class="muted">No player prop lines are fabricated. The provider’s public sample or configured key is required for verified lines.</p></div>'+renderResearch(researchData)+'</div>';
-  return;
+ const panel=$("game-detail");panel.classList.add("is-open");document.body.classList.add("game-detail-open");panel.innerHTML='<div class="game-detail-page"><div class="game-detail-top"><button class="small" data-close-game>← Back to today’s games</button></div><div class="panel"><p class="eyebrow">LOADING FREE PLAYER RESEARCH</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2><p class="muted">Finding both team rosters, recent player game logs, injuries and matchup context…</p></div></div>';
+ try{
+  const researchData=await loadGameResearch(game,[]);
+  panel.innerHTML='<div class="game-detail-page"><div class="game-detail-top"><button class="small" data-close-game>← Back to today’s games</button><span class="badge">'+esc(game.league)+' · '+esc(gameDetail(game))+'</span></div><div class="panel"><div class="itemtop"><div><p class="eyebrow">GAME RESEARCH</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2></div><span class="badge">'+((researchData.autoRosterPlayers||[]).length)+' PLAYERS SCANNED</span></div><p class="muted">Free ESPN research only. No third-party sportsbook props feed, no fabricated book odds.</p><p class="eyebrow">YOUR TOP 3 PLAYER PICKS</p>'+renderFreeResearchPicks(researchData,game)+'</div>'+renderResearch(researchData,game)+'</div>';
+ }catch(error){
+  panel.innerHTML='<div class="game-detail-page"><div class="game-detail-top"><button class="small" data-close-game>← Back to today’s games</button></div><div class="panel"><p class="eyebrow">RESEARCH FEED TEMPORARILY UNAVAILABLE</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2><p class="muted">'+esc(error.message)+'</p><p class="muted">No player props or recommendations have been fabricated.</p></div></div>';
  }
-const rows=Array.isArray(propBody.data)?propBody.data:Array.isArray(propBody.props)?propBody.props:[];
- const matched=rows.filter(p=>{const rowEventId=String(p.event_id||p.eventId||p.game_id||p.gameId||"");if(propBody.providerEventId)return !rowEventId||rowEventId===String(propBody.providerEventId);return matchPropToGame(p,game);});
- if(!matched.length){
-  panel.innerHTML='<div class="game-detail-page"><div class="game-detail-top"><button class="small" data-close-game>← Back to today’s games</button></div><div class="panel"><p class="eyebrow">PROP FEED COVERAGE</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2><p class="muted">The feed returned '+rows.length+' '+esc(game.league)+' props, but did not provide a reliable event identifier or team matchup for this game. I will not attach another game’s props to this matchup.</p><p class="muted">Source: '+esc(propBody.source||"FanDuel API")+' · Retrieved '+esc(propBody.fetchedAt||"timestamp unavailable")+'</p></div>'+renderResearch(researchData)+'</div>';
-  return;
- }
- if(researchResult.status==="fulfilled"){
-  try{researchData=await loadGameResearch(game,matched);}catch(error){researchData={observedAt:new Date().toISOString(),errors:{research:error.message},coverage:{},injuries:null,playerLogs:{}};}
- }
- panel.innerHTML=renderProps(matched,game,propBody,researchData);
- renderRecommendations(matched,game,researchData);
 }
+
 $("game-refresh").addEventListener("click",loadGames);
 $("game-sport-filters").addEventListener("click",event=>{const button=event.target.closest("[data-game-sport]");if(!button)return;state.sport=button.dataset.gameSport;$("game-sport-filters").querySelectorAll("button").forEach(b=>b.classList.toggle("selected",b===button));renderGames()});
 $("game-grid").addEventListener("click",event=>{const button=event.target.closest("[data-game-id]");if(button)openGame(button.dataset.gameId)});
