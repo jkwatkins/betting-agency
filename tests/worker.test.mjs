@@ -513,7 +513,7 @@ test("historical ESPN head-to-head series is requested and returned with the gam
 test("ESPN live player stats endpoint maps boxscore labels to tracked prop metrics", async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async url => {
-    assert.match(String(url), /football\\/nfl\\/summary\\?event=12345/);
+    assert.ok(String(url).includes("/football/nfl/summary?event=12345"));
     return new Response(JSON.stringify({
       header: { competitions: [{ status: { type: { state: "in", period: 2, displayClock: "08:12" } } }] },
       boxscore: { players: [{ statistics: [{ labels: ["REC", "YDS"], names: ["receptions", "receivingYards"], athletes: [
