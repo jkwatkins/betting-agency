@@ -117,16 +117,16 @@ footer{border-color:var(--line);color:#8f80a1}
 .pick-stats small{display:block;color:var(--muted);font-size:9px;margin-top:3px}
 .pick-reason,.pick-caution{font-size:10px;line-height:1.55;margin:9px 0 0;color:#d8cde4}
 .pick-caution{color:var(--gold)}
-.verify-header{border:1px solid #8d6b2e;background:#302514;color:var(--gold);padding:8px 12px;border-radius:999px;font-size:10px;font-weight:900;letter-spacing:.12em}
-.pick-actions{display:flex;gap:8px;margin-top:12px}.pick-actions button{flex:1;min-width:0}.pick-actions .take-action{background:#173d37;color:#72d8b3;border:1px solid #2f755f}.pick-actions .pass-action{background:#39212a;color:#ff9aaa;border:1px solid #75404e}.pick-actions .track-action{background:var(--gold);color:#21152f;border:0}
-.research-pick{touch-action:pan-y;transition:transform .18s,border-color .18s}.research-pick.swipe-take{border-color:var(--green)}.research-pick.swipe-pass{border-color:var(--red)}
+.verify-header{display:inline-flex;align-items:center;gap:9px;padding:8px 13px;border:1px solid rgba(218,177,83,.55);border-radius:12px;background:linear-gradient(115deg,rgba(103,65,151,.34),rgba(217,174,74,.12));color:#f2d68e;font-size:10px;font-weight:900;letter-spacing:.13em;white-space:nowrap;box-shadow:0 0 0 1px rgba(255,255,255,.025) inset,0 0 22px rgba(157,112,220,.14)}.verify-icon{display:grid;place-items:center;width:19px;height:19px;border-radius:6px;background:linear-gradient(145deg,#d9ae4a,#f3d98f);color:#21152f;font-size:12px;font-weight:1000}.verify-divider{height:16px;width:1px;background:rgba(242,214,142,.45)}.verify-header b{color:#fff3ce;font-weight:900}@media(max-width:520px){.verify-header{gap:6px;padding:7px 8px;font-size:8px;letter-spacing:.08em}.verify-icon{width:16px;height:16px}}
+.pick-number{display:inline-flex;align-items:center;justify-content:center;min-width:68px;padding:5px 9px;border-radius:7px;background:linear-gradient(120deg,#392452,#5a3c77);border:1px solid #8b67ad;color:#f5eaff;font-weight:900;letter-spacing:.08em}.pick-actions{display:flex;gap:8px;margin-top:12px}.pick-actions button{flex:1;min-width:0}.pick-actions .take-action{background:#173d37;color:#72d8b3;border:1px solid #2f755f}.pick-actions .pass-action{background:#39212a;color:#ff9aaa;border:1px solid #75404e}.pick-actions .track-action{background:var(--gold);color:#21152f;border:0}
+.research-picks{display:flex;gap:14px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:thin;scrollbar-color:#8060a6 #21182d;padding:5px 2px 16px;-webkit-overflow-scrolling:touch}.research-pick{flex:0 0 min(360px,88vw);min-width:0;scroll-snap-align:start;touch-action:pan-x pan-y;transition:border-color .18s}.research-pick.swipe-take{border-color:var(--green)}.research-pick.swipe-pass{border-color:var(--red)}
 .live-meter{height:12px;border-radius:99px;background:#30243e;overflow:hidden;margin:10px 0}.live-meter span{display:block;height:100%;background:linear-gradient(90deg,var(--purple),var(--gold));border-radius:99px}
 .live-track-card{border:1px solid var(--line);border-radius:12px;padding:13px;background:#1b1428}
 @media(max-width:700px){.pick-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.pick-stats span:last-child{grid-column:1/-1}}
 
 </style></head>
 <body>
-<main><header class="ops-header"><div class="ops-brand"><span class="ops-mark">B</span><span><b>BETTING <i>AGENCY</i></b><small>SPORTS RESEARCH · COMMAND CENTER</small></span></div><div class="ops-header-right"><span class="verify-header">VERIFY FIRST · BET SECOND</span><span class="ops-live"><i></i> ESPN LIVE DATA</span></div></header>
+<main><header class="ops-header"><div class="ops-brand"><span class="ops-mark">B</span><span><b>BETTING <i>AGENCY</i></b><small>SPORTS RESEARCH · COMMAND CENTER</small></span></div><div class="ops-header-right"><span class="verify-header"><span class="verify-icon">✓</span><span>VERIFY FIRST</span><i class="verify-divider"></i><b>BET SECOND</b></span><span class="ops-live"><i></i> ESPN LIVE DATA</span></div></header>
 <section class="game-board" id="game-board">
   <p class="eyebrow">AUTOMATIC GAME CENTER</p>
   <h1>Live & Upcoming Games</h1>
