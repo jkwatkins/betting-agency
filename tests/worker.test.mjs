@@ -589,7 +589,7 @@ test("NBA automatic roster scan builds player logs from free ESPN completed-game
     assert.equal(response.status, 200);
     assert.equal(body.autoRosterPlayers.length, 6);
     assert.equal(body.coverage.autoRosterPlayersReturned, 6);
-    assert.equal(body.coverage.playerLogsReturned, 6);
+    assert.equal(body.coverage.playerLogsReturned, 6, JSON.stringify({coverage:body.coverage,errors:body.errors,playerIds:Object.keys(body.playerGameLogs||{}),requestedBoxscores}));
     assert.equal(body.coverage.boxscoreGamesRequested, 6);
     assert.equal(body.coverage.boxscoreGamesReturned, 6);
     assert.equal(requestedBoxscores.length, 6);
