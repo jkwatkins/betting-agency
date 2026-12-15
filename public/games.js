@@ -148,6 +148,7 @@ function trackSelectedPick(index){
 }
 function liveStatFor(stats,market){
  const text=String(market||"").toLowerCase();
+ if(text.includes("pra")||(text.includes("points")&&text.includes("rebounds")&&text.includes("assists")))return Number(stats.points||0)+Number(stats.rebounds||0)+Number(stats.assists||0);
  if(text.includes("reception"))return stats.receptions;
  if(text.includes("receiving")&&text.includes("yard"))return stats.receivingYards;
  if(text.includes("target"))return stats.targets;
@@ -180,13 +181,15 @@ async function refreshTrackedLive(){
    for(const item of items){
     const stats=body.statsByPlayer?.[String(item.playerId)]||{};
     const value=liveStatFor(stats,item.market);
-    if(value!==null&&value!==undefined)item.currentStat=value;
+    if(value!==null&&value!==undefined){item.currentStat=value;item.finalStatVerified=true;}else item.finalStatVerified=false;
     const game=state.events.find(row=>String(row.id)===String(item.eventId));
     if(game){item.gameStatus=game.status;if(game.status==="live")item.status="live";}
     item.currentStatAt=body.observedAt||new Date().toISOString();
-    if(item.gameStatus==="completed"){
+    if(item.gameStatus==="completed"&&item.finalStatVerified){
      const over=String(item.side).toUpperCase()==="OVER";
      item.result=(over?Number(item.currentStat)>Number(item.target):Number(item.currentStat)<Number(item.target))?"won":"lost";
+     const recommendation=(saved.recommendations||[]).find(row=>row.researchId===item.id);
+     if(recommendation&&recommendation.status==="pending"){recommendation.status=item.result;recommendation.settledAt=new Date().toISOString();recommendation.settlementSource="ESPN final boxscore";}
     }
    }
   }
