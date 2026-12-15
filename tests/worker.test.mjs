@@ -164,6 +164,39 @@ test("ESPN research endpoint returns game summary and injury data with source ti
   } finally { globalThis.fetch = originalFetch; }
 });
 
+test("ESPN research automatically discovers roster players and fetches their game logs without a props key", async () => {
+  const originalFetch = globalThis.fetch;
+  const requested = [];
+  globalThis.fetch = async url => {
+    const value = String(url); requested.push(value);
+    if (value.includes("/summary?event=")) return new Response(JSON.stringify({ header: { id: "986" } }), { status: 200 });
+    if (value.endsWith("/injuries")) return new Response(JSON.stringify({ injuries: [] }), { status: 200 });
+    if (value.endsWith("/teams/1/schedule") || value.endsWith("/teams/2/schedule")) return new Response(JSON.stringify({ team: { id: value.includes("/teams/1/") ? "1" : "2" }, events: [] }), { status: 200 });
+    if (value.endsWith("/teams/1/roster") || value.endsWith("/teams/2/roster")) {
+      const base = value.includes("/teams/1/") ? 100 : 200;
+      return new Response(JSON.stringify({ athletes: [
+        { id: String(base+1), fullName: "Test Quarterback", position: { abbreviation: "QB" } },
+        { id: String(base+2), fullName: "Test Running Back", position: { abbreviation: "RB" } },
+        { id: String(base+3), fullName: "Test Receiver", position: { abbreviation: "WR" } },
+        { id: String(base+4), fullName: "Test Tight End", position: { abbreviation: "TE" } }
+      ] }), { status: 200 });
+    }
+    if (/\/athletes\/\d+\/gamelog/.test(value)) return new Response(JSON.stringify({ events: [] }), { status: 200 });
+    throw new Error("Unexpected ESPN request: " + value);
+  };
+  try {
+    const response = await worker.fetch(new Request("https://example.workers.dev/api/research/game?sport=nfl&event=986&teams=1,2&autoPlayers=1"), { ASSETS: assetStub });
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.autoRosterPlayers.length, 8);
+    assert.equal(body.coverage.autoRosterPlayersReturned, 8);
+    assert.equal(body.coverage.playerLogsReturned, 8);
+    assert.ok(requested.some(url => url.endsWith("/teams/1/roster")));
+    assert.ok(requested.some(url => url.endsWith("/teams/2/roster")));
+    assert.ok(requested.some(url => url.includes("/athletes/101/gamelog")));
+  } finally { globalThis.fetch = originalFetch; }
+});
+
 test("ESPN research endpoint supports athlete game logs and rejects invalid IDs", async () => {
   const invalid = await worker.fetch(new Request("https://example.workers.dev/api/research/game?sport=nfl&event=abc"), { ASSETS: assetStub });
   assert.equal(invalid.status, 400);
