@@ -22,3 +22,16 @@ jobs:
         run: npm test
       - name: Validate Cloudflare Worker and static asset bundle
         run: npx wrangler deploy --dry-run
+
+      - name: Install Chromium for five browser QA tracks
+        run: npx playwright install --with-deps chromium
+      - name: Run five independent browser QA tracks
+        run: npm run test:browser
+      - name: Upload browser QA report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: betting-agency-browser-qa-report
+          path: playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14
