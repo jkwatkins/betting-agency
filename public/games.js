@@ -25,17 +25,21 @@ async function loadGames(){
 function matchPropToGame(prop,game){
  const id=String(prop.event_id||prop.eventId||prop.game_id||prop.gameId||prop.fixture_id||"");
  if(id&&id===String(game.id))return true;
- const text=[prop.event,prop.event_name,prop.matchup,prop.game,prop.description,prop.eventName,prop.name,prop.home_team,prop.away_team,prop.home_team_name,prop.away_team_name,prop.home?.displayName,prop.home?.name,prop.away?.displayName,prop.away?.name].filter(Boolean).join(" ").toLowerCase();
- const homeName=String(game.home.name||"").toLowerCase(),awayName=String(game.away.name||"").toLowerCase();
- const homeAbbr=String(game.home.abbreviation||"").toLowerCase(),awayAbbr=String(game.away.abbreviation||"").toLowerCase();
- return Boolean((homeAbbr&&awayAbbr&&text.includes(homeAbbr)&&text.includes(awayAbbr))||(homeName&&awayName&&text.includes(homeName)&&text.includes(awayName)));
+ const values=[];
+ const walk=value=>{if(value===null||value===undefined)return;if(typeof value==="string"||typeof value==="number"){values.push(String(value));return;}if(Array.isArray(value)){value.forEach(walk);return;}if(typeof value==="object")Object.values(value).forEach(walk);};
+ walk(prop);
+ const text=values.join(" ").toLowerCase().replace(/[^a-z0-9]+/g," ");
+ const home=[game.home.name,game.home.abbreviation].filter(Boolean).map(v=>String(v).toLowerCase());
+ const away=[game.away.name,game.away.abbreviation].filter(Boolean).map(v=>String(v).toLowerCase());
+ const containsAny=aliases=>aliases.some(alias=>{const token=alias.replace(/[^a-z0-9]+/g," ").trim();return token.length>1&&(" "+text+" ").includes(" "+token+" ");});
+ return containsAny(home)&&containsAny(away);
 }
 function matchProviderEvent(event,game){
  if(!matchPropToGame(event,game))return false;
- const start=event.start_time||event.startTime||event.date||event.commence_time||event.scheduled_start||event.start_at;
- if(!start)return false;
+ const start=event.start_time||event.startTime||event.date||event.commence_time||event.scheduled_start||event.start_at||event.start;
+ if(!start)return true;
  const delta=Math.abs(Date.parse(start)-Date.parse(game.startTime));
- return Number.isFinite(delta)&&delta<=3*60*60*1000;
+ return !Number.isFinite(delta)||delta<=6*60*60*1000;
 }
 
 function collectInjuries(payload){
@@ -64,12 +68,21 @@ async function loadGameResearch(game,rows){
  const response=await fetch(url,{cache:"no-store"});const body=await response.json();
  if(!response.ok)throw new Error(body.error||"ESPN research request failed.");return body;
 }
-function renderResearch(data){
+function gameTeamAliases(data,side){const game=data?.gameSummary?.header?.competitions?.[0]?.competitors?.find(item=>item.homeAway===side)?.team||{};return [game.displayName,game.name,game.abbreviation].filter(Boolean);}
+function renderResearch(data,game){
  if(!data)return '<div class="notice"><b>RESEARCH FEEDS UNAVAILABLE</b><p>Game summary, injuries and player logs could not be retrieved. No analysis has been inferred.</p></div>';
- const injuries=collectInjuries(data.injuries),summaryOk=Boolean(data.coverage?.gameSummary),injuryOk=Boolean(data.coverage?.injuries),logs=Object.entries(data.playerLogs||{});
- const injuryHtml=injuries.length?injuries.map(item=>'<div class="prop-row"><div><b>'+esc(item.name)+'</b><small>'+esc(item.team)+' · '+esc(item.status)+(item.detail?' · '+esc(item.detail):'')+'</small></div></div>').join(""):'<p class="muted">'+(injuryOk?"ESPN returned no injury rows for this league feed.":"Injury report unavailable.")+'</p>';
+ const teamAliases=[game?.away?.name,game?.away?.abbreviation,game?.home?.name,game?.home?.abbreviation,...gameTeamAliases(data, "away"),...gameTeamAliases(data, "home")].filter(Boolean);
+ const allInjuries=collectInjuries(data.injuries);
+ const injuries=allInjuries.filter(item=>teamAliases.some(alias=>normalizePlayerName(item.team)===normalizePlayerName(alias)||normalizePlayerName(item.team).includes(normalizePlayerName(alias))||normalizePlayerName(alias).includes(normalizePlayerName(item.team))));
+ const returning=injuries.filter(item=>/questionable|probable|day.to.day|limited|return|active/i.test(item.status));
+ const out=injuries.filter(item=>/out|injured reserve|ir |inactive|ruled out/i.test(item.status));
+ const summaryOk=Boolean(data.coverage?.gameSummary),injuryOk=Boolean(data.coverage?.injuries),logs=Object.entries(data.playerLogs||{});
+ const injuryRows=items=>items.map(item=>'<div class="prop-row"><div><b>'+esc(item.name)+'</b><small>'+esc(item.team)+' · '+esc(item.status)+(item.detail?' · '+esc(item.detail):'')+'</small></div></div>').join("");
+ const injuryHtml=(returning.length?'<p class="eyebrow">RETURNING / LIMITED</p>'+injuryRows(returning):'')+(out.length?'<p class="eyebrow">OUT</p>'+injuryRows(out):'')+(!returning.length&&!out.length?'<p class="muted">'+(injuryOk?"No confirmed injury entries for either team were returned.":"Injury report unavailable.")+'</p>':'');
  const info=data.gameSummary?.gameInfo||{},venue=info.venue||{},weather=info.weather||null;
- const weatherText=weather?(weather.displayValue||weather.condition||weather.summary||[weather.temperature!==undefined?weather.temperature+"°":null,weather.high!==undefined?"High "+weather.high+"°":null,weather.low!==undefined?"Low "+weather.low+"°":null].filter(Boolean).join(" · ")||"Weather data returned; details unavailable"):(venue.indoor===true?"Indoor venue — outdoor weather is not a game factor.":"No verified game-time weather forecast returned. Weather remains unchecked.");
+ const condition=weather&&(weather.displayValue||weather.condition||weather.summary||weather.description||weather.type?.text||weather.type?.name||weather.conditions?.[0]?.description);
+ const weatherParts=[condition,weather?.temperature!==undefined?weather.temperature+"°":null,weather?.feelsLike!==undefined?"Feels like "+weather.feelsLike+"°":null,weather?.windSpeed?"Wind "+weather.windSpeed:null,weather?.precipitation!==undefined?"Precipitation "+weather.precipitation:null,weather?.precipitationProbability!==undefined?weather.precipitationProbability+"% precipitation chance":null].filter(Boolean);
+ const weatherText=weather?(weatherParts.join(" · ")||"Weather data returned, but condition and temperature details were not supplied"):(venue.indoor===true?"Indoor venue — outdoor weather is not a game factor.":"No verified game-time weather forecast returned. Weather remains unchecked.");
  const venueText=[venue.fullName,venue.indoor===true?"Indoor":venue.indoor===false?"Outdoor":null].filter(Boolean).join(" · ")||"Venue conditions not confirmed";
  const weatherHtml='<div class="split"><span>Venue</span><b>'+esc(venueText)+'</b></div><div class="split"><span>Game-time weather</span><b>'+esc(weatherText)+'</b></div>';
  const logHtml=logs.length?logs.map(([key])=>'<div class="prop-row"><div><b>ESPN player log · '+esc(key.replace("player:",""))+'</b><small>Game-log data returned. Review the underlying game-by-game categories and dates before making a market-specific comparison.</small></div></div>').join(""):'<p class="muted">No ESPN player IDs were supplied by the prop feed, so player-specific game logs could not yet be matched automatically.</p>';
@@ -84,9 +97,10 @@ function renderResearch(data){
   const results=recent.length?recent.map(game=>(game.outcome||"—")+" "+game.opponent+(game.ownScore!==null&&game.opponentScore!==null?" "+game.ownScore+"-"+game.opponentScore:"")+" · "+new Date(game.date).toLocaleDateString()).join(" | "):"No completed games returned.";
   return '<div class="split"><span>'+esc(team.teamName)+' · Recent 5</span><b>'+esc(team.recordSummary||"Record unavailable")+' · '+esc(streak)+'</b></div><p class="muted">'+esc(averages)+'</p><p class="muted">'+esc(results)+'</p>';
  }).join("");
- const headToHead=schedules.length>1?(schedules[0].games||[]).filter(game=>normalizePlayerName(game.opponent)===normalizePlayerName(schedules[1].teamName)&&game.completed).slice(0,5):[];
- const headToHeadHtml=headToHead.length?headToHead.map(game=>(game.outcome||"—")+" vs "+game.opponent+" "+(game.ownScore??"—")+"-"+(game.opponentScore??"—")+" · "+new Date(game.date).toLocaleDateString()).join(" | "):"No verified recent head-to-head results were returned from the team schedule feeds.";
- const teamContextHtml=teamFormHtml?'<p class="eyebrow">RECENT TEAM FORM</p>'+teamFormHtml+'<div class="split"><span>Recent head-to-head</span><b>'+headToHead.length+' games found</b></div><p class="muted">'+esc(headToHeadHtml)+'</p><p class="muted">Historical weather-linked win/loss splits are not connected yet; rain or wind trends will not be inferred from overall records.</p>':'<p class="muted">Team schedules unavailable. Recent streak and head-to-head context remain unchecked.</p>';
+ const headToHead=schedules.length>1?(schedules[0].games||[]).filter(row=>normalizePlayerName(row.opponent)===normalizePlayerName(schedules[1].teamName)&&row.completed):[];
+ const h2hWins=headToHead.filter(row=>row.outcome==="W").length,h2hLosses=headToHead.filter(row=>row.outcome==="L").length,h2hTies=headToHead.filter(row=>row.outcome==="T").length;
+ const headToHeadHtml=headToHead.length?headToHead.slice(0,8).map(row=>(row.outcome||"—")+" vs "+row.opponent+" "+(row.ownScore??"—")+"-"+(row.opponentScore??"—")+" · "+new Date(row.date).toLocaleDateString()).join(" | "):"No completed head-to-head games in the schedule history returned by ESPN.";
+ const teamContextHtml=teamFormHtml?'<p class="eyebrow">RECENT TEAM FORM</p>'+teamFormHtml+'<div class="split"><span>Head-to-head record · ESPN schedule history</span><b>'+h2hWins+' W – '+h2hLosses+' L – '+h2hTies+' T</b></div><p class="muted">'+esc(headToHeadHtml)+'</p><p class="muted">Record covers the head-to-head games returned in the teams’ available ESPN schedules; it is not presented as an all-time franchise record.</p>':'<p class="muted">Team schedules unavailable. Recent streak and head-to-head context remain unchecked.</p>';
  return '<div class="panel"><div class="itemtop"><div><p class="eyebrow">ESPN RESEARCH INPUTS</p><h2>Game context & availability</h2></div><span class="badge">'+(summaryOk&&injuryOk?"FEEDS RETURNED":"PARTIAL DATA")+'</span></div><div class="split"><span>Game summary</span><b>'+(summaryOk?"Received":"Unavailable")+'</b></div><div class="split"><span>League injury report</span><b>'+(injuryOk?"Received":"Unavailable")+'</b></div><div class="split"><span>Injury entries identified</span><b>'+injuries.length+'</b></div><div class="split"><span>Player logs returned</span><b>'+logs.length+'</b></div><p class="eyebrow">TEAM FORM & HEAD-TO-HEAD</p>'+teamContextHtml+'<p class="eyebrow">VENUE & WEATHER</p>'+weatherHtml+'<p class="eyebrow">INJURY & AVAILABILITY</p>'+injuryHtml+'<p class="eyebrow">PLAYER GAME LOG COVERAGE</p>'+logHtml+'<p class="muted">Source: ESPN public game summary, injury report and athlete logs · Retrieved '+esc(data.observedAt||"timestamp unavailable")+'. ESPN endpoints are unofficial and may change. This is context, not a recommendation.</p>'+'<p class="eyebrow">PLAYER IDENTITY MATCHING</p>'+(resolutionHtml||'<p class="muted">No player names were sent for ESPN matching.</p>')+(errors?'<p class="muted">Feed errors: '+esc(errors)+'</p>':'')+'</div>';
 }
 
@@ -206,7 +220,7 @@ function renderProps(rows,game,meta,researchData){
  const grouped=new Map();
  for(const p of rows){const player=p.player||p.player_name||p.participant||p.name||"Player not identified",market=p.stat||p.market||p.market_name||p.prop_type||"Market not identified",key=player+"|"+market+"|"+String(p.line??p.point??"")+"|"+String(p.sportsbook||p.book||"");if(!grouped.has(key))grouped.set(key,p);}
  const items=[...grouped.values()];
- return '<div class="game-detail-page"><div class="game-detail-top"><button class="small" data-close-game>← Back to today’s games</button><span class="badge">'+esc(game.league)+' · '+esc(gameDetail(game))+'</span></div><div class="panel"><div class="itemtop"><div><p class="eyebrow">GAME RESEARCH</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2></div><span class="badge">'+items.length+' MARKETS REVIEWED</span></div><p class="muted">Only researched leans are shown below. Weak, mixed, or unverified props are filtered out. '+(meta.eventLookup?'<b>'+esc(meta.eventLookup)+'</b> · ':'')+'Source: '+esc(meta.source||"FanDuel API independent third party")+' · Retrieved '+esc(meta.fetchedAt||meta.observedAt||"timestamp unavailable")+'. <a href="https://fanduelapi.com/?ref=attribution" target="_blank" rel="noopener">Prop data source</a>.</p>'+(meta.sampleMode?'<p class="muted">Public sample mode is limited to five delayed props.</p>':"")+(meta.feedNotice?'<p class="muted">'+esc(meta.feedNotice)+'</p>':"")+'<p class="eyebrow">RECOMMENDED RESEARCH LEANS</p><div id="game-detail-recommendations" class="list"><p class="muted">Reviewing player logs, line history and availability…</p></div></div>'+renderResearch(researchData)+'</div>';
+ return '<div class="game-detail-page"><div class="game-detail-top"><button class="small" data-close-game>← Back to today’s games</button><span class="badge">'+esc(game.league)+' · '+esc(gameDetail(game))+'</span></div><div class="panel"><div class="itemtop"><div><p class="eyebrow">GAME RESEARCH</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2></div><span class="badge">'+items.length+' MARKETS REVIEWED</span></div><p class="muted">Only researched leans are shown below. Weak, mixed, or unverified props are filtered out. '+(meta.eventLookup?'<b>'+esc(meta.eventLookup)+'</b> · ':'')+'Source: '+esc(meta.source||"FanDuel API independent third party")+' · Retrieved '+esc(meta.fetchedAt||meta.observedAt||"timestamp unavailable")+'. <a href="https://fanduelapi.com/?ref=attribution" target="_blank" rel="noopener">Prop data source</a>.</p>'+(meta.sampleMode?'<p class="muted">Public sample mode is limited to five delayed props.</p>':"")+(meta.feedNotice?'<p class="muted">'+esc(meta.feedNotice)+'</p>':"")+'<p class="eyebrow">RECOMMENDED RESEARCH LEANS</p><div id="game-detail-recommendations" class="list"><p class="muted">Reviewing player logs, line history and availability…</p></div></div>'+renderResearch(researchData,game)+'</div>';
 }
 async function loadPropsForGame(game){
  const statusResponse=await fetch("/api/status",{cache:"no-store"});
