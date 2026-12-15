@@ -307,6 +307,8 @@ async function espnGameOdds(request) {
 
 const researchCache = new Map();
 const RESEARCH_CACHE_MS = 5 * 60 * 1000;
+const historicalHeadToHeadCache = new Map();
+const HISTORICAL_H2H_CACHE_MS = 12 * 60 * 60 * 1000;
 const ESPN_WEB_BASE = "https://site.web.api.espn.com/apis/common/v3/sports";
 function researchSportPath(sport) {
   return sport === "nfl" ? { sport: "football", league: "nfl" } : { sport: "basketball", league: "nba" };
@@ -824,11 +826,61 @@ async function research(request) {
       for (const value of Object.values(node)) walk(value);
     };
     walk(payload);
-    const record = values.find(item => item.summary || item.displayValue || item.recordSummary || (item.wins !== undefined && item.losses !== undefined));
+    const record = values.find(item => item.summary || item.displayValue || item.recordSummary || item.record || (item.wins !== undefined && item.losses !== undefined));
     if (!record) return { available: false, source: "ESPN historical series endpoint", note: "The endpoint returned data without a readable series record." };
-    return { available: true, summary: record.summary || record.displayValue || record.recordSummary || null, wins: record.wins ?? null, losses: record.losses ?? null, ties: record.ties ?? null, source: "ESPN historical team-series endpoint" };
+    const rawSummary = [record.summary,record.displayValue,record.recordSummary,record.record,record.description,record.value].find(value => typeof value === "string") || null;
+    const match = rawSummary?.match(/(\\d+)\\s*[-–]\\s*(\\d+)(?:\\s*[-–]\\s*(\\d+))?/);
+    const wins = record.wins ?? (match ? Number(match[1]) : null);
+    const losses = record.losses ?? (match ? Number(match[2]) : null);
+    const ties = record.ties ?? (match?.[3] ? Number(match[3]) : null);
+    if (wins === null || losses === null) return { available: false, source: "ESPN historical series endpoint", note: "ESPN returned series metadata without a readable win-loss total." };
+    return { available: true, summary: rawSummary || (wins+"-"+losses+(ties===null?"":"-"+ties)), wins, losses, ties, source: "ESPN historical team-series endpoint", scope: "series" };
   }
-  const historicalHeadToHead = readSeriesRecord(headToHeadPayload);
+  let historicalHeadToHead = readSeriesRecord(headToHeadPayload);
+  if (!historicalHeadToHead?.available && teamIds.length === 2) {
+    const cacheKey = sport + ":" + teamIds[0] + ":" + teamIds[1];
+    const cachedHistory = historicalHeadToHeadCache.get(cacheKey);
+    if (cachedHistory && Date.now()-cachedHistory.at < HISTORICAL_H2H_CACHE_MS) {
+      historicalHeadToHead = cachedHistory.body;
+    } else {
+      const headerYear = Number(data.gameSummary?.header?.season?.year);
+      const eventDate = data.gameSummary?.header?.competitions?.[0]?.date || new Date().toISOString();
+      const parsedDate = new Date(eventDate);
+      const fallbackYear = sport === "nba" && parsedDate.getUTCMonth() >= 6 ? parsedDate.getUTCFullYear()+1 : parsedDate.getUTCFullYear();
+      const seasonYear = headerYear || fallbackYear;
+      const years = Array.from({length:20},(_,index)=>seasonYear-19+index);
+      const historyRequests = years.filter(year=>year!==seasonYear).map(year=>[
+        "historicalSchedule:"+year,
+        siteBase+"/teams/"+teamIds[0]+"/schedule?season="+year
+      ]);
+      const historyResults = await Promise.all(historyRequests.map(([key,endpoint])=>fetchJson(key,endpoint)));
+      const schedules = [teamSchedules[teamIds[0]],...historyResults.filter(row=>row[1]).map(row=>normalizeTeamSchedule(row[1],teamIds[0]))].filter(Boolean);
+      const opponentName = teamSchedules[teamIds[1]]?.teamName ||
+        data.gameSummary?.header?.competitions?.[0]?.competitors?.find(item=>String(item.team?.id)===String(teamIds[1]))?.team?.displayName || "";
+      let wins=0,losses=0,ties=0,gamesCount=0;
+      for (const team of schedules) for (const game of team.games||[]) {
+        const sameOpponent = String(game.opponentId||"")===String(teamIds[1]) ||
+          (opponentName && normalizePersonName(game.opponent)===normalizePersonName(opponentName));
+        if (!sameOpponent || !game.completed || !game.outcome) continue;
+        gamesCount++;
+        if (game.outcome==="W") wins++; else if (game.outcome==="L") losses++; else if (game.outcome==="T") ties++;
+      }
+      if (gamesCount) {
+        const firstYear=Math.min(...schedules.flatMap(team=>(team.games||[]).filter(game=>String(game.opponentId||"")===String(teamIds[1])||normalizePersonName(game.opponent)===normalizePersonName(opponentName)).map(game=>new Date(game.date).getUTCFullYear()).filter(Number.isFinite)));
+        historicalHeadToHead = {
+          available:true,wins,losses,ties,
+          summary:wins+"-"+losses+(ties?"-"+ties:""),
+          games:gamesCount,scope:"last20",
+          period:(Number.isFinite(firstYear)?firstYear:years[0])+"–"+seasonYear,
+          source:"ESPN completed team schedules · 20-season matchup history",
+          note:"Computed from completed ESPN schedule results for the last 20 seasons; this is not an all-time franchise total."
+        };
+        historicalHeadToHeadCache.set(cacheKey,{at:Date.now(),body:historicalHeadToHead});
+      } else {
+        historicalHeadToHead = {available:false,source:"ESPN historical team schedules",note:"No completed meetings were returned in the 20-season schedule window."};
+      }
+    }
+  }
   const body = {
     sport, eventId: event, observedAt, cached: false,
     sources: {
