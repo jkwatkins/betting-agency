@@ -1,0 +1,60 @@
+name: Betting Agency preview deployment
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: betting-agency-preview-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    name: Test, deploy isolated preview, and browser-check it
+    runs-on: ubuntu-latest
+    if: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      PREVIEW_WORKER: betting-agency-pr-${{ github.event.pull_request.number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm install
+      - name: Run application tests
+        run: npm test
+      - name: Validate Worker bundle
+        run: npx wrangler deploy --dry-run --name "$PREVIEW_WORKER"
+      - name: Deploy isolated Cloudflare preview
+        id: deploy
+        run: |
+          npx wrangler deploy --name "$PREVIEW_WORKER" 2>&1 | tee /tmp/preview-deploy.log
+          PREVIEW_URL="$(grep -Eo 'https://[A-Za-z0-9.-]+\.workers\.dev' /tmp/preview-deploy.log | head -n 1)"
+          if [ -z "$PREVIEW_URL" ]; then
+            echo "Could not determine the isolated preview URL from Wrangler output."
+            exit 1
+          fi
+          echo "url=$PREVIEW_URL" >> "$GITHUB_OUTPUT"
+          echo "Preview URL: $PREVIEW_URL" >> "$GITHUB_STEP_SUMMARY"
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run five browser QA tracks against preview
+        env:
+          BETTING_AGENCY_BASE_URL: ${{ steps.deploy.outputs.url }}
+        run: npm run test:browser
+      - name: Upload preview browser report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: betting-agency-preview-pr-${{ github.event.pull_request.number }}-qa
+          path: playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14
