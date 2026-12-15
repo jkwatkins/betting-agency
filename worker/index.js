@@ -633,6 +633,7 @@ async function research(request) {
     ["injuries", siteBase + "/injuries"]
   ];
   for (const id of teamIds) { requests.push(["teamSchedule:" + id, siteBase + "/teams/" + id + "/schedule"]); if (autoRoster) requests.push(["roster:" + id, siteBase + "/teams/" + id + "/roster"]); }
+  if (teamIds.length === 2) requests.push(["headToHead", "https://sports.core.api.espn.com/v2/sports/" + paths.sport + "/leagues/" + paths.league + "/teams/" + teamIds[0] + "/series/vs-opponent/" + teamIds[1] + "?limit=100"]);
   for (const id of playerIds) requests.push(["player:" + id, ESPN_WEB_BASE + "/" + paths.sport + "/" + paths.league + "/athletes/" + id + "/gamelog"]);
   for (let i = 0; i < playerNames.length; i++) {
     const search = new URL("https://site.web.api.espn.com/apis/search/v2");
@@ -667,7 +668,10 @@ async function research(request) {
       const priority = sport === "nfl" ? ["QB", "RB", "WR", "TE"] : [];
       const selected = sport === "nfl"
         ? priority.flatMap(position => roster.filter(player => player.position === position).slice(0, position === "WR" ? 2 : 1)).slice(0, 5)
-        : roster.slice(0, 8);
+        : roster.slice().sort((a,b) => {
+          const rank = value => ({PG:0,SG:1,G:2,SF:3,PF:4,F:5,C:6}[String(value||"").toUpperCase()] ?? 7);
+          return rank(a.position)-rank(b.position);
+        }).slice(0, 12);
       for (const player of selected) {
         if (!autoRosterPlayers.some(existing => existing.id === player.id)) autoRosterPlayers.push({ ...player, teamId });
       }
@@ -700,6 +704,26 @@ async function research(request) {
   const playerLogs = Object.fromEntries(Object.entries(data).filter(([key]) => key.startsWith("player:")));
   const playerGameLogs = Object.fromEntries(Object.entries(playerLogs).map(([key, payload]) => [key.replace("player:", ""), normalizeEspnGameLog(payload)]));
   const teamSchedules = Object.fromEntries(teamIds.filter(id => data["teamSchedule:" + id]).map(id => [id, normalizeTeamSchedule(data["teamSchedule:" + id], id)]));
+  const headToHeadPayload = data.headToHead || null;
+  function readSeriesRecord(payload) {
+    if (!payload || typeof payload !== "object") return null;
+    const values = [];
+    const seen = new Set();
+    const walk = node => {
+      if (!node || typeof node !== "object" || seen.has(node)) return;
+      seen.add(node);
+      if (Array.isArray(node)) { node.forEach(walk); return; }
+      const keys = Object.keys(node).map(key => key.toLowerCase());
+      const hasRecord = keys.some(key => ["wins","losses","ties","summary","displayvalue","recordsummary"].includes(key));
+      if (hasRecord) values.push(node);
+      for (const value of Object.values(node)) walk(value);
+    };
+    walk(payload);
+    const record = values.find(item => item.summary || item.displayValue || item.recordSummary || (item.wins !== undefined && item.losses !== undefined));
+    if (!record) return { available: false, source: "ESPN historical series endpoint", note: "The endpoint returned data without a readable series record." };
+    return { available: true, summary: record.summary || record.displayValue || record.recordSummary || null, wins: record.wins ?? null, losses: record.losses ?? null, ties: record.ties ?? null, source: "ESPN historical team-series endpoint" };
+  }
+  const historicalHeadToHead = readSeriesRecord(headToHeadPayload);
   const body = {
     sport, eventId: event, observedAt, cached: false,
     sources: {
@@ -713,6 +737,7 @@ async function research(request) {
     playerLogs,
     playerGameLogs,
     teamSchedules,
+    headToHead: historicalHeadToHead,
     resolvedPlayers,
     autoRosterPlayers,
     researchPicks: sport === "nfl" && nflverseResult.available ? buildNFLVerseResearchPicks(autoRosterPlayers, nflverseResult.rowsByPlayer, data.injuries, teamSchedules, data.gameSummary) : [],
@@ -729,7 +754,8 @@ async function research(request) {
       playerLogsReturned: Object.keys(playerLogs).length,
       teamSchedulesReturned: Object.keys(teamSchedules).length,
       playerNamesMatched: resolvedPlayers.filter(player => player.status === "exact_match").length,
-      autoRosterPlayersReturned: autoRosterPlayers.length
+      autoRosterPlayersReturned: autoRosterPlayers.length,
+      historicalHeadToHeadAvailable: Boolean(historicalHeadToHead?.available)
     }
   };
   if (!body.gameSummary && !body.injuries && !body.coverage.playerLogsReturned) {
