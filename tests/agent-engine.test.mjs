@@ -53,5 +53,5 @@ test("specialist review consumes shared ESPN search, news, and historical matchu
   const matchup = result.agents.find(agent => agent.id === "matchup-analyst");
   assert.equal(news.status, "review");
   assert.match(news.summary, /team-news evidence is attached/);
-  assert.match(matchup.summary, /historical\\/team context are attached/);
+  assert.ok(matchup.summary.includes("historical/team context are attached"));
 });
