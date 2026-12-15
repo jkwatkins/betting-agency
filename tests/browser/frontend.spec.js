@@ -47,3 +47,15 @@ test("Frontend Bug Hunter: common mobile widths do not create page-level horizon
     expect(dimensions.page, `Horizontal overflow at ${width}px viewport`).toBeLessThanOrEqual(dimensions.viewport + 1);
   }
 });
+
+
+test("Frontend Bug Hunter: theme selection persists after reload", async ({ page }) => {
+  await page.goto("/");
+  const theme = page.locator("#themeSelect");
+  await expect(theme).toBeVisible();
+  await theme.selectOption("christmas");
+  await expect(page.locator("body")).toHaveAttribute("data-theme", "christmas");
+  await page.reload();
+  await expect(page.locator("#themeSelect")).toHaveValue("christmas");
+  await expect(page.locator("body")).toHaveAttribute("data-theme", "christmas");
+});
