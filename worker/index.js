@@ -509,11 +509,12 @@ async function research(request) {
     playerGameLogs,
     teamSchedules,
     resolvedPlayers,
+    autoRosterPlayers,
     errors,
     coverage: {
       gameSummary: Boolean(data.gameSummary),
       injuries: Boolean(data.injuries),
-      playerLogsRequested: playerIds.length + playerNames.length,
+      playerLogsRequested: playerIds.length + playerNames.length + autoRosterPlayers.length,
       playerLogsReturned: Object.keys(playerLogs).length,
       teamSchedulesReturned: Object.keys(teamSchedules).length,
       playerNamesMatched: resolvedPlayers.filter(player => player.status === "exact_match").length,\n      autoRosterPlayersReturned: autoRosterPlayers.length
