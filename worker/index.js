@@ -892,7 +892,7 @@ async function research(request) {
   let boxscoreGameIds = [];
   let boxscoreGamesReturned = 0;
   if (sport === "nba" && autoRoster) {
-    boxscoreGameIds = [...new Set(teamIds.flatMap(id=>(teamSchedules[id]?.games||[]).filter(game=>game.completed&&game.eventId).slice(0,5).map(game=>String(game.eventId))))];
+    boxscoreGameIds = [...new Set(teamIds.flatMap(id=>(teamSchedules[id]?.games||[]).filter(game=>game.completed&&game.eventId).slice(0,5).map(game=>String(game.eventId||game.id))))];
     const boxscoreResults = await Promise.all(boxscoreGameIds.map(eventId=>fetchJson("boxscore:"+eventId,siteBase+"/summary?event="+eventId)));
     for (const [key,payload,error] of boxscoreResults) {
       if (payload) {
