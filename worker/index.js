@@ -613,7 +613,7 @@ function buildNFLVerseResearchPicks(players,logs,injuries,teamSchedules,gameSumm
       const availability=injury?(/questionable|doubtful|day.to.day|limited|probable/i.test(injury.status)?"CAUTION":"CHECK"): "CLEAR";
       const score=consistency*4+stability+trendStrength-(availability==="CAUTION"?1.5:0);
       candidates.push({
-        player:player.displayName,market,side,target,average,values,hits,total:values.length,score,trend,
+        player:player.displayName,playerId:String(player.id),teamId:String(player.teamId||""),position:String(player.position||""),market,side,target,average,values,hits,total:values.length,score,trend,
         source:"NFLverse weekly player statistics",availability,injuryStatus:injury?.status||null,
         opponents:sample.map(item=>item.row.opponent).filter(Boolean),
         reason:"NFLverse independent weekly logs: "+hits+"/"+values.length+" recent games cleared the research target; last 3 average "+recentAverage.toFixed(1)+" vs prior sample "+baselineAverage.toFixed(1)+"."+[researchTeamForm(teamSchedules?.[player.teamId]),researchTeamForm(Object.values(teamSchedules||{}).find(team=>String(team.teamId)!==String(player.teamId))),researchWeatherNote(gameSummary)].filter(Boolean).join(" · ")
@@ -773,7 +773,7 @@ function buildESPNResearchPicks(players, playerGameLogs, injuries, teamSchedules
       const availability = injury ? (/questionable|doubtful|day.to.day|limited|probable/i.test(injury.status)?"CAUTION":"CHECK") : "CLEAR";
       const teamForm = researchTeamForm(teamSchedules?.[player.teamId]);
       candidates.push({
-        player:player.displayName,market,side,target,average,values,hits,total:values.length,averageMinutes:sport==="nba"?averageMinutes:null,
+        player:player.displayName,playerId:String(player.id),teamId:String(player.teamId||""),position:String(player.position||""),market,side,target,average,values,hits,total:values.length,averageMinutes:sport==="nba"?averageMinutes:null,
         score:consistency*4+stability+trendStrength+(sport==="nba"?Math.min(averageMinutes,40)/100:0)-(availability==="CAUTION"?1.5:0),
         trend,source:sport==="nba"?"ESPN completed-game boxscores":"ESPN public athlete game logs",availability,injuryStatus:injury?.status||null,
         opponents:sample.map(item=>item.row.opponent).filter(Boolean),
