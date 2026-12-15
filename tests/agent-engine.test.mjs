@@ -38,7 +38,7 @@ test("rejects malformed payloads and more than 100 items", () => {
 });
 
 
-test("specialist review consumes shared ESPN search, news, and historical matchup evidence", () => {
+test("specialist review consumes shared ESPN league news, team news, and historical matchup evidence", () => {
   const result = runAgentChecks({ items: [{
     subject: "NBA Player", market: "Points", matchup: "Atlanta Hawks at Boston Celtics",
     source: "ESPN public athlete game logs", observedAt: new Date().toISOString(),
