@@ -8,7 +8,7 @@ test("Frontend Bug Hunter: game center and mobile layout", async ({ page }) => {
   await expect(page.locator("#game-grid")).toBeVisible();
   await expect(page.locator("#game-refresh")).toBeVisible();
   await page.locator('[data-game-sport="nba"]').click();
-  await expect(page.locator('[data-game-sport="nba"]')).toHaveClass(/selected/);
+  await expect(page.locator('[data-game-sport="nba"]')).toHaveClass(/active/);
   const dimensions = await page.evaluate(() => {
     const viewport = document.documentElement.clientWidth;
     const offenders = [...document.querySelectorAll("body *")].map(element => {
@@ -33,7 +33,7 @@ test("Frontend Bug Hunter: league filters remain usable at desktop width", async
   await page.setViewportSize({ width: 1365, height: 900 });
   await page.goto("/");
   await page.locator('[data-game-sport="nfl"]').click();
-  await expect(page.locator('[data-game-sport="nfl"]')).toHaveClass(/selected/);
+  await expect(page.locator('[data-game-sport="nfl"]')).toHaveClass(/active/);
 });
 
 test("Frontend Bug Hunter: common mobile widths do not create page-level horizontal scrolling", async ({ page }) => {
