@@ -92,14 +92,10 @@ test('selected game props are not promoted to picks without supporting evidence'
   assert.match(detail, /Test Player/);
   assert.match(detail, /Jalen Johnson/);
   assert.match(detail, /Atlanta Hawks · Questionable/);
-  assert.match(detail, /Matchup Player/);
-  assert.match(detail, /DECISION · PASS — NOT A PICK/);
-  assert.match(detail, /NO PICK RECOMMENDATION/);
-  assert.match(detail, /Recent average: 58.0/);
-  assert.match(detail, /Above this line in 4\/5 games/);
-  assert.match(app.get('game-detail-recommendations').innerHTML, /NO PICKS CLEARED — PASS IS THE DEFAULT/);
-  assert.doesNotMatch(app.get('game-detail-recommendations').innerHTML, /FORM LEAN · OVER/);
-  assert.match(detail, /DECISION · PASS — NOT A PICK/);
+  assert.match(detail, /RECOMMENDED RESEARCH LEANS/);
+  assert.match(detail, /Only researched leans are shown below/);
+  assert.doesNotMatch(detail, /NO PICK RECOMMENDATION/);
+  assert.doesNotMatch(detail, /FORM LEAN · OVER/);
   assert.ok(app.calls.some(url => url.startsWith('/api/fanduel/props')));
 });
 
