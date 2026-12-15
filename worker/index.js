@@ -476,6 +476,23 @@ async function research(request) {
   }
   const resolvedPlayers = [];
   const logRequests = [];
+  const autoRosterPlayers = [];
+  if (autoRoster) {
+    for (const teamId of teamIds) {
+      const roster = extractRosterAthletes(data["roster:" + teamId]);
+      const priority = sport === "nfl" ? ["QB", "RB", "WR", "TE"] : [];
+      const selected = sport === "nfl"
+        ? priority.flatMap(position => roster.filter(player => player.position === position).slice(0, position === "WR" ? 2 : 1)).slice(0, 5)
+        : roster.slice(0, 8);
+      for (const player of selected) {
+        if (!autoRosterPlayers.some(existing => existing.id === player.id)) autoRosterPlayers.push(player);
+      }
+    }
+    for (const player of autoRosterPlayers) {
+      resolvedPlayers.push({ query: player.displayName, id: player.id, displayName: player.displayName, status: "exact_match", source: "ESPN team roster" });
+      logRequests.push(["player:" + player.id, ESPN_WEB_BASE + "/" + paths.sport + "/" + paths.league + "/athletes/" + player.id + "/gamelog"]);
+    }
+  }
   for (let i = 0; i < playerNames.length; i++) {
     const name = playerNames[i], matches = exactEspnPlayerMatches(data["search:" + i], name);
     if (matches.length === 1) {
