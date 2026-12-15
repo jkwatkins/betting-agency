@@ -660,7 +660,7 @@ function normalizeEspnBoxscorePlayerLogs(summary, eventId) {
             const label = String(labels[index] || "");
             const name = String(names[index] || "");
             let value = rawValue;
-            const threePointPair = String(rawValue).match(/^(\d+)\\s*[-/]\\s*\d+$/);
+            const threePointPair = String(rawValue).match(/^(\d+)\s*[-/]\s*\d+$/);
             if (threePointPair && /3pt|threepoint|fg3m/i.test(label+" "+name)) value = Number(threePointPair[1]);
             setStat(label,value);
             setStat(name,value);
