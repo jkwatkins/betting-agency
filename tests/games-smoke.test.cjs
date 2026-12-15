@@ -153,5 +153,5 @@ test('top recommendations populate the pick board and command center follows rec
   assert.match(html, /id="live-tracking-list"/);
   assert.ok(html.indexOf('id="performance"') < html.indexOf('id="dashboard"'));
   assert.ok(html.indexOf('VERIFY FIRST · BET SECOND') >= 0);
-  assert.match(source, /\\/api\\/live\\/player-stats/);
+  assert.ok(source.includes("/api/live/player-stats"));
 });
