@@ -329,6 +329,39 @@ test("ESPN research attaches team names and recent results from both team schedu
   } finally { globalThis.fetch = originalFetch; }
 });
 
+
+test("ESPN FanDuel game odds endpoint works without a third-party API key", async () => {
+  const originalFetch = globalThis.fetch;
+  const requested = [];
+  globalThis.fetch = async (url, options) => {
+    requested.push(String(url));
+    assert.equal(options.headers.Accept, "application/json");
+    return new Response(JSON.stringify({ provider: { id: "37", name: "FanDuel" }, details: [{ spread: "-3.5", overUnder: "44.5" }] }), { status: 200 });
+  };
+  try {
+    const request = new Request("https://example.workers.dev/api/espn/odds?sport=nfl&event=734202648");
+    const first = await worker.fetch(request, { ASSETS: assetStub });
+    const body = await first.json();
+    const second = await worker.fetch(request, { ASSETS: assetStub });
+    const cached = await second.json();
+    assert.equal(first.status, 200);
+    assert.equal(body.provider, "FanDuel");
+    assert.equal(body.providerId, "37");
+    assert.equal(body.odds.details[0].spread, "-3.5");
+    assert.ok(body.observedAt);
+    assert.equal(cached.cached, true);
+    assert.equal(requested.length, 1);
+    assert.match(requested[0], /sports\\/football\\/leagues\\/nfl\\/events\\/734202648\\/competitions\\/734202648\\/odds\\/37$/);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("ESPN odds endpoint validates league and event ID", async () => {
+  const sport = await worker.fetch(new Request("https://example.workers.dev/api/espn/odds?sport=mlb&event=123"), { ASSETS: assetStub });
+  const event = await worker.fetch(new Request("https://example.workers.dev/api/espn/odds?sport=nfl&event=not-an-id"), { ASSETS: assetStub });
+  assert.equal(sport.status, 400);
+  assert.equal(event.status, 400);
+});
+
 test("provider event lookup requires a key and caches event IDs for game matching", async () => {
   const missing = await worker.fetch(new Request("https://example.workers.dev/api/fanduel/events?sport=nba"), { ASSETS: assetStub });
   assert.equal(missing.status, 409);
