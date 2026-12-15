@@ -681,7 +681,7 @@ function buildESPNResearchPicks(players, playerGameLogs, injuries, teamSchedules
     const rows = (playerGameLogs?.[player.id] || []).filter(row => row.date).slice(0,8);
     if (rows.length < 3) continue;
     const injury = injuryForResearchPlayer(injuries,player.displayName);
-    if (injury && /out|inactive|injured reserve|\\bir\\b|suspended/i.test(injury.status)) continue;
+    if (injury && /out|inactive|injured reserve|\bir\b|suspended/i.test(injury.status)) continue;
     const markets = sport === "nba" ? nbaMarkets : (String(player.position||"").toUpperCase()==="QB" ? nflMarkets.slice(0,2) : nflMarkets.slice(2));
     for (const market of markets) {
       const sample = rows.map(row => ({row,value:metric(row.stats||{},market)})).filter(item => item.value !== null).slice(0,8);
