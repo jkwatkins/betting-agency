@@ -764,6 +764,21 @@ async function research(request) {
     if (payload) data[key] = payload;
     if (error) errors[key] = error;
   }
+  const summaryCompetitors = data.gameSummary?.header?.competitions?.[0]?.competitors || [];
+  const matchupNames = summaryCompetitors.map(item=>item.team?.displayName||item.team?.name).filter(Boolean);
+  const matchupSearchUrl = new URL("https://site.web.api.espn.com/apis/search/v2");
+  matchupSearchUrl.searchParams.set("query",matchupNames.join(" vs ") || sport.toUpperCase()+" matchup");
+  matchupSearchUrl.searchParams.set("sport",paths.sport);
+  matchupSearchUrl.searchParams.set("limit","10");
+  const discoveryRequests = [
+    ["matchupSearch",matchupSearchUrl.toString()],
+    ...teamIds.map(id=>["teamNews:"+id,siteBase+"/teams/"+id+"/news?limit=6"])
+  ];
+  const discoveryResults = await Promise.all(discoveryRequests.map(([key,endpoint])=>fetchJson(key,endpoint)));
+  for (const [key,payload,error] of discoveryResults) {
+    if (payload) data[key]=payload;
+    if (error) errors[key]=error;
+  }
   const resolvedPlayers = [];
   const logRequests = [];
   const autoRosterPlayers = [];
@@ -887,10 +902,14 @@ async function research(request) {
       gameSummary: "ESPN public game summary",
       injuries: "ESPN public league injury report",
       playerSearch: "ESPN public player search; exact normalized names only",
-      playerLogs: "ESPN public athlete game logs"
+      playerLogs: "ESPN public athlete game logs",
+      matchupSearch: "ESPN public search index",
+      teamNews: "ESPN public team news"
     },
     gameSummary: data.gameSummary || null,
     injuries: data.injuries || null,
+    researchSearch: data.matchupSearch || null,
+    teamNews: Object.fromEntries(teamIds.filter(id=>data["teamNews:"+id]).map(id=>[id,data["teamNews:"+id]])),
     playerLogs,
     playerGameLogs,
     teamSchedules,
@@ -900,6 +919,8 @@ async function research(request) {
     researchPicks: sport === "nfl" && nflverseResult.available ? buildNFLVerseResearchPicks(autoRosterPlayers, nflverseResult.rowsByPlayer, data.injuries, teamSchedules, data.gameSummary) : buildESPNResearchPicks(autoRosterPlayers, playerGameLogs, data.injuries, teamSchedules, data.gameSummary, sport),
     researchSources: {
       espn: { available: Boolean(data.gameSummary || data.injuries || Object.keys(playerLogs).length), name: "ESPN public schedule, game summary, injury report and athlete logs" },
+      search: { available: Boolean(data.matchupSearch), name: "ESPN public sports search index" },
+      teamNews: { available: teamIds.some(id=>Boolean(data["teamNews:"+id])), name: "ESPN public team news" },
       nflverse: { available: Boolean(nflverseResult.available), name: "NFLverse weekly player statistics", updatedAt: nflverseResult.updatedAt || null, error: nflverseResult.error || null }
     },
     nflversePlayerGameLogs: nflverseResult.rowsByPlayer || {},
