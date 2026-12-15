@@ -109,7 +109,7 @@ function runChecks(items) {
     modelCalls: 0,
     backgroundWorkers: false,
     itemCount: inspected.length,
-    agents: ROLE_DEFS.map(([id,name,description]) => ({ id, name, description, status: byKey[id]?.[0] || "idle", summary: byKey[id]?.[1]?.summary || "No check executed.", missing: byKey[id]?.[1]?.missing || [], evidence: byKey[id]?.[1]?.evidence || [] }))
+    agents: ROLE_DEFS.map(([id,name,description]) => ({ id, name, description, status: byKey[id]?.status || "idle", summary: byKey[id]?.summary || "No check executed.", missing: byKey[id]?.missing || [], evidence: byKey[id]?.evidence || [] }))
   };
 }
 export function getAgentStatus() {
