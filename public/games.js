@@ -97,7 +97,7 @@ function renderResearch(data,game){
  const injuries=allInjuries.filter(item=>teamAliases.some(alias=>normalizePlayerName(item.team)===normalizePlayerName(alias)||normalizePlayerName(item.team).includes(normalizePlayerName(alias))||normalizePlayerName(alias).includes(normalizePlayerName(item.team))));
  const returning=injuries.filter(item=>/questionable|probable|day.to.day|limited|return|active/i.test(item.status));
  const out=injuries.filter(item=>/out|injured reserve|ir |inactive|ruled out/i.test(item.status));
- const summaryOk=Boolean(data.coverage?.gameSummary),injuryOk=Boolean(data.coverage?.injuries),logs=Object.entries(data.playerGameLogs||{});
+ const summaryOk=Boolean(data.coverage?.gameSummary),injuryOk=Boolean(data.coverage?.injuries),logs=Object.entries(data.playerGameLogs||{}).filter(([id])=>(data.resolvedPlayers||[]).some(player=>String(player.id)===String(id))||(data.autoRosterPlayers||[]).some(player=>String(player.id)===String(id)));
  const injuryRows=items=>items.map(item=>'<div class="prop-row"><div><b>'+esc(item.name)+'</b><small>'+esc(item.team)+' · '+esc(item.status)+(item.detail?' · '+esc(item.detail):'')+'</small></div></div>').join("");
  const injuryHtml=(returning.length?'<p class="eyebrow">RETURNING / LIMITED</p>'+injuryRows(returning):'')+(out.length?'<p class="eyebrow">OUT</p>'+injuryRows(out):'')+(!returning.length&&!out.length?'<p class="muted">'+(injuryOk?"No confirmed injury entries for either team were returned.":"Injury report unavailable.")+'</p>':'');
  const info=data.gameSummary?.gameInfo||{},venue=info.venue||{},weather=info.weather||null;
