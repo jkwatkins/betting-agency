@@ -36,3 +36,22 @@ test("rejects malformed payloads and more than 100 items", () => {
   assert.throws(() => runAgentChecks([]), /JSON object/);
   assert.throws(() => runAgentChecks({ items: Array(101).fill({}) }), /maximum of 100/);
 });
+
+
+test("specialist review consumes shared ESPN search, news, and historical matchup evidence", () => {
+  const result = runAgentChecks({ items: [{
+    subject: "NBA Player", market: "Points", matchup: "Atlanta Hawks at Boston Celtics",
+    source: "ESPN public athlete game logs", observedAt: new Date().toISOString(),
+    playerGameLogs: [22, 24, 20], recentGames: [22, 24, 20], sampleSize: 3,
+    availability: "CLEAR", injuryStatus: "not reported",
+    searchEvidence: "ESPN matchup search returned current team context",
+    newsEvidence: "ESPN team news: player role update",
+    matchupEvidence: "Atlanta 3-1 vs Boston in the last 20 seasons",
+    counterargument: "Actual book line and odds still need confirmation."
+  }] });
+  const news = result.agents.find(agent => agent.id === "news-source-checker");
+  const matchup = result.agents.find(agent => agent.id === "matchup-analyst");
+  assert.equal(news.status, "review");
+  assert.match(news.summary, /team-news evidence is attached/);
+  assert.match(matchup.summary, /historical\\/team context are attached/);
+});
