@@ -540,7 +540,26 @@ function injuryForResearchPlayer(payload,playerName){
   };
   walk(payload);return found;
 }
-function buildNFLVerseResearchPicks(players,logs,injuries){
+function researchTeamForm(team){
+  if(!team)return null;
+  const recent=(team.games||[]).filter(game=>game.completed).slice(0,5);
+  if(!recent.length)return null;
+  const scored=recent.map(game=>Number(game.ownScore)).filter(Number.isFinite);
+  const allowed=recent.map(game=>Number(game.opponentScore)).filter(Number.isFinite);
+  const wins=recent.filter(game=>game.outcome==="W").length;
+  const losses=recent.filter(game=>game.outcome==="L").length;
+  const ties=recent.filter(game=>game.outcome==="T").length;
+  const average=(values)=>values.length?(values.reduce((sum,value)=>sum+value,0)/values.length).toFixed(1):"n/a";
+  return team.teamName+" last "+recent.length+": "+wins+"-"+losses+"-"+ties+" · points for/against "+average(scored)+"/"+average(allowed);
+}
+function researchWeatherNote(gameSummary){
+  const weather=gameSummary?.gameInfo?.weather;
+  if(!weather)return null;
+  const condition=weather.displayValue||weather.condition||weather.summary||weather.description||weather.type?.text||null;
+  const parts=[condition,weather.temperature!==undefined?weather.temperature+"°":null,weather.windSpeed?"wind "+weather.windSpeed:null].filter(Boolean);
+  return parts.length?parts.join(" · "):null;
+}
+function buildNFLVerseResearchPicks(players,logs,injuries,teamSchedules,gameSummary){
   const candidates=[];
   const marketsByPosition={
     QB:["passing yards","passing touchdowns"],
@@ -579,7 +598,7 @@ function buildNFLVerseResearchPicks(players,logs,injuries){
         player:player.displayName,market,side,target,average,values,hits,total:values.length,score,trend,
         source:"NFLverse weekly player statistics",availability,injuryStatus:injury?.status||null,
         opponents:sample.map(item=>item.row.opponent).filter(Boolean),
-        reason:"NFLverse independent weekly logs: "+hits+"/"+values.length+" recent games cleared the research target; last 3 average "+recentAverage.toFixed(1)+" vs prior sample "+baselineAverage.toFixed(1)+"."
+        reason:"NFLverse independent weekly logs: "+hits+"/"+values.length+" recent games cleared the research target; last 3 average "+recentAverage.toFixed(1)+" vs prior sample "+baselineAverage.toFixed(1)+"."+[researchTeamForm(teamSchedules?.[player.teamId]),researchTeamForm(Object.values(teamSchedules||{}).find(team=>String(team.teamId)!==String(player.teamId))),researchWeatherNote(gameSummary)].filter(Boolean).join(" · ")
       });
     }
   }
@@ -650,7 +669,7 @@ async function research(request) {
         ? priority.flatMap(position => roster.filter(player => player.position === position).slice(0, position === "WR" ? 2 : 1)).slice(0, 5)
         : roster.slice(0, 8);
       for (const player of selected) {
-        if (!autoRosterPlayers.some(existing => existing.id === player.id)) autoRosterPlayers.push(player);
+        if (!autoRosterPlayers.some(existing => existing.id === player.id)) autoRosterPlayers.push({ ...player, teamId });
       }
     }
     for (const player of autoRosterPlayers) {
@@ -696,7 +715,7 @@ async function research(request) {
     teamSchedules,
     resolvedPlayers,
     autoRosterPlayers,
-    researchPicks: sport === "nfl" && nflverseResult.available ? buildNFLVerseResearchPicks(autoRosterPlayers, nflverseResult.rowsByPlayer, data.injuries) : [],
+    researchPicks: sport === "nfl" && nflverseResult.available ? buildNFLVerseResearchPicks(autoRosterPlayers, nflverseResult.rowsByPlayer, data.injuries, teamSchedules, data.gameSummary) : [],
     researchSources: {
       espn: { available: Boolean(data.gameSummary || data.injuries || Object.keys(playerLogs).length), name: "ESPN public schedule, game summary, injury report and athlete logs" },
       nflverse: { available: Boolean(nflverseResult.available), name: "NFLverse weekly player statistics", updatedAt: nflverseResult.updatedAt || null, error: nflverseResult.error || null }
