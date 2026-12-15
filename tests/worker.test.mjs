@@ -557,7 +557,9 @@ test("NBA automatic roster scan requests player game logs for both teams", async
     if (value.endsWith("/teams/2/schedule")) return new Response(JSON.stringify({ team: { id: "2", displayName: "Boston Celtics" }, events: [] }), { status: 200 });
     if (value.endsWith("/teams/1/roster")) return new Response(JSON.stringify({ athletes: players["1"] }), { status: 200 });
     if (value.endsWith("/teams/2/roster")) return new Response(JSON.stringify({ athletes: players["2"] }), { status: 200 });
-    if (value.includes("/athletes/") && value.endsWith("/gamelog")) { requestedLogs.push(value); return new Response(JSON.stringify(logPayload), { status: 200 }); }
+    if (value.includes("/apis/search/v2")) return new Response(JSON.stringify({ results: [{ title: "Matchup search result" }] }), { status: 200 });
+    if (value.includes("/teams/1/news?") || value.includes("/teams/2/news?")) return new Response(JSON.stringify({ articles: [{ headline: "Team news item" }] }), { status: 200 });
+    if (value.includes("/athletes/") && value.includes("/gamelog")) { requestedLogs.push(value); return new Response(JSON.stringify(logPayload), { status: 200 }); }
     throw new Error("Unexpected ESPN request: " + value);
   };
   try {
@@ -570,5 +572,37 @@ test("NBA automatic roster scan requests player game logs for both teams", async
     assert.equal(requestedLogs.length, 6);
     assert.equal(body.playerGameLogs["101"].length, 3);
     assert.equal(body.playerGameLogs["101"][0].stats["general.points"], "24");
+    assert.equal(body.researchPicks.length, 3);
+    assert.ok(body.researchPicks.every(pick => pick.source === "ESPN public athlete game logs"));
+    assert.equal(body.researchSources.search.available, true);
+    assert.equal(body.researchSources.teamNews.available, true);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+
+test("historical H2H falls back to completed ESPN season schedules when the series endpoint has no record", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async url => {
+    const value = String(url);
+    if (value.includes("/summary?event=")) return new Response(JSON.stringify({ header: { id: "994", season: { year: 2026 }, competitions: [{ competitors: [{ team: { id: "1", displayName: "Atlanta Hawks" } }, { team: { id: "2", displayName: "Boston Celtics" } }] }] } }), { status: 200 });
+    if (value.endsWith("/injuries")) return new Response(JSON.stringify({ injuries: [] }), { status: 200 });
+    if (value.includes("/series/vs-opponent/2")) return new Response(JSON.stringify({ items: [{ "$ref": "https://sports.core.api.espn.com/v2/events/123" }] }), { status: 200 });
+    if (value.endsWith("/teams/1/schedule")) return new Response(JSON.stringify({ team: { id: "1", displayName: "Atlanta Hawks" }, events: [] }), { status: 200 });
+    if (value.endsWith("/teams/2/schedule")) return new Response(JSON.stringify({ team: { id: "2", displayName: "Boston Celtics" }, events: [] }), { status: 200 });
+    if (value.includes("/teams/1/schedule?season=2025")) return new Response(JSON.stringify({ team: { id: "1", displayName: "Atlanta Hawks" }, events: [{ id: "w1", date: "2025-01-01T00:00:00Z", competitions: [{ status: { type: { completed: true, state: "post" } }, competitors: [{ team: { id: "1", displayName: "Atlanta Hawks" }, score: "110", winner: true }, { team: { id: "2", displayName: "Boston Celtics" }, score: "100", winner: false }] }] }] }), { status: 200 });
+    if (value.includes("/teams/1/schedule?season=2024")) return new Response(JSON.stringify({ team: { id: "1", displayName: "Atlanta Hawks" }, events: [{ id: "l1", date: "2024-01-01T00:00:00Z", competitions: [{ status: { type: { completed: true, state: "post" } }, competitors: [{ team: { id: "1", displayName: "Atlanta Hawks" }, score: "90", winner: false }, { team: { id: "2", displayName: "Boston Celtics" }, score: "100", winner: true }] }] }] }), { status: 200 });
+    if (value.includes("/teams/1/schedule?season=")) return new Response(JSON.stringify({ team: { id: "1", displayName: "Atlanta Hawks" }, events: [] }), { status: 200 });
+    if (value.includes("/teams/2/news?") || value.includes("/teams/1/news?")) return new Response(JSON.stringify({ articles: [] }), { status: 200 });
+    if (value.includes("/apis/search/v2")) return new Response(JSON.stringify({ results: [] }), { status: 200 });
+    throw new Error("Unexpected ESPN request: " + value);
+  };
+  try {
+    const response = await worker.fetch(new Request("https://example.workers.dev/api/research/game?sport=nba&event=994&teams=1,2"), { ASSETS: assetStub });
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.headToHead.available, true);
+    assert.equal(body.headToHead.summary, "1-1");
+    assert.equal(body.headToHead.games, 2);
+    assert.equal(body.headToHead.scope, "last20");
   } finally { globalThis.fetch = originalFetch; }
 });
