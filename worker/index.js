@@ -602,8 +602,8 @@ function buildNFLVerseResearchPicks(players,logs,injuries,teamSchedules,gameSumm
       if(Math.abs(trend)<0.01)continue;
       const side=trend>0?"OVER":"UNDER";
       const sorted=[...values].sort((a,b)=>a-b);
-      const thresholdIndex=side==="OVER"?Math.floor((sorted.length-1)*0.25):Math.ceil((sorted.length-1)*0.75);
-      const target=Math.max(0,Math.round((sorted[thresholdIndex]+(side==="OVER"?-0.5:0.5))*2)/2);
+      const median=sorted[Math.floor((sorted.length-1)*0.5)];
+      const target=Math.max(0,Math.round((median+(side==="OVER"?-0.5:0.5))*2)/2);
       const hits=values.filter(value=>side==="OVER"?value>target:value<target).length;
       const average=values.reduce((sum,value)=>sum+value,0)/values.length;
       const variance=values.reduce((sum,value)=>sum+Math.pow(value-average,2),0)/values.length;
@@ -762,7 +762,8 @@ function buildESPNResearchPicks(players, playerGameLogs, injuries, teamSchedules
       const trend = recentAverage-baseline;
       const side = trend >= 0 ? "OVER" : "UNDER";
       const sorted = [...values].sort((a,b)=>a-b);
-      const threshold = side==="OVER" ? sorted[Math.floor((sorted.length-1)*0.2)]-0.5 : sorted[Math.ceil((sorted.length-1)*0.8)]+0.5;
+      const median = sorted[Math.floor((sorted.length-1)*0.5)];
+      const threshold = side==="OVER" ? median-0.5 : median+0.5;
       const target = Math.max(0,Math.round(threshold*2)/2);
       const hits = values.filter(value=>side==="OVER"?value>target:value<target).length;
       const variance = values.reduce((sum,value)=>sum+Math.pow(value-average,2),0)/values.length;
