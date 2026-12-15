@@ -102,7 +102,7 @@ test('selected game props are not promoted to picks without supporting evidence'
   assert.doesNotMatch(detail, /Jalen Johnson|Atlanta Hawks/);
   assert.match(detail, /Rain/);
   assert.match(detail, /70% precipitation chance/);
-  assert.match(detail, /TOP 3 RESEARCH-RANKED PLAYER PROPS/);
+  assert.match(detail, /TOP 3 RESEARCH-RANKED PROPS/);
   assert.match(detail, /research threshold · not a sportsbook line/);
   assert.doesNotMatch(detail, /NO PICK RECOMMENDATION/);
   assert.doesNotMatch(detail, /FORM LEAN · OVER/);
@@ -130,7 +130,7 @@ test('selected game automatically loads free ESPN player research without a spor
   });
   await new Promise(resolve => setImmediate(resolve));
   const detail = app.get('game-detail').innerHTML;
-  assert.match(detail, /TOP 3 RESEARCH-RANKED PLAYER PROPS/);
+  assert.match(detail, /TOP 3 RESEARCH-RANKED PROPS/);
   assert.match(detail, /Test Player/);
   assert.ok(app.calls.some(url => url.includes('autoPlayers=1')));
   assert.ok(!app.calls.some(url => url.startsWith('/api/fanduel/events')));
@@ -138,13 +138,15 @@ test('selected game automatically loads free ESPN player research without a spor
 });
 
 
-test('research cards are swipeable and offer TAKE, PASS, and KEEP TRACK', () => {
+test('research cards scroll horizontally and require explicit TAKE, PASS, and KEEP TRACK taps', () => {
   assert.match(source, /data-pick-action="take"/);
   assert.match(source, /data-pick-action="pass"/);
   assert.match(source, /data-pick-action="track"/);
-  assert.match(source, /touchstart/);
-  assert.match(source, /touchend/);
+  assert.doesNotMatch(source, /touchstart/);
+  assert.doesNotMatch(source, /touchend/);
   assert.match(html, /research-picks\{display:flex/);
+  assert.match(html, /scroll-snap-type:x mandatory/);
+  assert.match(source, /Scroll horizontally through picks 1, 2 and 3/);
 });
 
 test('top recommendations populate the pick board and command center follows recommendation record', () => {
@@ -153,6 +155,8 @@ test('top recommendations populate the pick board and command center follows rec
   assert.match(html, /id="live-tracking-list"/);
   assert.ok(html.indexOf('id="performance"') < html.indexOf('id="dashboard"'));
   assert.ok(html.indexOf('id="dashboard"') < html.indexOf('id="picks"'));
-  assert.ok(html.indexOf('VERIFY FIRST · BET SECOND') >= 0);
+  assert.ok(html.indexOf('id="agents"') < html.indexOf('id="feed"'));
+  assert.ok(html.indexOf('VERIFY FIRST') >= 0);
+  assert.ok(html.indexOf('BET SECOND') >= 0);
   assert.ok(source.includes("/api/live/player-stats"));
 });
