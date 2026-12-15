@@ -177,18 +177,78 @@ body[data-theme="christmas"] .game-card{background:linear-gradient(155deg,#38554
 body[data-theme="christmas"] .game-card:hover{border-color:#f2d28a}
 @media(max-width:430px){body[data-theme="christmas"] .game-board{padding:19px 11px 22px;margin-left:0;margin-right:0}body[data-theme="christmas"] .game-board:after{font-size:15px;letter-spacing:.05em}}
 
+
+/* Storybook village app redesign */
+:root{--holiday-ink:#fff7e8;--holiday-night:#18243a;--holiday-pine:#244532;--holiday-red:#8f343c;--holiday-gold:#f2c968}
+body{background:#17243a}
+body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle at 15% 12%,rgba(244,202,116,.16),transparent 22%),radial-gradient(circle at 86% 23%,rgba(102,151,173,.22),transparent 27%),linear-gradient(180deg,#18243a 0%,#263d46 52%,#1d3028 100%)}
+main{max-width:1040px;padding:0 20px 110px}
+.ops-header{height:auto;min-height:82px;padding:10px 0;gap:12px}
+.ops-mark{width:54px;height:54px;border-radius:16px;background:linear-gradient(145deg,#f7d982,#c98b3b);color:#5b351f;font-size:29px;box-shadow:0 0 0 4px rgba(255,231,166,.13),0 8px 25px #0005}
+.ops-brand b{font-family:Georgia,serif;font-size:clamp(18px,3vw,25px);letter-spacing:.04em;text-shadow:0 2px 12px #0008}
+.ops-brand b i{color:#f4d17a}.ops-brand small{font-size:9px;letter-spacing:.18em;color:#f6dfaa}
+.ops-header-right{gap:9px}.verify-header{display:none}.ops-live{border-color:#62745f;background:#20372c;color:#e6d7b3}
+.theme-toggle{min-height:42px;padding:9px 14px;border:2px solid #f4d47f;background:linear-gradient(135deg,#a52e3b,#69212e);color:#fff4d2;font-size:12px;box-shadow:0 0 0 3px #6d343e66,0 5px 18px #0005}
+body[data-theme="christmas"] .theme-toggle{background:linear-gradient(135deg,#a52e3b,#69212e);color:#fff4d2}
+.game-board{position:relative;isolation:isolate;overflow:hidden;margin:14px 0 22px;padding:22px 20px 24px;border:1px solid #72856d;border-radius:24px;background:linear-gradient(180deg,rgba(29,48,67,.94),rgba(30,57,43,.97));box-shadow:0 20px 55px #0005,inset 0 1px #ffffff35}
+.game-board:before{content:"✦   ❄   ✧   ❄   ✦   ❄   ✧";display:block;text-align:center;color:#f5dfa9;font-size:14px;letter-spacing:.6em;margin-bottom:12px}
+.game-board:after{content:"🏘️     ✦     🌲     ❄     🌲     ✦     🏡";display:block;text-align:center;font-size:22px;letter-spacing:.12em;padding-top:16px;filter:drop-shadow(0 3px 5px #0008)}
+.game-board .eyebrow{color:#f6d789}.game-board h1{font-family:Georgia,serif;color:#fff3d8;font-size:clamp(28px,4vw,38px);text-shadow:0 3px 12px #0008}
+.game-board>.muted{color:#e0e4d9;max-width:650px}
+.storybook-sports{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:20px 0 17px}
+.sport-tile{min-width:0;min-height:104px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:2px solid #d5a84e;border-radius:16px;background:linear-gradient(155deg,#4a2770,#21143c);color:#fff2d3;box-shadow:0 5px 0 #8b5b29,0 10px 20px #0005;cursor:pointer}
+.sport-tile span{font-size:33px;filter:drop-shadow(0 3px 4px #0008)}.sport-tile b{font-family:Georgia,serif;font-size:17px;letter-spacing:.06em}.sport-tile.active{background:linear-gradient(145deg,#f4d16f,#c68b37);color:#38231b;border-color:#fff0b0;transform:translateY(-2px)}
+.sport-tile small{font-size:7px;letter-spacing:.05em;color:#f3d48c}.sport-disabled{opacity:.66;cursor:not-allowed}
+.game-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:17px 0 14px;padding:5px;border:1px solid #9b7aaf;border-radius:999px;background:#24153d;box-shadow:inset 0 2px 8px #0006}
+.game-tabs button{min-width:0;border:0;border-radius:999px;background:transparent;color:#f2e7ff;padding:11px 6px;font-size:clamp(10px,2vw,13px);font-weight:800;white-space:nowrap}
+.game-tabs button.selected{background:linear-gradient(135deg,#f6d982,#dca746);color:#2d1c2a;box-shadow:0 2px 9px #0006}
+.game-toolbar{margin:14px 0 8px}.game-toolbar .eyebrow{color:#f6d789}
+#game-status{color:#e1e5dc}
+.game-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;overflow:visible;padding:4px 0 8px}
+.game-card{width:100%;min-width:0;background:linear-gradient(145deg,#40245f,#24163f);border:2px solid #c99b4a;border-radius:17px;padding:16px 13px;color:#fff5dc;box-shadow:0 5px 0 #80552e,0 10px 20px #0005}
+.game-card .game-state{color:#f5d77f}.game-card .teams{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}.game-card .team{overflow-wrap:anywhere;color:#fff5df}.game-card .team small{color:#e0d5eb}
+.game-card:hover{border-color:#fff0ae;transform:translateY(-2px)}
+.view{background:rgba(28,43,47,.9);border:1px solid #65745e;border-radius:18px;margin:17px 0;padding:22px;box-shadow:0 12px 30px #0003}
+.view h1{font-family:Georgia,serif;color:#fff0d0}.view .eyebrow{color:#f4d27e}
+.panel,.stats article,.item{background:linear-gradient(145deg,#38234f,#251936);border:1px solid #84649b;color:#fff4df}
+.stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+.notice{background:#2e3f32;border-color:#71815d;color:#f4d27e}
+.storybook-bottom-nav{position:fixed;z-index:40;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(720px,calc(100% - 22px));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:7px 6px;border:2px solid #d8ae59;border-radius:20px;background:linear-gradient(145deg,rgba(48,28,72,.97),rgba(26,16,43,.98));box-shadow:0 9px 28px #0009,inset 0 1px #fff4;backdrop-filter:blur(12px)}
+.storybook-bottom-nav a{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:5px 2px;border-radius:13px;color:#eee4f7;text-decoration:none;font-size:10px;font-weight:800}
+.storybook-bottom-nav a span{font-size:22px;line-height:1;color:#f2c965}.storybook-bottom-nav a.nav-active{background:linear-gradient(145deg,#f4d47b,#c58a37);color:#35231e}.storybook-bottom-nav a.nav-active span{color:#35231e}
+footer{padding-bottom:15px}
+body[data-theme="classic"]{background:#100a1b}
+body[data-theme="classic"]:before{background:radial-gradient(ellipse at 80% 0%,#382052 0,transparent 45%),#100a1b}
+body[data-theme="classic"] .game-board{background:linear-gradient(145deg,#29183f,#171024);border-color:#6e5285}
+body[data-theme="classic"] .game-board:after{content:"♛     ✦     🏀     ✦     ♛"}
+body[data-theme="classic"] .sport-tile{background:linear-gradient(155deg,#4a2770,#21143c)}
+body[data-theme="classic"] .sport-tile.active{background:linear-gradient(145deg,#f4d16f,#c68b37);color:#38231b}
+body[data-theme="classic"] .view{background:#171124;border-color:#3c2d50}
+body[data-theme="classic"] .storybook-bottom-nav{border-color:#a77d3e}
+@media(max-width:600px){
+ main{padding:0 11px 105px}.ops-header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0}.ops-brand{width:100%;justify-content:center;text-align:center}.ops-mark{width:42px;height:42px;font-size:24px}.ops-brand b{font-size:21px}.ops-brand small{font-size:8px}
+ .ops-header-right{width:100%;display:flex;justify-content:center;gap:7px}.theme-toggle{min-height:36px;font-size:10px;padding:7px 12px}.ops-live{font-size:8px;padding:6px 8px}
+ .game-board{padding:17px 11px 18px;margin-top:8px;border-radius:18px}.game-board h1{text-align:center;font-size:27px}.game-board>.muted{text-align:center;font-size:11px}
+ .storybook-sports{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:15px 0 13px}.sport-tile{min-height:78px;border-radius:12px}.sport-tile span{font-size:25px}.sport-tile b{font-size:12px}.sport-tile:nth-child(5){display:none}
+ .game-tabs{margin:14px 0 12px}.game-tabs button{padding:10px 3px;font-size:10px}
+ .game-grid{grid-template-columns:1fr;gap:10px}.game-card{padding:14px}.game-card .team{font-size:13px}
+ .view{padding:17px 13px;margin:13px 0;border-radius:15px}.stats{gap:8px}.stats article{padding:12px}.stats strong{font-size:22px}
+ .storybook-bottom-nav{bottom:calc(7px + env(safe-area-inset-bottom));width:calc(100% - 14px);padding:5px}.storybook-bottom-nav a{font-size:9px}.storybook-bottom-nav a span{font-size:20px}
+ body[data-theme="christmas"] .game-board:before{content:"✦  ❄  ✧  ❄  ✦"}
+}
+@media(min-width:900px){.game-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.game-board{padding:26px 28px}.storybook-sports{max-width:720px;margin-left:auto;margin-right:auto}}
+
 </style></head>
 <body>
-<main><header class="ops-header"><div class="ops-brand"><span class="ops-mark">B</span><span><b>BETTING <i>AGENCY</i></b><small>SPORTS RESEARCH · COMMAND CENTER</small></span></div><div class="ops-header-right"><span class="verify-header"><span class="verify-icon">✓</span><span>VERIFY FIRST</span><i class="verify-divider"></i><b>BET SECOND</b></span><span class="ops-live"><i></i> ESPN LIVE DATA</span><button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to Pooh Christmas theme">🎄 Try Pooh Christmas</button></div></header>
+<main><header class="ops-header"><div class="ops-brand"><span class="ops-mark">♛</span><span><b>BETTING <i>AGENCY</i></b><small>TRACK · ANALYZE · WIN</small></span></div><div class="ops-header-right"><span class="verify-header"><span class="verify-icon">✓</span><span>VERIFY FIRST</span><i class="verify-divider"></i><b>BET SECOND</b></span><span class="ops-live"><i></i> ESPN LIVE DATA</span><button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to Pooh Christmas theme">🎄 Try Pooh Christmas</button></div></header>
 <section class="game-board" id="game-board">
-  <p class="eyebrow">AUTOMATIC GAME CENTER</p>
-  <h1>Live & Upcoming Games</h1>
-  <p class="muted">Live matchups first. If your league has no games today, the board automatically jumps to its next scheduled game day. Select a game for three free, research-based player prop ideas.</p>
-  <div class="game-toolbar">
-    <div class="filters" id="game-sport-filters"><button class="selected" data-game-sport="all">NFL + NBA</button><button data-game-sport="nfl">NFL</button><button data-game-sport="nba">NBA</button></div>
-    <button class="small" id="game-refresh">Refresh games</button>
-  </div>
-  <p id="game-slate-label" class="eyebrow">NEXT GAME DAY</p><p id="game-status" class="muted">Loading live and upcoming games…</p>
+  <p class="eyebrow">WELCOME TO THE AGENCY</p>
+  <h1>Find Your Next Play</h1>
+  <p class="muted">Live matchups, upcoming games, and research-backed player prop ideas — all in one place.</p>
+  <div class="storybook-sports" id="storybook-sports"><button class="sport-tile active" data-game-sport="all"><span>🏀</span><b>ALL GAMES</b></button><button class="sport-tile" data-game-sport="nba"><span>🏀</span><b>NBA</b></button><button class="sport-tile" data-game-sport="nfl"><span>🏈</span><b>NFL</b></button><button class="sport-tile sport-disabled" type="button" aria-label="MLB coming soon"><span>⚾</span><b>MLB</b><small>COMING SOON</small></button><button class="sport-tile sport-disabled" type="button" aria-label="NHL coming soon"><span>🏒</span><b>NHL</b><small>COMING SOON</small></button></div>
+  <div class="game-tabs" id="game-tabs"><button class="selected" data-game-tab="live">● Live Now</button><button data-game-tab="upcoming">▦ Upcoming</button><button data-game-tab="tracked" data-target="wagers">☆ My Tracked</button></div>
+  <div class="game-toolbar"><span class="eyebrow" id="game-slate-label">LIVE & UPCOMING</span><button class="small" id="game-refresh">↻ Refresh</button></div>
+  <p id="game-status" class="muted">Loading live and upcoming games…</p>
   <div id="game-grid" class="game-grid"></div>
   
 </section>
@@ -213,7 +273,7 @@ body[data-theme="christmas"] .game-card:hover{border-color:#f2d28a}
 
 <section class="view" id="agents"><p class="eyebrow">REVIEW & COORDINATION</p><h1>Agent room</h1><p class="muted">The room runs 20 deterministic specialist checks on demand. They use free rule-based code, make zero AI-model calls, and do not pretend to be autonomous background agents.</p><div class="notice"><b>BETTING HATTER · COORDINATOR</b><p>Collects specialist findings, reconciles contradictions, flags missing evidence and prepares a single review summary. Human approval remains required.</p></div><div class="panel"><h2>Shared game research packet</h2><p class="muted">The selected game sends its ESPN league news, team news, injury status, historical matchup context and player logs into the Agent Room. The 20 free specialist checks evaluate the saved evidence; they do not call paid AI models.</p><div class="split"><span>Latest matchup packet</span><b id="agent-packet-status">Waiting for a game to be researched</b></div><p class="muted" id="agent-packet-detail">Open an NFL or NBA game to load shared research evidence.</p></div><div class="panel"><div class="itemtop"><h2>Agent system status</h2><button class="small" id="agent-refresh">Refresh status</button></div><p id="agent-status" class="muted">Checking the free specialist engine...</p><button class="primary" id="agent-run">Run all 20 checks on saved research</button><div id="agent-results" class="list" style="margin-top:14px"></div></div><div class="panel"><h2>Specialist roles</h2><div id="agent-list" class="list"></div></div></section>
 <section class="view" id="feed"><p class="eyebrow">FREE RESEARCH INFRASTRUCTURE</p><h1>Data sources</h1><div class="panel"><b>ESPN PUBLIC SPORTS DATA + SEARCH</b><p class="muted">Live scores, schedules, team rosters, player game logs, injuries, historical matchup schedules, ESPN's public sports search index and team news feed. The latest game evidence packet is made available in Agent Room.</p><p class="meta">ChatGPT's internal search service is not a public embeddable API. ESPN's public sports search and news endpoints are the free in-app alternative.</p></div><div class="panel"><b>NFLVERSE</b><p class="muted">Independent weekly NFL player statistics used to cross-check ESPN's NFL player logs and rank prop ideas.</p></div><div class="panel"><b>RESEARCH TARGETS VS. SPORTSBOOK LINES</b><p class="meta">A research target is calculated from player results. It is not a live sportsbook line or odds quote. Enter the exact line shown by your sportsbook before keeping a pick for live tracking.</p></div></section>
-<footer><b>BETTING AGENCY</b><span>Research first · Verify every line · Record every result</span><button class="small" id="backup">Export full backup</button><button class="small" id="restore">Restore backup</button><input id="restore-file" type="file" accept="application/json,.json" hidden></footer></main><div id="toast"></div>
+<nav class="storybook-bottom-nav" aria-label="Main navigation"><a class="nav-active" href="#game-board"><span>⌂</span>Home</a><a href="#game-board"><span>⌕</span>Games</a><a href="#research"><span>▥</span>Research</a><a href="#wagers"><span>☆</span>Tracked</a><a href="#ledger"><span>🏆</span>Results</a></nav><footer><b>BETTING AGENCY</b><span>Research first · Verify every line · Record every result</span><button class="small" id="backup">Export full backup</button><button class="small" id="restore">Restore backup</button><input id="restore-file" type="file" accept="application/json,.json" hidden></footer></main><div id="toast"></div>
 <script>
 (()=>{const KEY="betting-agency-data-v1";let latestResearchPacket=null,data={research:[],wagers:[],recommendations:[],audit:[]},slip=[],filter="all",wfilter="all",timer;try{const old=JSON.parse(localStorage.getItem(KEY)||"{}");if(Array.isArray(old.research))data.research=old.research;if(Array.isArray(old.wagers))data.wagers=old.wagers;if(Array.isArray(old.recommendations))data.recommendations=old.recommendations;if(Array.isArray(old.audit))data.audit=old.audit}catch(e){}const confirmedResults=[
 {id:"legacy-mccaffrey-2026-12-13",subject:"Christian McCaffrey",market:"Receptions",side:"Over",line:"3.5",status:"lost",createdAt:"2026-12-13T00:00:00.000Z",settledAt:"2026-12-13T23:59:00.000Z",note:"User confirmed Christian McCaffrey prop lost."},
@@ -354,6 +414,8 @@ const roles=[["01","Product Architect","Product scope, user journeys and roadmap
 async function refreshAgentStatus(){const target=$("agent-status");try{const response=await fetch("/api/agents/status");if(!response.ok)throw new Error("Agent API unavailable");const status=await response.json();target.textContent=status.totalAgents+" specialist checks ready; "+status.activeTasks+" background tasks; "+status.modelCalls+" AI model calls. "+status.note;}catch(error){target.textContent="Agent API unavailable until the Worker deployment includes the new endpoints.";}}
 async function runSpecialistAgents(){const button=$("agent-run"),target=$("agent-results");button.disabled=true;button.textContent="Running specialist checks...";target.textContent="Running deterministic checks. No paid AI calls are made.";try{const items=data.research.slice(0,30).map(x=>({subject:x.subject,market:x.market,line:x.line,researchTarget:x.researchTarget,book:x.book,odds:x.odds,observedAt:x.observedAt,source:x.source,matchup:x.matchup,sport:x.sport,opportunities:x.opportunities,currentStat:x.currentStat,availability:x.availability,injuryStatus:x.injuryStatus,recentGames:x.recentGames,playerGameLogs:x.playerGameLogs,sampleSize:x.sampleSize,counterargument:x.counterargument,searchEvidence:x.searchEvidence,newsEvidence:x.newsEvidence,matchupEvidence:x.matchupEvidence}));const response=await fetch("/api/agents/run",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({items})});const result=await response.json();if(!response.ok)throw new Error(result.error||"Agent run failed");target.innerHTML='<p class="muted">'+result.agents.length+' checks completed; '+result.itemCount+' research items; '+result.modelCalls+' model calls.</p>'+result.agents.map(agent=>'<article class="item"><div class="itemtop"><b>'+agent.name+'</b><span class="badge">'+agent.status.replaceAll("_"," ").toUpperCase()+'</span></div><p class="meta">'+agent.summary+'</p>'+(agent.missing.length?'<p class="meta">Missing: '+agent.missing.join(", ")+'</p>':'')+'</article>').join("");if(result.operationsBridge){const bridgeLine=document.createElement("p");bridgeLine.className="muted";bridgeLine.textContent=result.operationsBridge.connected?"Operations Room sync: "+result.operationsBridge.registered+" validators registered; "+result.operationsBridge.completed+" results saved.": "Operations Room sync unavailable: "+(result.operationsBridge.reason||result.operationsBridge.completionError||"No remote activity recorded.");target.prepend(bridgeLine);}}catch(error){target.textContent="Could not run checks: "+String(error.message||error);}finally{button.disabled=false;button.textContent="Run all 20 checks on saved research";}}
 $("agent-refresh").onclick=refreshAgentStatus;$("agent-run").onclick=runSpecialistAgents;const themeToggle=$("themeToggle");if(themeToggle){const savedTheme=localStorage.getItem("betting-agency-theme-v1");const allowedTheme=savedTheme==="christmas"?"christmas":"classic";const applyTheme=selected=>{const theme=selected==="christmas"?"christmas":"classic";document.body.dataset.theme=theme;localStorage.setItem("betting-agency-theme-v1",theme);themeToggle.textContent=theme==="christmas"?"💜 Switch to Purple & Gold":"🎄 Try Pooh Christmas";themeToggle.setAttribute("aria-label",theme==="christmas"?"Switch to Purple and Gold theme":"Switch to Pooh Christmas theme");};applyTheme(allowedTheme);themeToggle.addEventListener("click",()=>applyTheme(document.body.dataset.theme==="christmas"?"classic":"christmas"));}refreshAgentStatus();render();localStorage.setItem(KEY,JSON.stringify(data));
+document.querySelectorAll(".storybook-bottom-nav a").forEach(link=>link.addEventListener("click",()=>{document.querySelectorAll(".storybook-bottom-nav a").forEach(item=>item.classList.toggle("nav-active",item===link));}));
+
 })();
 </script><script src="/games.js" defer></script></body></html>
 
