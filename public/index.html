@@ -199,7 +199,7 @@ window.BettingAgency={
   if(!pick||!pick.playerId||!pick.eventId)return false;
   let item=data.research.find(x=>x.id===pick.id);
   if(!item){item={id:pick.id||uid(),subject:pick.player,market:pick.market,side:pick.side,line:String(pick.line),sport:pick.sport,matchup:pick.matchup,stage:"pregame",status:"tracked",checks:{},eventId:String(pick.eventId),playerId:String(pick.playerId),target:Number(pick.line),currentStat:0,notes:pick.reason||"",createdAt:new Date().toISOString()};data.research.unshift(item);}
-  else item.status="tracked";
+  else {item.status="tracked";item.line=String(pick.line??item.line);item.target=Number(pick.target??pick.line??item.target);}
   if(!data.recommendations.some(x=>x.researchId===item.id))data.recommendations.push({id:uid(),researchId:item.id,subject:item.subject,market:item.market,side:item.side,line:item.line,book:"Not recorded",odds:"Not recorded",createdAt:new Date().toISOString(),status:"pending"});
   audit("research",item.id,"Pick kept for tracking","take selected","tracked");save();toast("Pick saved to live tracking.");return true;
  },
