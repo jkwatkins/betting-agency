@@ -1,6 +1,6 @@
 (()=> {
 const $=id=>document.getElementById(id);
-const state={sport:"all",events:[],selected:null,loading:false,todayKey:null};
+const state={sport:"all",events:[],selected:null,loading:false,todayKey:null,currentPicks:[],pickDecisions:{},livePolling:false};
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const dateLabel=value=>value?new Date(value).toLocaleString([], {weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"Start time unavailable";
 function statusLabel(game){return game.status==="live"?"● LIVE":game.status==="completed"?"FINAL":dateLabel(game.startTime).toUpperCase()}
@@ -23,7 +23,7 @@ async function loadGames(){
  if(state.loading)return;state.loading=true;state.todayKey=localDateKey();$("game-status").textContent="Loading today’s games and the next scheduled game day…";$("game-refresh").disabled=true;
  try{
   const response=await fetch("/api/games?sport=all&date="+state.todayKey+"&days=7",{cache:"no-store"});const body=await response.json();if(!response.ok)throw new Error(body.error||"Schedule request failed.");
-  state.events=Array.isArray(body.events)?body.events:[];renderGames();
+  state.events=Array.isArray(body.events)?body.events:[];renderGames();refreshTrackedLive();
   const visible=state.events.filter(g=>(g.status==="live"||g.status==="upcoming")&&(state.sport==="all"||g.sport===state.sport));
   const live=visible.filter(g=>g.status==="live").length,upcoming=visible.filter(g=>g.status==="upcoming").length;
   const feedErrors=Object.entries(body.errors||{}).map(([league,message])=>league.toUpperCase()+": "+message).join(" · ");
@@ -118,11 +118,87 @@ function renderResearch(data,game){
  }).join("");
  const headToHead=schedules.length>1?(schedules[0].games||[]).filter(row=>normalizePlayerName(row.opponent)===normalizePlayerName(schedules[1].teamName)&&row.completed):[];
  const h2hWins=headToHead.filter(row=>row.outcome==="W").length,h2hLosses=headToHead.filter(row=>row.outcome==="L").length,h2hTies=headToHead.filter(row=>row.outcome==="T").length;
- const headToHeadHtml=headToHead.length?headToHead.slice(0,8).map(row=>(row.outcome||"—")+" vs "+row.opponent+" "+(row.ownScore??"—")+"-"+(row.opponentScore??"—")+" · "+new Date(row.date).toLocaleDateString()).join(" | "):"No meetings found in the recent schedule sample. Historical head-to-head record is unavailable from this feed.";
- const teamContextHtml=teamFormHtml?'<p class="eyebrow">RECENT TEAM FORM</p>'+teamFormHtml+(headToHead.length?'<div class="split"><span>Recent head-to-head · ESPN sample</span><b>'+h2hWins+' W – '+h2hLosses+' L – '+h2hTies+' T</b></div><p class="muted">'+esc(headToHeadHtml)+'</p>':'<div class="split"><span>Head-to-head</span><b>Historical record unavailable</b></div><p class="muted">'+esc(headToHeadHtml)+'</p>')+'<p class="muted">This is recent schedule coverage, not a verified all-time franchise record.</p>':'<p class="muted">Team schedules unavailable. Recent streak and head-to-head context remain unchecked.</p>';
+ const historical=data.headToHead?.available?data.headToHead:null;
+ const headToHeadHtml=historical?(historical.summary||((historical.wins!==null&&historical.wins!==undefined&&historical.losses!==null&&historical.losses!==undefined)?historical.wins+" W – "+historical.losses+" L – "+(historical.ties??0)+" T":"ESPN returned a historical series record without a readable W-L-T summary.")):(headToHead.length?headToHead.slice(0,8).map(row=>(row.outcome||"—")+" vs "+row.opponent+" "+(row.ownScore??"—")+"-"+(row.opponentScore??"—")+" · "+new Date(row.date).toLocaleDateString()).join(" | "):"Historical record unavailable: ESPN did not return the team-series record.");
+ const teamContextHtml=teamFormHtml?'<p class="eyebrow">RECENT TEAM FORM</p>'+teamFormHtml+(historical?'<div class="split"><span>All-time head-to-head · ESPN series record</span><b>'+esc(headToHeadHtml)+'</b></div>':headToHead.length?'<div class="split"><span>Recent head-to-head · ESPN sample</span><b>'+h2hWins+' W – '+h2hLosses+' L – '+h2hTies+' T</b></div>':'<div class="split"><span>Head-to-head</span><b>Historical record unavailable</b></div>')+'<p class="muted">'+esc(headToHeadHtml)+'</p><p class="muted">'+(historical?'Historical franchise series returned by ESPN.':'This is recent schedule coverage only; the all-time series feed did not return a verified record.')+'</p>':'<p class="muted">Team schedules unavailable. Recent streak and head-to-head context remain unchecked.</p>';
  return '<div class="panel"><div class="itemtop"><div><p class="eyebrow">ESPN RESEARCH INPUTS</p><h2>Game context & availability</h2></div><span class="badge">'+(summaryOk&&injuryOk?"FEEDS RETURNED":"PARTIAL DATA")+'</span></div><div class="split"><span>Game summary</span><b>'+(summaryOk?"Received":"Unavailable")+'</b></div><div class="split"><span>League injury report</span><b>'+(injuryOk?"Received":"Unavailable")+'</b></div><div class="split"><span>Injury entries identified</span><b>'+injuries.length+'</b></div><div class="split"><span>Player logs returned</span><b>'+logs.length+'</b></div><p class="eyebrow">TEAM FORM & HEAD-TO-HEAD</p>'+teamContextHtml+'<p class="eyebrow">VENUE & WEATHER</p>'+weatherHtml+'<p class="eyebrow">INJURY & AVAILABILITY</p>'+injuryHtml+'<p class="eyebrow">PLAYER GAME LOG COVERAGE</p>'+logHtml+'<p class="muted">Source: ESPN public game summary, injury report and athlete logs · Retrieved '+esc(data.observedAt||"timestamp unavailable")+'. ESPN endpoints are unofficial and may change. This is context, not a recommendation.</p>'+'<p class="eyebrow">PLAYER IDENTITY MATCHING</p>'+(resolutionHtml||'<p class="muted">No player names were sent for ESPN matching.</p>')+(errors?'<p class="muted">Feed errors: '+esc(errors)+'</p>':'')+'</div>';
 }
 
+function decidePick(index,decision){
+ const pick=state.currentPicks[index],card=document.querySelector('[data-pick-card="'+index+'"]');
+ if(!pick||!card)return;
+ state.pickDecisions[index]=decision;
+ const take=card.querySelector('[data-pick-action="take"]'),pass=card.querySelector('[data-pick-action="pass"]'),track=card.querySelector('[data-pick-action="track"]');
+ if(decision==="take"){if(take)take.textContent="TAKEN ✓";if(pass)pass.hidden=true;if(track)track.hidden=false;const lineWrap=card.querySelector("[data-track-line-wrap]");if(lineWrap)lineWrap.hidden=false;card.classList.add("swipe-take");}
+ else {if(card)card.hidden=true;state.pickDecisions[index]="pass";const next=card?.nextElementSibling;if(next)next.scrollIntoView({behavior:"smooth",block:"nearest",inline:"start"});}
+}
+function trackSelectedPick(index){
+ const pick=state.currentPicks[index],game=state.selected;
+ if(!pick||!game||state.pickDecisions[index]!=="take")return;
+ if(!pick.playerId){alert("ESPN could not confirm this player's identity, so live tracking is unavailable for this card.");return;}
+ const api=typeof window!=="undefined"?window.BettingAgency:null;
+ if(!api||typeof api.trackResearchPick!=="function"){alert("The pick tracker is not available in this browser session.");return;}
+ const saved=api.trackResearchPick({
+  id:"pick-"+game.id+"-"+pick.playerId+"-"+normalizePlayerName(pick.market).replace(/ /g,"-"),
+  eventId:game.id,playerId:pick.playerId,sport:game.sport,player:pick.player,
+  market:pick.market,side:pick.side,line:Number(document.querySelector('[data-pick-line="'+index+'"]')?.value)||pick.target,target:Number(document.querySelector('[data-pick-line="'+index+'"]')?.value)||pick.target,
+  matchup:game.away.name+" at "+game.home.name,reason:pick.reason||"Top research-ranked recommendation."
+ });
+ if(saved){const card=document.querySelector('[data-pick-card="'+index+'"]');const button=card?.querySelector('[data-pick-action="track"]');if(button){button.textContent="TRACKED ✓";button.disabled=true;}const next=card?.nextElementSibling;if(next)next.scrollIntoView({behavior:"smooth",block:"nearest",inline:"start"});}
+}
+function liveStatFor(stats,market){
+ const text=String(market||"").toLowerCase();
+ if(text.includes("pra")||(text.includes("points")&&text.includes("rebounds")&&text.includes("assists")))return stats.points!==undefined&&stats.rebounds!==undefined&&stats.assists!==undefined?Number(stats.points)+Number(stats.rebounds)+Number(stats.assists):null;
+ if(text.includes("reception"))return stats.receptions;
+ if(text.includes("receiving")&&text.includes("yard"))return stats.receivingYards;
+ if(text.includes("target"))return stats.targets;
+ if(text.includes("rushing")&&text.includes("yard"))return stats.rushingYards;
+ if(text.includes("rushing")&&text.includes("attempt"))return stats.rushingAttempts;
+ if(text.includes("passing")&&text.includes("touchdown"))return stats.passingTouchdowns;
+ if(text.includes("passing")&&text.includes("yard"))return stats.passingYards;
+ if(text.includes("three")||text.includes("3pm"))return stats.threePointersMade;
+ if(text.includes("rebound"))return stats.rebounds;
+ if(text.includes("assist"))return stats.assists;
+ if(text.includes("point")||text==="pts")return stats.points;
+ return null;
+}
+async function refreshTrackedLive(){
+ if(typeof localStorage==="undefined"||state.livePolling)return;
+ let saved;try{saved=JSON.parse(localStorage.getItem("betting-agency-data-v1")||"{}");}catch{return;}
+ const picks=(saved.research||[]).filter(item=>item.status==="tracked"||item.status==="live");
+ const active=picks.filter(item=>state.events.some(game=>String(game.id)===String(item.eventId)&&(game.status==="live"||game.status==="completed")));
+ if(!active.length)return;
+ state.livePolling=true;
+ try{
+  const groups=new Map();
+  for(const item of active){const key=item.sport+"|"+item.eventId;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(item);}
+  for(const [key,items] of groups){
+   const [sport,event]=key.split("|"),ids=items.map(item=>item.playerId).filter(Boolean);
+   if(!ids.length)continue;
+   const response=await fetch("/api/live/player-stats?sport="+encodeURIComponent(sport)+"&event="+encodeURIComponent(event)+"&players="+ids.join(","),{cache:"no-store"});
+   if(!response.ok)continue;
+   const body=await response.json();
+   for(const item of items){
+    const stats=body.statsByPlayer?.[String(item.playerId)]||{};
+    const value=liveStatFor(stats,item.market);
+    if(value!==null&&value!==undefined){item.currentStat=value;item.finalStatVerified=true;}else item.finalStatVerified=false;
+    const game=state.events.find(row=>String(row.id)===String(item.eventId));
+    if(game){item.gameStatus=game.status;if(game.status==="live")item.status="live";}
+    item.currentStatAt=body.observedAt||new Date().toISOString();
+    if(item.gameStatus==="completed"&&item.finalStatVerified){
+     item.status="settled";
+     const over=String(item.side).toUpperCase()==="OVER";
+     item.result=Number(item.currentStat)===Number(item.target)?"push":(over?Number(item.currentStat)>Number(item.target):Number(item.currentStat)<Number(item.target))?"won":"lost";
+     const recommendation=(saved.recommendations||[]).find(row=>row.researchId===item.id);
+     if(recommendation&&recommendation.status==="pending"){recommendation.status=item.result;recommendation.settledAt=new Date().toISOString();recommendation.settlementSource="ESPN final boxscore";}
+    }
+   }
+  }
+  localStorage.setItem("betting-agency-data-v1",JSON.stringify(saved));
+  const api=typeof window!=="undefined"?window.BettingAgency:null;if(api?.refresh)api.refresh();
+ }catch(error){/* keep last verified live reading when ESPN is temporarily unavailable */}
+ finally{state.livePolling=false;}
+}
 function marketMetric(stats,market,sport){
  const text=String(market||"").toLowerCase().replace(/[_-]+/g," ");
  const get=keys=>{for(const key of keys){const value=stats[key];if(value!==undefined&&value!==null&&value!==""&&Number.isFinite(Number(value)))return Number(value);}return null;};
@@ -167,7 +243,7 @@ function buildFreeResearchPicks(data,game){
    const olderAverage=older.length?older.reduce((sum,value)=>sum+value,0)/older.length:average;
    const side=recentAverage>=olderAverage?"OVER":"UNDER";
    const median=[...values].sort((a,b)=>a-b)[Math.floor(values.length/2)];
-   const target=Math.max(0,Math.round((median+(side==="OVER"?-0.5:0.5))*2)/2);
+   const sorted=[...values].sort((a,b)=>a-b);const threshold=side==="OVER"?sorted[Math.floor((sorted.length-1)*.2)]-0.5:sorted[Math.ceil((sorted.length-1)*.8)]+0.5;const target=Math.max(0,Math.round(threshold*2)/2);
    const hits=values.filter(value=>side==="OVER"?value>target:value<target).length;
    const variance=values.reduce((sum,value)=>sum+Math.pow(value-average,2),0)/values.length;
    const stability=1/(1+Math.sqrt(variance));
@@ -184,25 +260,34 @@ function buildFreeResearchPicks(data,game){
 function renderFreeResearchPicks(data,game){
  const primaryPicks=Array.isArray(data.researchPicks)?data.researchPicks:[];
  const fallbackPicks=buildFreeResearchPicks(data,game);
- const seenPlayers=new Set(primaryPicks.map(pick=>normalizePlayerName(pick.player)));
- const picks=[...primaryPicks,...fallbackPicks.filter(pick=>!seenPlayers.has(normalizePlayerName(pick.player))&&seenPlayers.add(normalizePlayerName(pick.player)))].slice(0,3);
+ const seenPlayers=new Set();
+ const picks=[...primaryPicks,...fallbackPicks].filter(pick=>{
+  const available=pick.availability===undefined||pick.availability==="CLEAR";
+  const strong=Number(pick.total)>0&&Number(pick.hits)>=Math.ceil(Number(pick.total)*.8);
+  const playerKey=normalizePlayerName(pick.player);
+  if(!available||!strong||!playerKey||seenPlayers.has(playerKey))return false;
+  seenPlayers.add(playerKey);return true;
+ }).slice(0,3);
+ state.currentPicks=picks.map(pick=>({...pick,playerId:(data.resolvedPlayers||[]).find(p=>p.status==="exact_match"&&normalizePlayerName(p.displayName)===normalizePlayerName(pick.player))?.id||null}));
+ state.pickDecisions={};
+ if(typeof window!=="undefined"&&window.BettingAgency?.seedResearchPicks)window.BettingAgency.seedResearchPicks(state.currentPicks,game);
  const sources=data.researchSources||{};
  if(!picks.length){
   const espn=sources.espn?.available?"ESPN connected":"ESPN unavailable";
   const nflverse=sources.nflverse?.available?"NFLverse connected":(sources.nflverse?.error||"NFLverse unavailable");
-  return '<div class="notice"><b>NOT ENOUGH VERIFIED PLAYER DATA</b><p>The research engines ran, but they could not verify enough current player-game records to rank three responsible picks. '+esc(espn)+' · '+esc(nflverse)+'. The page will not invent players, stats, or sportsbook lines.</p></div>';
+  return '<div class="notice"><b>NOT ENOUGH VERIFIED PLAYER DATA</b><p>The research engines ran, but no player/market combination cleared the minimum sample and consistency rules. The page will not fill the top-three board with weak recommendations. '+esc(espn)+' · '+esc(nflverse)+'. The page will not invent players, stats, or sportsbook lines.</p></div>';
  }
  const sourceNames=[sources.espn?.available?"ESPN game, injury and team-context feed":null,sources.nflverse?.available?"NFLverse independent weekly player-stat feed":null].filter(Boolean);
  const cards=picks.slice(0,3).map((pick,index)=>{
   const take=(pick.availability===undefined||pick.availability==="CLEAR")&&pick.hits>=Math.ceil(pick.total*.8);
-  const status=take?"TAKE":"PASS";
+  const status="RECOMMENDED";
   const source=pick.source||"ESPN recent player game logs";
   const targetRule=pick.side==="OVER"?"Only take if the sportsbook line is at or below "+pick.target+".":"Only take if the sportsbook line is at or above "+pick.target+".";
   const opponents=Array.isArray(pick.opponents)&&pick.opponents.length?" · Opponents: "+pick.opponents.join(", "):"";
   const availability=pick.injuryStatus?" · Injury status: "+pick.injuryStatus:"";
-  return '<article class="research-pick"><div class="pick-heading"><span class="pick-number">PICK '+(index+1)+'</span><span class="badge '+(take?"approved":"")+'">'+status+'</span></div><h3>'+esc(pick.player)+'</h3><p class="pick-market">'+esc(marketLabel(pick.market))+'</p><div class="pick-target">'+esc(pick.side)+' '+esc(pick.target)+' <small>research threshold · not a sportsbook line</small></div><div class="pick-stats"><span><b>'+Number(pick.average).toFixed(1)+'</b><small>Recent avg</small></span><span><b>'+pick.hits+'/'+pick.total+'</b><small>Cleared threshold</small></span><span><b>'+esc((pick.values||[]).join(" · "))+'</b><small>Recent game logs</small></span></div><p class="pick-reason">'+esc(pick.reason||("Recent trend: "+(pick.trend>=0?"up":"down")+"; sample average "+Number(pick.average).toFixed(1)+"."))+'</p><p class="pick-caution">'+esc(status==="TAKE"?targetRule:"PASS: the evidence is not strong enough for a recommended play.")+esc(availability)+esc(opponents)+'</p><p class="muted">Source: '+esc(source)+'</p></article>';
+  return '<article class="research-pick" data-pick-card="'+index+'"><div class="pick-heading"><span class="pick-number">PICK '+(index+1)+'</span><span class="badge approved">RECOMMENDED</span></div><h3>'+esc(pick.player)+'</h3><p class="pick-market">'+esc(marketLabel(pick.market))+'</p><div class="pick-target">'+esc(pick.side)+' '+esc(pick.target)+' <small>research threshold · not a sportsbook line</small></div><div class="pick-stats"><span><b>'+Number(pick.average).toFixed(1)+'</b><small>Recent avg</small></span><span><b>'+pick.hits+'/'+pick.total+'</b><small>Cleared threshold</small></span><span><b>'+esc((pick.values||[]).join(" · "))+'</b><small>Recent game logs</small></span></div><p class="pick-reason">'+esc(pick.reason||("Recent trend: "+(pick.trend>=0?"up":"down")+"; sample average "+Number(pick.average).toFixed(1)+"."))+'</p><p class="pick-caution">'+esc(targetRule)+esc(availability)+esc(opponents)+'</p><p class="muted">Source: '+esc(source)+'</p><label class="track-line-label" data-track-line-wrap="'+index+'" hidden>Actual sportsbook line<input type="number" step="0.5" data-pick-line="'+index+'" value="'+esc(pick.target)+'"></label><div class="pick-actions"><button class="take-action" data-pick-action="take" data-pick-index="'+index+'">TAKE</button><button class="pass-action" data-pick-action="pass" data-pick-index="'+index+'">PASS</button><button class="track-action" data-pick-action="track" data-pick-index="'+index+'" hidden>KEEP TRACK</button></div></article>';
  }).join("");
- return '<div class="pick-intro"><b>TOP 3 RESEARCH-RANKED PLAYER PROPS</b><p>These are the three strongest available player/market combinations after recent production, trend, consistency and injury checks. TAKE is conditional on the real sportsbook line meeting the threshold shown; PASS means stay away.</p><p class="muted">Research engines: '+esc(sourceNames.join(" + ")||"ESPN public data")+'. No paid props feed or invented odds.</p></div><div class="research-picks">'+cards+'</div>';
+ return '<div class="pick-intro"><b>TOP 3 RESEARCH-RANKED PLAYER PROPS</b><p>These are the strongest verified recommendations that cleared the research filter. Swipe right to TAKE or left to PASS. After taking one, tap KEEP TRACK to add its live progress to your tracker.</p><p class="muted">Research engines: '+esc(sourceNames.join(" + ")||"ESPN public data")+'. No paid props feed or invented odds.</p></div><div class="research-picks">'+cards+'</div>';
 }
 function playerFormHtml(prop,researchData){
  if(!researchData)return '<small>Recent form unavailable: ESPN research feed did not return.</small>';
@@ -326,6 +411,20 @@ async function openGame(id){
  }
 }
 
+$("game-detail").addEventListener("click",event=>{
+ const button=event.target.closest("[data-pick-action]");if(!button)return;
+ const index=Number(button.dataset.pickIndex),action=button.dataset.pickAction;
+ if(action==="take"||action==="pass")decidePick(index,action);
+ if(action==="track")trackSelectedPick(index);
+});
+$("game-detail").addEventListener("touchstart",event=>{
+ const card=event.target.closest("[data-pick-card]");if(card)card.dataset.touchStart=String(event.changedTouches[0].clientX);
+},{passive:true});
+$("game-detail").addEventListener("touchend",event=>{
+ const card=event.target.closest("[data-pick-card]");if(!card)return;
+ const start=Number(card.dataset.touchStart),delta=event.changedTouches[0].clientX-start;
+ if(Math.abs(delta)>55)decidePick(Number(card.dataset.pickCard),delta>0?"take":"pass");
+},{passive:true});
 $("game-refresh").addEventListener("click",loadGames);
 $("game-sport-filters").addEventListener("click",event=>{const button=event.target.closest("[data-game-sport]");if(!button)return;state.sport=button.dataset.gameSport;$("game-sport-filters").querySelectorAll("button").forEach(b=>b.classList.toggle("selected",b===button));renderGames()});
 $("game-grid").addEventListener("click",event=>{const button=event.target.closest("[data-game-id]");if(button)openGame(button.dataset.gameId)});

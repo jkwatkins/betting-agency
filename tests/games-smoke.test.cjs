@@ -136,3 +136,23 @@ test('selected game automatically loads free ESPN player research without a spor
   assert.ok(!app.calls.some(url => url.startsWith('/api/fanduel/events')));
   assert.ok(!app.calls.some(url => url.startsWith('/api/fanduel/props')));
 });
+
+
+test('research cards are swipeable and offer TAKE, PASS, and KEEP TRACK', () => {
+  assert.match(source, /data-pick-action="take"/);
+  assert.match(source, /data-pick-action="pass"/);
+  assert.match(source, /data-pick-action="track"/);
+  assert.match(source, /touchstart/);
+  assert.match(source, /touchend/);
+  assert.match(html, /research-picks\{display:flex/);
+});
+
+test('top recommendations populate the pick board and command center follows recommendation record', () => {
+  assert.match(source, /seedResearchPicks/);
+  assert.match(html, /data-filter="unverified">Recommended/);
+  assert.match(html, /id="live-tracking-list"/);
+  assert.ok(html.indexOf('id="performance"') < html.indexOf('id="dashboard"'));
+  assert.ok(html.indexOf('id="dashboard"') < html.indexOf('id="picks"'));
+  assert.ok(html.indexOf('VERIFY FIRST · BET SECOND') >= 0);
+  assert.ok(source.includes("/api/live/player-stats"));
+});

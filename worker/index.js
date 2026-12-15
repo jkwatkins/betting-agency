@@ -633,6 +633,7 @@ async function research(request) {
     ["injuries", siteBase + "/injuries"]
   ];
   for (const id of teamIds) { requests.push(["teamSchedule:" + id, siteBase + "/teams/" + id + "/schedule"]); if (autoRoster) requests.push(["roster:" + id, siteBase + "/teams/" + id + "/roster"]); }
+  if (teamIds.length === 2) requests.push(["headToHead", "https://sports.core.api.espn.com/v2/sports/" + paths.sport + "/leagues/" + paths.league + "/teams/" + teamIds[0] + "/series/vs-opponent/" + teamIds[1] + "?limit=100"]);
   for (const id of playerIds) requests.push(["player:" + id, ESPN_WEB_BASE + "/" + paths.sport + "/" + paths.league + "/athletes/" + id + "/gamelog"]);
   for (let i = 0; i < playerNames.length; i++) {
     const search = new URL("https://site.web.api.espn.com/apis/search/v2");
@@ -667,7 +668,10 @@ async function research(request) {
       const priority = sport === "nfl" ? ["QB", "RB", "WR", "TE"] : [];
       const selected = sport === "nfl"
         ? priority.flatMap(position => roster.filter(player => player.position === position).slice(0, position === "WR" ? 2 : 1)).slice(0, 5)
-        : roster.slice(0, 8);
+        : roster.slice().sort((a,b) => {
+          const rank = value => ({PG:0,SG:1,G:2,SF:3,PF:4,F:5,C:6}[String(value||"").toUpperCase()] ?? 7);
+          return rank(a.position)-rank(b.position);
+        }).slice(0, 12);
       for (const player of selected) {
         if (!autoRosterPlayers.some(existing => existing.id === player.id)) autoRosterPlayers.push({ ...player, teamId });
       }
@@ -691,7 +695,7 @@ async function research(request) {
   }
   const [logResults, nflverseResult] = await Promise.all([
     Promise.all(logRequests.map(([key, endpoint]) => fetchJson(key, endpoint))),
-    sport === "nfl" && autoRoster ? getNFLVersePlayerLogs(autoRosterPlayers, Number(data.gameSummary?.header?.season?.year) || new Date().getUTCFullYear()) : Promise.resolve({ available: false, error: "NFLverse supplement is NFL-only." })
+    sport === "nfl" && autoRoster ? getNFLVersePlayerLogs(autoRosterPlayers, Number(data.gameSummary?.header?.season?.year) || new Date().getUTCFullYear()) : Promise.resolve({ available: false, error: sport === "nba" ? "NBA player research uses ESPN game logs." : "NFLverse supplement is NFL-only." })
   ]);
   for (const [key, payload, error] of logResults) {
     if (payload) data[key] = payload;
@@ -700,6 +704,26 @@ async function research(request) {
   const playerLogs = Object.fromEntries(Object.entries(data).filter(([key]) => key.startsWith("player:")));
   const playerGameLogs = Object.fromEntries(Object.entries(playerLogs).map(([key, payload]) => [key.replace("player:", ""), normalizeEspnGameLog(payload)]));
   const teamSchedules = Object.fromEntries(teamIds.filter(id => data["teamSchedule:" + id]).map(id => [id, normalizeTeamSchedule(data["teamSchedule:" + id], id)]));
+  const headToHeadPayload = data.headToHead || null;
+  function readSeriesRecord(payload) {
+    if (!payload || typeof payload !== "object") return null;
+    const values = [];
+    const seen = new Set();
+    const walk = node => {
+      if (!node || typeof node !== "object" || seen.has(node)) return;
+      seen.add(node);
+      if (Array.isArray(node)) { node.forEach(walk); return; }
+      const keys = Object.keys(node).map(key => key.toLowerCase());
+      const hasRecord = keys.some(key => ["wins","losses","ties","summary","displayvalue","recordsummary"].includes(key));
+      if (hasRecord) values.push(node);
+      for (const value of Object.values(node)) walk(value);
+    };
+    walk(payload);
+    const record = values.find(item => item.summary || item.displayValue || item.recordSummary || (item.wins !== undefined && item.losses !== undefined));
+    if (!record) return { available: false, source: "ESPN historical series endpoint", note: "The endpoint returned data without a readable series record." };
+    return { available: true, summary: record.summary || record.displayValue || record.recordSummary || null, wins: record.wins ?? null, losses: record.losses ?? null, ties: record.ties ?? null, source: "ESPN historical team-series endpoint" };
+  }
+  const historicalHeadToHead = readSeriesRecord(headToHeadPayload);
   const body = {
     sport, eventId: event, observedAt, cached: false,
     sources: {
@@ -713,6 +737,7 @@ async function research(request) {
     playerLogs,
     playerGameLogs,
     teamSchedules,
+    headToHead: historicalHeadToHead,
     resolvedPlayers,
     autoRosterPlayers,
     researchPicks: sport === "nfl" && nflverseResult.available ? buildNFLVerseResearchPicks(autoRosterPlayers, nflverseResult.rowsByPlayer, data.injuries, teamSchedules, data.gameSummary) : [],
@@ -729,7 +754,8 @@ async function research(request) {
       playerLogsReturned: Object.keys(playerLogs).length,
       teamSchedulesReturned: Object.keys(teamSchedules).length,
       playerNamesMatched: resolvedPlayers.filter(player => player.status === "exact_match").length,
-      autoRosterPlayersReturned: autoRosterPlayers.length
+      autoRosterPlayersReturned: autoRosterPlayers.length,
+      historicalHeadToHeadAvailable: Boolean(historicalHeadToHead?.available)
     }
   };
   if (!body.gameSummary && !body.injuries && !body.coverage.playerLogsReturned) {
@@ -737,6 +763,64 @@ async function research(request) {
   }
   researchCache.set(cacheKey, { at: Date.now(), body });
   return json(body);
+}
+
+async function livePlayerStats(request) {
+  const url = new URL(request.url);
+  const sport = (url.searchParams.get("sport") || "").toLowerCase();
+  const event = (url.searchParams.get("event") || "").trim();
+  const ids = [...new Set((url.searchParams.get("players") || "").split(",").map(value => value.trim()).filter(value => /^\d{1,12}$/.test(value)))].slice(0, 12);
+  if (!["nfl", "nba"].includes(sport) || !/^\d{1,20}$/.test(event) || !ids.length) return json({ error: "A valid sport, ESPN event ID and player ID list are required." }, 400);
+  const paths = researchSportPath(sport);
+  const endpoint = ESPN_BASE + "/" + paths.sport + "/" + paths.league + "/summary?event=" + encodeURIComponent(event);
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 9000);
+  try {
+    const response = await fetch(endpoint, { headers: { Accept: "application/json" }, signal: controller.signal });
+    if (!response.ok) return json({ error: "ESPN live boxscore returned HTTP " + response.status }, 502);
+    const payload = await response.json();
+    const wanted = new Set(ids), statsByPlayer = {};
+    const normalize = value => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+    const aliases = {
+      points: ["points","pts"], rebounds: ["rebounds","reb"], assists: ["assists","ast"],
+      threePointersMade: ["threepointfieldgoalsmade","3pt","3pm","threepointersmade"],
+      receptions: ["receptions","rec"], receivingYards: ["receivingyards","recyds","yds"],
+      targets: ["targets","tgt"], rushingYards: ["rushingyards","rushyds"], rushingAttempts: ["rushingattempts","carries","car"],
+      passingYards: ["passingyards","passyds"], passingTouchdowns: ["passingtouchdowns","passingtds","td"],
+      completions: ["completions","cmp"]
+    };
+    const walk = (node, inheritedLabels = [], inheritedNames = []) => {
+      if (!node || typeof node !== "object") return;
+      if (Array.isArray(node)) { node.forEach(item => walk(item, inheritedLabels, inheritedNames)); return; }
+      const labels = node.labels || node.statistics?.labels || inheritedLabels;
+      const names = node.names || node.statistics?.names || inheritedNames;
+      const athlete = node.athlete || node.player || {};
+      const id = String(athlete.id || node.athleteId || "");
+      const values = node.stats || node.values;
+      if (wanted.has(id) && Array.isArray(values)) {
+        const stats = {};
+        values.forEach((value, index) => {
+          const label = normalize(labels[index]), name = normalize(names[index]);
+          for (const [key, variants] of Object.entries(aliases)) if (variants.includes(label) || variants.includes(name)) {
+            const number = Number(String(value).replace(/,/g, ""));
+            if (Number.isFinite(number)) stats[key] = number;
+          }
+        });
+        statsByPlayer[id] = { ...(statsByPlayer[id] || {}), ...stats };
+      }
+      for (const [key, value] of Object.entries(node)) if (key !== "athlete" && key !== "player") walk(value, labels, names);
+    };
+    walk(payload.boxscore?.players || payload.boxscore || payload);
+    return json({
+      sport, eventId: event, observedAt: new Date().toISOString(),
+      status: payload.header?.competitions?.[0]?.status?.type?.state || payload.header?.competitions?.[0]?.status?.type?.name || "unknown",
+      period: payload.header?.competitions?.[0]?.status?.period || null,
+      clock: payload.header?.competitions?.[0]?.status?.displayClock || null,
+      statsByPlayer, source: "ESPN live game summary boxscore"
+    });
+  } catch (error) {
+    return json({ error: error.name === "AbortError" ? "ESPN live boxscore timed out." : "Could not retrieve ESPN live player statistics." }, 502);
+  } finally { clearTimeout(timeout); }
 }
 
 export default {
@@ -764,6 +848,7 @@ export default {
     }
     if (request.method === "GET" && url.pathname === "/api/games") return games(request);
     if (request.method === "GET" && url.pathname === "/api/research/game") return research(request);
+    if (request.method === "GET" && url.pathname === "/api/live/player-stats") return livePlayerStats(request);
     if (request.method === "GET" && url.pathname === "/api/espn/odds") return espnGameOdds(request);
     if (request.method === "GET" && url.pathname === "/api/fanduel/props") return props(request, env);
     if (request.method === "GET" && url.pathname === "/api/fanduel/events") return providerEvents(request, env);
