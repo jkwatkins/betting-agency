@@ -308,6 +308,8 @@ async function espnGameOdds(request) {
 
 const researchCache = new Map();
 const RESEARCH_CACHE_MS = 5 * 60 * 1000;
+const historicalHeadToHeadCache = new Map();
+const HISTORICAL_H2H_CACHE_MS = 12 * 60 * 60 * 1000;
 const ESPN_WEB_BASE = "https://site.web.api.espn.com/apis/common/v3/sports";
 function researchSportPath(sport) {
   return sport === "nfl" ? { sport: "football", league: "nfl" } : { sport: "basketball", league: "nba" };
@@ -334,50 +336,62 @@ function exactEspnPlayerMatches(payload, name) {
 
 function normalizeEspnGameLog(payload) {
   if (!payload || typeof payload !== "object") return [];
-  const eventIndex = Array.isArray(payload.events)
-    ? Object.fromEntries(payload.events.map(item => [String(item.id || item.eventId || ""), item]))
-    : (payload.events || {});
+  const eventRows = Array.isArray(payload.events) ? payload.events : Object.values(payload.events || {});
+  const eventEntries = Array.isArray(payload.events)
+    ? payload.events.map(item=>[String(item.id||item.eventId||""),item])
+    : Object.entries(payload.events||{}).map(([key,item])=>[String(item?.id||item?.eventId||key),item]);
+  const eventIndex = Object.fromEntries(eventEntries);
   const rows = [];
   function addRows(category, entries, labels, names) {
-    for (const entry of entries || []) {
+    const list = Array.isArray(entries) ? entries : Object.entries(entries || {}).map(([key,item])=>({...item,eventId:item?.eventId||item?.id||key}));
+    for (const entry of list) {
+      if (!entry || typeof entry !== "object") continue;
       const eventId = String(entry.eventId || entry.id || "");
       const meta = eventIndex[eventId] || {};
-      const values = entry.stats || entry.values || [];
+      const rawValues = entry.stats ?? entry.values ?? entry.statistics ?? [];
       const stats = {};
-      values.forEach((value, index) => {
-        const label = labels?.[index];
-        const name = names?.[index];
-        if (name) stats[String(name)] = value;
-        if (label) stats[String(label)] = value;
-        if (category && name) stats[category + "." + name] = value;
-        if (category && label) stats[category + "." + label] = value;
-      });
+      if (Array.isArray(rawValues)) {
+        rawValues.forEach((value, index) => {
+          const label = labels?.[index], name = names?.[index];
+          if (name) stats[String(name)] = value;
+          if (label) stats[String(label)] = value;
+          if (category && name) stats[category + "." + name] = value;
+          if (category && label) stats[category + "." + label] = value;
+        });
+      } else if (rawValues && typeof rawValues === "object") {
+        for (const [key, value] of Object.entries(rawValues)) {
+          stats[key] = value;
+          if (category && !key.includes(".")) stats[category + "." + key] = value;
+        }
+      }
       rows.push({
         eventId,
-        date: meta.date || meta.gameDate || entry.date || null,
+        date: meta.date || meta.gameDate || entry.date || entry.gameDate || null,
         opponent: meta.opponent?.displayName || meta.opponent?.abbreviation || entry.opponent?.displayName || entry.opponent?.abbreviation || null,
         result: meta.gameResult || entry.gameResult || null,
         stats
       });
     }
   }
-  if (Array.isArray(payload.seasonTypes)) {
-    for (const season of payload.seasonTypes) {
-      for (const category of season.categories || []) {
-        addRows(category.name || category.displayName || "", category.events, category.labels || payload.labels, category.names || payload.names);
-      }
+  const seasonTypes = Array.isArray(payload.seasonTypes) ? payload.seasonTypes : Object.values(payload.seasonTypes || {});
+  for (const season of seasonTypes) {
+    const categories = Array.isArray(season.categories) ? season.categories : Object.values(season.categories || {});
+    for (const category of categories) {
+      addRows(category.name || category.displayName || category.abbreviation || "", category.events || category.eventStats, category.labels || payload.labels, category.names || payload.names);
     }
   }
-  if (Array.isArray(payload.events)) addRows("", payload.events, payload.labels, payload.names);
-  if (!rows.length && payload.gameLog?.events && Array.isArray(payload.gameLog.events)) {
+  const eventStatRows = eventRows.filter(item=>item && (item.stats!==undefined || item.values!==undefined || item.statistics!==undefined));
+  if (eventStatRows.length) addRows("", eventStatRows, payload.labels, payload.names);
+  if (!rows.length && payload.gameLog?.events) {
     addRows("", payload.gameLog.events, payload.gameLog.labels || payload.labels, payload.gameLog.names || payload.names);
   }
+  if (!rows.length && Array.isArray(payload.items)) addRows("", payload.items, payload.labels, payload.names);
   const unique = new Map();
   for (const row of rows) {
     const key = row.eventId || row.date + ":" + row.opponent;
     if (key) unique.set(key, { ...(unique.get(key) || {}), ...row, stats: { ...(unique.get(key)?.stats || {}), ...row.stats } });
   }
-  return [...unique.values()].sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0)).slice(0, 20);
+  return [...unique.values()].sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0)).slice(0, 30);
 }
 function normalizeTeamSchedule(payload, teamId) {
   const team = payload.team || {};
@@ -399,6 +413,7 @@ function normalizeTeamSchedule(payload, teamId) {
     return {
       date: event.date || competition.date || null,
       opponent: opponent?.team?.displayName || opponent?.team?.name || opponent?.team?.abbreviation || null,
+      opponentId: opponent?.team?.id ? String(opponent.team.id) : null,
       opponentAbbreviation: opponent?.team?.abbreviation || null,
       ownScore: ownScore === null ? null : String(ownScore),
       opponentScore: opponentScore === null ? null : String(opponentScore),
@@ -613,6 +628,100 @@ function buildNFLVerseResearchPicks(players,logs,injuries,teamSchedules,gameSumm
   return chosen;
 }
 
+function espnMetric(stats, market) {
+  const aliases = {
+    points: ["points","pts"], rebounds: ["rebounds","reb"], assists: ["assists","ast"],
+    "three pointers made": ["threepointfieldgoalsmade","threepointersmade","3pm","fg3m","3pt"],
+    steals: ["steals","stl"], blocks: ["blocks","blk"]
+  };
+  const key = aliases[market] || [];
+  const values = Object.entries(stats || {});
+  for (const [name, value] of values) {
+    const tail = String(name).toLowerCase().split(".").pop().replace(/[^a-z0-9]/g,"");
+    if (key.includes(tail) && value !== "" && value !== null && Number.isFinite(Number(value))) return Number(value);
+  }
+  if (market === "points rebounds assists" || market === "points + rebounds + assists") {
+    const p = espnMetric(stats,"points"), r = espnMetric(stats,"rebounds"), a = espnMetric(stats,"assists");
+    return p === null || r === null || a === null ? null : p+r+a;
+  }
+  if (market === "points + rebounds") {
+    const p = espnMetric(stats,"points"), r = espnMetric(stats,"rebounds");
+    return p === null || r === null ? null : p+r;
+  }
+  if (market === "points + assists") {
+    const p = espnMetric(stats,"points"), a = espnMetric(stats,"assists");
+    return p === null || a === null ? null : p+a;
+  }
+  if (market === "rebounds + assists") {
+    const r = espnMetric(stats,"rebounds"), a = espnMetric(stats,"assists");
+    return r === null || a === null ? null : r+a;
+  }
+  return null;
+}
+function buildESPNResearchPicks(players, playerGameLogs, injuries, teamSchedules, gameSummary, sport) {
+  const nbaMarkets = ["points","rebounds","assists","three pointers made","points rebounds assists","points + rebounds","points + assists","rebounds + assists","steals","blocks"];
+  const nflMarkets = ["passing yards","passing touchdowns","rushing yards","rushing attempts","receiving yards","receptions","targets"];
+  const nflKeys = {
+    "passing yards":["passing.passingYards","passingYards","YDS"],
+    "passing touchdowns":["passing.passingTouchdowns","passingTouchdowns","TD"],
+    "rushing yards":["rushing.rushingYards","rushingYards","YDS"],
+    "rushing attempts":["rushing.rushingAttempts","rushingAttempts","CAR"],
+    "receiving yards":["receiving.receivingYards","receivingYards","YDS"],
+    "receptions":["receiving.receptions","receptions","REC"],
+    "targets":["receiving.targets","targets","TGT"]
+  };
+  const metric = (stats, market) => {
+    if (sport === "nba") return espnMetric(stats,market);
+    for (const key of nflKeys[market] || []) {
+      const found = Object.entries(stats || {}).find(([name,value]) => (name === key || name.toLowerCase().endsWith("."+key.toLowerCase())) && value !== "" && value !== null && Number.isFinite(Number(value)));
+      if (found) return Number(found[1]);
+    }
+    return null;
+  };
+  const candidates = [];
+  for (const player of players || []) {
+    const rows = (playerGameLogs?.[player.id] || []).filter(row => row.date).slice(0,8);
+    if (rows.length < 3) continue;
+    const injury = injuryForResearchPlayer(injuries,player.displayName);
+    if (injury && /out|inactive|injured reserve|\bir\b|suspended/i.test(injury.status)) continue;
+    const markets = sport === "nba" ? nbaMarkets : (String(player.position||"").toUpperCase()==="QB" ? nflMarkets.slice(0,2) : nflMarkets.slice(2));
+    for (const market of markets) {
+      const sample = rows.map(row => ({row,value:metric(row.stats||{},market)})).filter(item => item.value !== null).slice(0,8);
+      if (sample.length < 3) continue;
+      const values = sample.map(item => item.value);
+      const average = values.reduce((sum,value)=>sum+value,0)/values.length;
+      const recent = values.slice(0,Math.min(3,values.length));
+      const older = values.slice(3);
+      const recentAverage = recent.reduce((sum,value)=>sum+value,0)/recent.length;
+      const baseline = older.length ? older.reduce((sum,value)=>sum+value,0)/older.length : values[values.length-1];
+      const trend = recentAverage-baseline;
+      if (Math.abs(trend) < 0.01) continue;
+      const side = trend > 0 ? "OVER" : "UNDER";
+      const sorted = [...values].sort((a,b)=>a-b);
+      const threshold = side==="OVER" ? sorted[Math.floor((sorted.length-1)*0.2)]-0.5 : sorted[Math.ceil((sorted.length-1)*0.8)]+0.5;
+      const target = Math.max(0,Math.round(threshold*2)/2);
+      const hits = values.filter(value=>side==="OVER"?value>target:value<target).length;
+      const variance = values.reduce((sum,value)=>sum+Math.pow(value-average,2),0)/values.length;
+      const stability = 1/(1+Math.sqrt(variance)/Math.max(average,1));
+      const consistency = hits/values.length;
+      const trendStrength = Math.min(Math.abs(trend)/Math.max(average,1),1);
+      const availability = injury ? (/questionable|doubtful|day.to.day|limited|probable/i.test(injury.status)?"CAUTION":"CHECK") : "CLEAR";
+      const teamForm = researchTeamForm(teamSchedules?.[player.teamId]);
+      candidates.push({
+        player:player.displayName,market,side,target,average,values,hits,total:values.length,
+        score:consistency*4+stability+trendStrength-(availability==="CAUTION"?1.5:0),
+        trend,source:"ESPN public athlete game logs",availability,injuryStatus:injury?.status||null,
+        opponents:sample.map(item=>item.row.opponent).filter(Boolean),
+        reason:"Last "+values.length+" games: "+hits+"/"+values.length+" cleared the research threshold; latest sample average "+recentAverage.toFixed(1)+" vs comparison sample "+baseline.toFixed(1)+"."+(teamForm?" "+teamForm:"")
+      });
+    }
+  }
+  candidates.sort((a,b)=>b.score-a.score);
+  const chosen=[],seen=new Set();
+  for (const item of candidates) { if(seen.has(item.player))continue; chosen.push(item);seen.add(item.player);if(chosen.length===3)break; }
+  return chosen;
+}
+
 async function research(request) {
   const url = new URL(request.url);
   const sport = (url.searchParams.get("sport") || "").toLowerCase();
@@ -660,6 +769,21 @@ async function research(request) {
     if (payload) data[key] = payload;
     if (error) errors[key] = error;
   }
+  const summaryCompetitors = data.gameSummary?.header?.competitions?.[0]?.competitors || [];
+  const matchupNames = summaryCompetitors.map(item=>item.team?.displayName||item.team?.name).filter(Boolean);
+  const matchupSearchUrl = new URL("https://site.web.api.espn.com/apis/search/v2");
+  matchupSearchUrl.searchParams.set("query",matchupNames.join(" vs ") || sport.toUpperCase()+" matchup");
+  matchupSearchUrl.searchParams.set("sport",paths.sport);
+  matchupSearchUrl.searchParams.set("limit","10");
+  const discoveryRequests = [
+    ["matchupSearch",matchupSearchUrl.toString()],
+    ...teamIds.map(id=>["teamNews:"+id,siteBase+"/teams/"+id+"/news?limit=6"])
+  ];
+  const discoveryResults = await Promise.all(discoveryRequests.map(([key,endpoint])=>fetchJson(key,endpoint)));
+  for (const [key,payload,error] of discoveryResults) {
+    if (payload) data[key]=payload;
+    if (error) errors[key]=error;
+  }
   const resolvedPlayers = [];
   const logRequests = [];
   const autoRosterPlayers = [];
@@ -672,14 +796,15 @@ async function research(request) {
         : roster.slice().sort((a,b) => {
           const rank = value => ({PG:0,SG:1,G:2,SF:3,PF:4,F:5,C:6}[String(value||"").toUpperCase()] ?? 7);
           return rank(a.position)-rank(b.position);
-        }).slice(0, 12);
+        }).slice(0, 8);
       for (const player of selected) {
         if (!autoRosterPlayers.some(existing => existing.id === player.id)) autoRosterPlayers.push({ ...player, teamId });
       }
     }
     for (const player of autoRosterPlayers) {
       resolvedPlayers.push({ query: player.displayName, id: player.id, displayName: player.displayName, status: "exact_match", source: "ESPN team roster" });
-      logRequests.push(["player:" + player.id, ESPN_WEB_BASE + "/" + paths.sport + "/" + paths.league + "/athletes/" + player.id + "/gamelog"]);
+      const seasonYear = Number(data.gameSummary?.header?.season?.year) || (sport === "nba" && new Date().getUTCMonth() >= 6 ? new Date().getUTCFullYear()+1 : new Date().getUTCFullYear());
+      logRequests.push(["player:" + player.id, ESPN_WEB_BASE + "/" + paths.sport + "/" + paths.league + "/athletes/" + player.id + "/gamelog?season=" + seasonYear + "&seasontype=2"]);
     }
   }
   for (let i = 0; i < playerNames.length; i++) {
@@ -688,7 +813,8 @@ async function research(request) {
       const player = matches[0];
       resolvedPlayers.push({ query: name, id: player.id, displayName: player.displayName, status: "exact_match" });
       if (!data["player:" + player.id] && !logRequests.some(item => item[0] === "player:" + player.id)) {
-        logRequests.push(["player:" + player.id, ESPN_WEB_BASE + "/" + paths.sport + "/" + paths.league + "/athletes/" + player.id + "/gamelog"]);
+        const seasonYear = Number(data.gameSummary?.header?.season?.year) || (sport === "nba" && new Date().getUTCMonth() >= 6 ? new Date().getUTCFullYear()+1 : new Date().getUTCFullYear());
+        logRequests.push(["player:" + player.id, ESPN_WEB_BASE + "/" + paths.sport + "/" + paths.league + "/athletes/" + player.id + "/gamelog?season=" + seasonYear + "&seasontype=2"]);
       }
     } else {
       resolvedPlayers.push({ query: name, id: null, displayName: null, status: matches.length ? "ambiguous_exact_matches" : "not_found", matchCount: matches.length });
@@ -720,30 +846,87 @@ async function research(request) {
       for (const value of Object.values(node)) walk(value);
     };
     walk(payload);
-    const record = values.find(item => item.summary || item.displayValue || item.recordSummary || (item.wins !== undefined && item.losses !== undefined));
+    const record = values.find(item => item.summary || item.displayValue || item.recordSummary || (item.wins !== undefined && item.losses !== undefined)) || (typeof payload.record === "string" ? payload : null);
     if (!record) return { available: false, source: "ESPN historical series endpoint", note: "The endpoint returned data without a readable series record." };
-    return { available: true, summary: record.summary || record.displayValue || record.recordSummary || null, wins: record.wins ?? null, losses: record.losses ?? null, ties: record.ties ?? null, source: "ESPN historical team-series endpoint" };
+    const rawSummary = [record.summary,record.displayValue,record.recordSummary,record.record,record.description,record.value].find(value => typeof value === "string") || null;
+    const match = rawSummary?.match(/(\d+)\s*[-–]\s*(\d+)(?:\s*[-–]\s*(\d+))?/);
+    const wins = record.wins ?? (match ? Number(match[1]) : null);
+    const losses = record.losses ?? (match ? Number(match[2]) : null);
+    const ties = record.ties ?? (match?.[3] ? Number(match[3]) : null);
+    if (wins === null || losses === null) return { available: false, source: "ESPN historical series endpoint", note: "ESPN returned series metadata without a readable win-loss total." };
+    return { available: true, summary: rawSummary || (wins+"-"+losses+(ties===null?"":"-"+ties)), wins, losses, ties, source: "ESPN historical team-series endpoint", scope: "series" };
   }
-  const historicalHeadToHead = readSeriesRecord(headToHeadPayload);
+  let historicalHeadToHead = readSeriesRecord(headToHeadPayload);
+  if (!historicalHeadToHead?.available && teamIds.length === 2) {
+    const cacheKey = sport + ":" + teamIds[0] + ":" + teamIds[1];
+    const cachedHistory = historicalHeadToHeadCache.get(cacheKey);
+    if (cachedHistory && Date.now()-cachedHistory.at < HISTORICAL_H2H_CACHE_MS) {
+      historicalHeadToHead = cachedHistory.body;
+    } else {
+      const headerYear = Number(data.gameSummary?.header?.season?.year);
+      const eventDate = data.gameSummary?.header?.competitions?.[0]?.date || new Date().toISOString();
+      const parsedDate = new Date(eventDate);
+      const fallbackYear = sport === "nba" && parsedDate.getUTCMonth() >= 6 ? parsedDate.getUTCFullYear()+1 : parsedDate.getUTCFullYear();
+      const seasonYear = headerYear || fallbackYear;
+      const years = Array.from({length:20},(_,index)=>seasonYear-19+index);
+      const historyRequests = years.filter(year=>year!==seasonYear).map(year=>[
+        "historicalSchedule:"+year,
+        siteBase+"/teams/"+teamIds[0]+"/schedule?season="+year
+      ]);
+      const historyResults = await Promise.all(historyRequests.map(([key,endpoint])=>fetchJson(key,endpoint)));
+      const returnedHistorySeasons = historyResults.filter(row=>row[1]).length;
+      const schedules = [teamSchedules[teamIds[0]],...historyResults.filter(row=>row[1]).map(row=>normalizeTeamSchedule(row[1],teamIds[0]))].filter(Boolean);
+      const opponentName = teamSchedules[teamIds[1]]?.teamName ||
+        data.gameSummary?.header?.competitions?.[0]?.competitors?.find(item=>String(item.team?.id)===String(teamIds[1]))?.team?.displayName || "";
+      let wins=0,losses=0,ties=0,gamesCount=0;
+      for (const team of schedules) for (const game of team.games||[]) {
+        const sameOpponent = String(game.opponentId||"")===String(teamIds[1]) ||
+          (opponentName && normalizePersonName(game.opponent)===normalizePersonName(opponentName));
+        if (!sameOpponent || !game.completed || !game.outcome) continue;
+        gamesCount++;
+        if (game.outcome==="W") wins++; else if (game.outcome==="L") losses++; else if (game.outcome==="T") ties++;
+      }
+      if (gamesCount) {
+        const firstYear=Math.min(...schedules.flatMap(team=>(team.games||[]).filter(game=>String(game.opponentId||"")===String(teamIds[1])||normalizePersonName(game.opponent)===normalizePersonName(opponentName)).map(game=>new Date(game.date).getUTCFullYear()).filter(Number.isFinite)));
+        historicalHeadToHead = {
+          available:true,wins,losses,ties,
+          summary:wins+"-"+losses+(ties?"-"+ties:""),
+          games:gamesCount,scope:returnedHistorySeasons>0?"last20":"currentSeason",
+          period:(Number.isFinite(firstYear)?firstYear:seasonYear)+"–"+seasonYear,
+          source:returnedHistorySeasons>0?"ESPN completed team schedules · 20-season matchup history":"ESPN current-season completed team schedule",
+          note:returnedHistorySeasons>0?"Computed from ESPN completed schedule results for the last 20 seasons; this is not an all-time franchise total.":"Only current-season schedule data was available; this is not an all-time franchise total."
+        };
+        if(returnedHistorySeasons>0)historicalHeadToHeadCache.set(cacheKey,{at:Date.now(),body:historicalHeadToHead});
+      } else {
+        historicalHeadToHead = {available:false,source:"ESPN historical team schedules",note:"No completed meetings were returned in the 20-season schedule window."};
+      }
+    }
+  }
   const body = {
     sport, eventId: event, observedAt, cached: false,
     sources: {
       gameSummary: "ESPN public game summary",
       injuries: "ESPN public league injury report",
       playerSearch: "ESPN public player search; exact normalized names only",
-      playerLogs: "ESPN public athlete game logs"
+      playerLogs: "ESPN public athlete game logs",
+      matchupSearch: "ESPN public search index",
+      teamNews: "ESPN public team news"
     },
     gameSummary: data.gameSummary || null,
     injuries: data.injuries || null,
+    researchSearch: data.matchupSearch || null,
+    teamNews: Object.fromEntries(teamIds.filter(id=>data["teamNews:"+id]).map(id=>[id,data["teamNews:"+id]])),
     playerLogs,
     playerGameLogs,
     teamSchedules,
     headToHead: historicalHeadToHead,
     resolvedPlayers,
     autoRosterPlayers,
-    researchPicks: sport === "nfl" && nflverseResult.available ? buildNFLVerseResearchPicks(autoRosterPlayers, nflverseResult.rowsByPlayer, data.injuries, teamSchedules, data.gameSummary) : [],
+    researchPicks: sport === "nfl" && nflverseResult.available ? buildNFLVerseResearchPicks(autoRosterPlayers, nflverseResult.rowsByPlayer, data.injuries, teamSchedules, data.gameSummary) : buildESPNResearchPicks(autoRosterPlayers, playerGameLogs, data.injuries, teamSchedules, data.gameSummary, sport),
     researchSources: {
       espn: { available: Boolean(data.gameSummary || data.injuries || Object.keys(playerLogs).length), name: "ESPN public schedule, game summary, injury report and athlete logs" },
+      search: { available: Boolean(data.matchupSearch), name: "ESPN public sports search index" },
+      teamNews: { available: teamIds.some(id=>Boolean(data["teamNews:"+id])), name: "ESPN public team news" },
       nflverse: { available: Boolean(nflverseResult.available), name: "NFLverse weekly player statistics", updatedAt: nflverseResult.updatedAt || null, error: nflverseResult.error || null }
     },
     nflversePlayerGameLogs: nflverseResult.rowsByPlayer || {},
