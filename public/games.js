@@ -1,6 +1,6 @@
 (()=> {
 const $=id=>document.getElementById(id);
-const state={sport:"all",events:[],selected:null,loading:false,todayKey:null,currentPicks:[],pickDecisions:{},livePolling:false};
+const state={sport:"all",tab:"live",events:[],selected:null,loading:false,todayKey:null,currentPicks:[],pickDecisions:{},livePolling:false};
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const dateLabel=value=>value?new Date(value).toLocaleString([], {weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"Start time unavailable";
 function statusLabel(game){return game.status==="live"?"● LIVE":game.status==="completed"?"FINAL":dateLabel(game.startTime).toUpperCase()}
@@ -8,15 +8,15 @@ function gameDetail(game){if(game.status==="live"){const parts=[];if(game.period
 function localDateKey(value){const d=value?new Date(value):new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("");}
 function gameDayKey(game){return game.startTime?localDateKey(game.startTime):"99999999";}
 function renderGames(){
- const eligible=state.events.filter(g=>(g.status==="live"||g.status==="upcoming")&&(state.sport==="all"||g.sport===state.sport));
+ const eligible=state.events.filter(g=>(g.status==="live"||g.status==="upcoming")&&(state.sport==="all"||g.sport===state.sport)&&(state.tab==="live"?g.status==="live":state.tab==="upcoming"?g.status==="upcoming":true));
  const today=state.todayKey||localDateKey();
  const liveToday=eligible.some(g=>g.status==="live"&&gameDayKey(g)===today);
  const dayKeys=[...new Set(eligible.map(gameDayKey))].sort();
- const slate=liveToday?today:(dayKeys.find(key=>key>=today)||dayKeys[0]);
+ const slate=state.tab==="live"?(liveToday?today:null):(state.tab==="upcoming"?(dayKeys.find(key=>key>=today)||dayKeys[0]):(liveToday?today:(dayKeys.find(key=>key>=today)||dayKeys[0])));
  state.slateKey=slate||null;
  const rows=eligible.filter(g=>!slate||gameDayKey(g)===slate);
- const slateLabel=slate&&slate!=="99999999"?new Date(Number(slate.slice(0,4)),Number(slate.slice(4,6))-1,Number(slate.slice(6,8))).toLocaleDateString([],{weekday:"long",month:"long",day:"numeric"}):"Next scheduled games";
- $("game-grid").innerHTML=rows.length?rows.map(g=>'<button class="game-card" data-game-id="'+esc(g.id)+'"><span class="game-state '+(g.status==="live"?"game-state-live":"")+'">'+esc(statusLabel(g))+' · '+esc(g.league)+'</span><div class="teams"><span class="team">'+esc(g.away.abbreviation||g.away.name)+'<small>'+esc(g.away.name)+(g.away.score!==null?' · '+esc(g.away.score):'')+'</small></span><span class="vs">AT</span><span class="team">'+esc(g.home.abbreviation||g.home.name)+'<small>'+esc(g.home.name)+(g.home.score!==null?' · '+esc(g.home.score):'')+'</small></span></div><small class="muted">'+esc(g.venue||"Venue not supplied")+'</small></button>').join(""):'<div class="panel muted">No upcoming games returned in the next 7 days for this league.</div>';
+ const slateLabel=state.tab==="live"?"LIVE NOW":state.tab==="upcoming"?"UPCOMING GAMES":"MY TRACKED PICKS";
+ $("game-grid").innerHTML=rows.length?rows.map(g=>'<button class="game-card" data-game-id="'+esc(g.id)+'"><span class="game-state '+(g.status==="live"?"game-state-live":"")+'">'+esc(statusLabel(g))+' · '+esc(g.league)+'</span><div class="teams"><span class="team">'+esc(g.away.abbreviation||g.away.name)+'<small>'+esc(g.away.name)+(g.away.score!==null?' · '+esc(g.away.score):'')+'</small></span><span class="vs">AT</span><span class="team">'+esc(g.home.abbreviation||g.home.name)+'<small>'+esc(g.home.name)+(g.home.score!==null?' · '+esc(g.home.score):'')+'</small></span></div><small class="muted">'+esc(g.venue||"Venue not supplied")+'</small></button>').join(""):'<div class="panel muted">'+(state.tab==="live"?"No games are live right now. Check Upcoming for the next scheduled matchups.":"No upcoming games returned in the next 7 days for this league.")+'</div>';
  const slateLabelNode=$("game-slate-label");if(slateLabelNode)slateLabelNode.textContent=slateLabel;
 }
 async function loadGames(){
@@ -148,12 +148,12 @@ function trackSelectedPick(index){
  if(!lineField||lineField.value.trim()===""||!Number.isFinite(Number(lineField.value))){alert("Enter the exact sportsbook line before keeping this pick for live tracking.");return;}
  const actualLine=Number(lineField.value);
  const saved=api.trackResearchPick({
-  id:"pick-"+game.id+"-"+pick.playerId+"-"+normalizePlayerName(pick.market).replace(/ /g,"-"),
+  id:"pick-"+game.id+"-"+pick.playerId+"-"+String(pick.market||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""),
   eventId:game.id,playerId:pick.playerId,sport:game.sport,player:pick.player,
   market:pick.market,side:pick.side,line:actualLine,target:actualLine,
   matchup:game.away.name+" at "+game.home.name,reason:pick.reason||"Top research-ranked recommendation."
  });
- if(saved){const card=document.querySelector('[data-pick-card="'+index+'"]');const button=card?.querySelector('[data-pick-action="track"]');if(button){button.textContent="TRACKED ✓";button.disabled=true;}const next=card?.nextElementSibling;if(next)next.scrollIntoView({behavior:"smooth",block:"nearest",inline:"start"});}
+ if(saved){const card=document.querySelector('[data-pick-card="'+index+'"]');const button=card?.querySelector('[data-pick-action="track"]');if(button){button.textContent="TRACKED ✓";button.disabled=true;}const status=card?.querySelector("[data-track-status]");if(status)status.textContent="Saved in Live Tracking until this game is complete.";}
 }
 function liveStatFor(stats,market){
  const text=String(market||"").toLowerCase();
@@ -177,6 +177,12 @@ async function refreshTrackedLive(){
  const picks=(saved.research||[]).filter(item=>item.status==="tracked"||item.status==="live");
  const active=picks.filter(item=>state.events.some(game=>String(game.id)===String(item.eventId)&&(game.status==="live"||game.status==="completed")));
  if(!active.length)return;
+ // Record the official game state before requesting player stats. A failed or delayed
+ // boxscore request must not leave a completed game looking like it is still in progress.
+ for(const item of active){
+  const game=state.events.find(row=>String(row.id)===String(item.eventId));
+  if(game){item.gameStatus=game.status;if(game.status==="live")item.status="live";}
+ }
  state.livePolling=true;
  try{
   const groups=new Map();
@@ -205,7 +211,10 @@ async function refreshTrackedLive(){
   }
   localStorage.setItem("betting-agency-data-v1",JSON.stringify(saved));
   const api=typeof window!=="undefined"?window.BettingAgency:null;if(api?.refresh)api.refresh();
- }catch(error){/* keep last verified live reading when ESPN is temporarily unavailable */}
+ }catch(error){
+  // Preserve the known game completion state even when the live player-stats feed fails.
+  try{localStorage.setItem("betting-agency-data-v1",JSON.stringify(saved));const api=typeof window!=="undefined"?window.BettingAgency:null;if(api?.refresh)api.refresh();}catch{}
+ }
  finally{state.livePolling=false;}
 }
 function marketMetric(stats,market,sport){
@@ -420,8 +429,10 @@ async function openGame(id){
  const game=state.events.find(g=>String(g.id)===String(id));if(!game)return;state.selected=game;
  const panel=$("game-detail");panel.classList.add("is-open");document.body.classList.add("game-detail-open");panel.innerHTML='<div class="game-detail-page"><div class="game-detail-top"><button class="small" data-close-game>← Back to today’s games</button></div><div class="panel"><p class="eyebrow">LOADING FREE PLAYER RESEARCH</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2><p class="muted">Finding both team rosters, recent player game logs, injuries and matchup context…</p></div></div>';
  try{
+  // Game research is sourced from free ESPN player logs and team context.
+  // Do not call the sportsbook props/events endpoints from this flow.
   const researchData=await loadGameResearch(game,[]);
-  panel.innerHTML='<div class="game-detail-page"><div class="game-detail-top"><button class="small" data-close-game>← Back to today’s games</button><span class="badge">'+esc(game.league)+' · '+esc(gameDetail(game))+'</span></div><div class="panel"><div class="itemtop"><div><p class="eyebrow">GAME RESEARCH</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2></div><span class="badge">'+((researchData.autoRosterPlayers||[]).length)+' PLAYERS SCANNED</span></div><p class="muted">Free ESPN research only. No third-party sportsbook props feed, no fabricated book odds.</p><p class="eyebrow">YOUR TOP 3 PLAYER PICKS</p>'+renderFreeResearchPicks(researchData,game)+'</div>'+renderResearch(researchData,game)+'</div>';
+  panel.innerHTML='<div class="game-detail-page"><div class="game-detail-top"><button class="small" data-close-game>← Back to today’s games</button><span class="badge">'+esc(game.league)+' · '+esc(gameDetail(game))+'</span></div><div class="panel"><div class="itemtop"><div><p class="eyebrow">GAME RESEARCH</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2></div><span class="badge">'+((researchData.autoRosterPlayers||[]).length)+' PLAYERS SCANNED</span></div><p class="muted">Top player-prop research ideas are calculated from verified recent ESPN game logs. These are research thresholds, not sportsbook lines or odds. Enter the exact line shown by your sportsbook before tracking a pick.</p><p class="eyebrow">TOP 3 ESPN-BASED PLAYER RESEARCH IDEAS</p>'+renderFreeResearchPicks(researchData,game)+'</div>'+renderResearch(researchData,game)+'</div>';
  }catch(error){
   panel.innerHTML='<div class="game-detail-page"><div class="game-detail-top"><button class="small" data-close-game>← Back to today’s games</button></div><div class="panel"><p class="eyebrow">RESEARCH FEED TEMPORARILY UNAVAILABLE</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2><p class="muted">'+esc(error.message)+'</p><p class="muted">No player props or recommendations have been fabricated.</p></div></div>';
  }
@@ -435,7 +446,8 @@ $("game-detail").addEventListener("click",event=>{
 });
 // Horizontal scrolling is navigation only; TAKE and PASS require explicit button taps.
 $("game-refresh").addEventListener("click",loadGames);
-$("game-sport-filters").addEventListener("click",event=>{const button=event.target.closest("[data-game-sport]");if(!button)return;state.sport=button.dataset.gameSport;$("game-sport-filters").querySelectorAll("button").forEach(b=>b.classList.toggle("selected",b===button));renderGames()});
+$("storybook-sports").addEventListener("click",event=>{const button=event.target.closest("[data-game-sport]");if(!button)return;state.sport=button.dataset.gameSport;$("storybook-sports").querySelectorAll("[data-game-sport]").forEach(b=>b.classList.toggle("active",b===button));renderGames()});
+$("game-tabs").addEventListener("click",event=>{const button=event.target.closest("[data-game-tab]");if(!button)return;if(button.dataset.gameTab==="tracked"){document.querySelector(".storybook-bottom-nav a[href=\"#wagers\"]")?.click();return;}state.tab=button.dataset.gameTab;$("game-tabs").querySelectorAll("button").forEach(b=>b.classList.toggle("selected",b===button));renderGames()});
 $("game-grid").addEventListener("click",event=>{const button=event.target.closest("[data-game-id]");if(button)openGame(button.dataset.gameId)});
  document.addEventListener("click",event=>{if(event.target.closest("[data-close-game]")){$("game-detail").classList.remove("is-open");document.body.classList.remove("game-detail-open");state.selected=null;}});
 loadGames();
