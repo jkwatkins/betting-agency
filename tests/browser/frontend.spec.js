@@ -53,7 +53,7 @@ test("Frontend Bug Hunter: visible theme button switches themes and persists aft
   await page.goto("/");
   const theme = page.locator("#themeToggle");
   await expect(theme).toBeVisible();
-  await expect(theme).toContainText("Pooh Christmas");
+  await expect(theme).toContainText("Winter Village");
   await theme.click();
   await expect(page.locator("body")).toHaveAttribute("data-theme", "christmas");
   await expect(theme).toContainText("Purple & Gold");
