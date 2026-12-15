@@ -461,8 +461,16 @@ async function getNFLVersePlayerLogs(players, year=new Date().getUTCFullYear()) 
       const index=Object.fromEntries(headers.map((name,i)=>[name,i]));
       const pick=(cells,...names)=>{for(const name of names){const i=index[name];if(i!==undefined)return cells[i];}return "";};
       rowsByPlayer={};
+      const wantedNames=new Set((players||[]).map(player=>normalizePersonName(player.displayName)).filter(Boolean));
+      const nameAlternatives=(players||[]).map(player=>String(player.displayName||"").trim()).filter(Boolean).map(name=>name.replace(/[.*+?^${}()|[\]\\]/g,"\\      rowsByPlayer={};
       for(const line of lines){
         if(!line)continue;
+        const cells=parseCsvLine(line);
+        const season=Number(pick(cells,"season"));
+        if(season!==year)continue;"));
+      const wantedPattern=nameAlternatives.length?new RegExp('"(?:'+nameAlternatives.join("|")+")"',"i"):null;
+      for(const line of lines){
+        if(!line||!wantedPattern||!wantedPattern.test(line))continue;
         const cells=parseCsvLine(line);
         const season=Number(pick(cells,"season"));
         if(season!==year)continue;
@@ -470,7 +478,7 @@ async function getNFLVersePlayerLogs(players, year=new Date().getUTCFullYear()) 
         if(!["REG","POST","REGULAR","POSTSEASON"].includes(seasonType))continue;
         const name=String(pick(cells,"player_display_name","player_name")||"").trim();
         const key=normalizePersonName(name);
-        if(!key)continue;
+        if(!key||!wantedNames.has(key))continue;
         const row={
           week:csvNumber(pick(cells,"week"))||0,
           season,
