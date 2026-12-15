@@ -175,8 +175,8 @@ function evaluateProp(prop,researchData){
  const sampleText=values.map(value=>String(value)).join(", ");
  const opportunityLabel=/reception|receiving/i.test(market)?"targets":/rushing/i.test(market)?"rushing attempts":/passing/i.test(market)?"passing attempts":"opportunities";
  const opportunityText=opportunityAverage===null?"":" Average "+opportunityLabel+": "+opportunityAverage.toFixed(1)+".";
- if(overHits>=4&&average>line)return {state:"lean_over",side:"OVER",average,hits:overHits,total:values.length,opportunityAverage,reason:"OVER CASE: above "+line+" in "+overHits+"/"+values.length+" recent games; average "+average.toFixed(1)+". Results: "+sampleText+"."+opportunityText+" This is a recent-form lean only."};
- if(underHits>=4&&average<line)return {state:"lean_under",side:"UNDER",average,hits:underHits,total:values.length,opportunityAverage,reason:"UNDER CASE: below "+line+" in "+underHits+"/"+values.length+" recent games; average "+average.toFixed(1)+". Results: "+sampleText+"."+opportunityText+" This is a recent-form lean only."};
+ if(overHits>=4&&average>line)return {state:"lean_over",side:"OVER",average,hits:overHits,opposingHits:underHits,total:values.length,opportunityAverage,reason:"OVER CASE: above "+line+" in "+overHits+"/"+values.length+" recent games; average "+average.toFixed(1)+". Results: "+sampleText+"."+opportunityText+" This is a recent-form lean only."};
+ if(underHits>=4&&average<line)return {state:"lean_under",side:"UNDER",average,hits:underHits,opposingHits:overHits,total:values.length,opportunityAverage,reason:"UNDER CASE: below "+line+" in "+underHits+"/"+values.length+" recent games; average "+average.toFixed(1)+". Results: "+sampleText+"."+opportunityText+" This is a recent-form lean only."};
  return {state:"mixed",average,hits:Math.max(overHits,underHits),total:values.length,opportunityAverage,reason:"NO STRONG SIDE: over "+overHits+"/"+values.length+" and under "+underHits+"/"+values.length+" against "+line+"; recent average "+average.toFixed(1)+". Results: "+sampleText+"."+opportunityText};
 }
 function marketLabel(value){
@@ -192,7 +192,7 @@ function renderRecommendations(rows,game,researchData){
   const market=marketLabel(prop.stat||prop.market||prop.market_name||prop.prop_type);
   const side=result.side,opp=side==="OVER"?"UNDER":"OVER";
   const sideHits=result.hits,total=result.total;
-  const oppHits=total-sideHits;
+  const oppHits=result.opposingHits??0;
   const price=side==="OVER"?over:under,oppPrice=side==="OVER"?under:over;
   const book=prop.sportsbook||prop.book||"Book not identified";
   const priceText=price!==undefined&&price!==null?" · "+esc(price):"";
