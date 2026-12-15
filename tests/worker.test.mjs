@@ -500,7 +500,7 @@ test("historical ESPN head-to-head series is requested and returned with the gam
     throw new Error("Unexpected ESPN request: " + value);
   };
   try {
-    const response = await worker.fetch(new Request("https://example.workers.dev/api/research/game?sport=nba&event=991&teams=1,2"), { ASSETS: assetStub });
+    const response = await worker.fetch(new Request("https://example.workers.dev/api/research/game?sport=nba&event=992&teams=1,2"), { ASSETS: assetStub });
     const body = await response.json();
     assert.equal(response.status, 200);
     assert.ok(requested.some(url => url.includes("/teams/1/series/vs-opponent/2")));
