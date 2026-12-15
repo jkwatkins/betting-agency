@@ -665,8 +665,8 @@ function buildESPNResearchPicks(players, playerGameLogs, injuries, teamSchedules
     "rushing yards":["rushing.rushingYards","rushingYards","YDS"],
     "rushing attempts":["rushing.rushingAttempts","rushingAttempts","CAR"],
     "receiving yards":["receiving.receivingYards","receivingYards","YDS"],
-    receptions":["receiving.receptions","receptions","REC"],
-    targets":["receiving.targets","targets","TGT"]
+    "receptions":["receiving.receptions","receptions","REC"],
+    "targets":["receiving.targets","targets","TGT"]
   };
   const metric = (stats, market) => {
     if (sport === "nba") return espnMetric(stats,market);
