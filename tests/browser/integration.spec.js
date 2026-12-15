@@ -5,7 +5,7 @@ test("Integration Bug Hunter: website loads the game feed and reports its real s
   const status = page.locator("#game-status");
   await expect(status).toBeVisible();
   await expect.poll(async () => (await status.textContent())?.trim() || "", { timeout: 30_000 })
-    .not.toMatch(/^Loading live and upcoming games/i);
+    .not.toMatch(/^Loading/i);
 
   const cards = page.locator(".game-card");
   if (await cards.count()) {
