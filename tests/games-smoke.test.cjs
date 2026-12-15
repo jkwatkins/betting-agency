@@ -138,13 +138,15 @@ test('selected game automatically loads free ESPN player research without a spor
 });
 
 
-test('research cards are swipeable and offer TAKE, PASS, and KEEP TRACK', () => {
+test('research cards scroll horizontally and require explicit TAKE, PASS, and KEEP TRACK taps', () => {
   assert.match(source, /data-pick-action="take"/);
   assert.match(source, /data-pick-action="pass"/);
   assert.match(source, /data-pick-action="track"/);
-  assert.match(source, /touchstart/);
-  assert.match(source, /touchend/);
+  assert.doesNotMatch(source, /touchstart/);
+  assert.doesNotMatch(source, /touchend/);
   assert.match(html, /research-picks\{display:flex/);
+  assert.match(html, /scroll-snap-type:x mandatory/);
+  assert.match(source, /Scroll horizontally through picks 1, 2 and 3/);
 });
 
 test('top recommendations populate the pick board and command center follows recommendation record', () => {
@@ -153,6 +155,7 @@ test('top recommendations populate the pick board and command center follows rec
   assert.match(html, /id="live-tracking-list"/);
   assert.ok(html.indexOf('id="performance"') < html.indexOf('id="dashboard"'));
   assert.ok(html.indexOf('id="dashboard"') < html.indexOf('id="picks"'));
+  assert.ok(html.indexOf('id="agents"') < html.indexOf('id="feed"'));
   assert.ok(html.indexOf('VERIFY FIRST · BET SECOND') >= 0);
   assert.ok(source.includes("/api/live/player-stats"));
 });
