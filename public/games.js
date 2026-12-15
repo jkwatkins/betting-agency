@@ -188,7 +188,7 @@ async function refreshTrackedLive(){
     if(item.gameStatus==="completed"&&item.finalStatVerified){
      item.status="settled";
      const over=String(item.side).toUpperCase()==="OVER";
-     item.result=(over?Number(item.currentStat)>Number(item.target):Number(item.currentStat)<Number(item.target))?"won":"lost";
+     item.result=Number(item.currentStat)===Number(item.target)?"push":(over?Number(item.currentStat)>Number(item.target):Number(item.currentStat)<Number(item.target))?"won":"lost";
      const recommendation=(saved.recommendations||[]).find(row=>row.researchId===item.id);
      if(recommendation&&recommendation.status==="pending"){recommendation.status=item.result;recommendation.settledAt=new Date().toISOString();recommendation.settlementSource="ESPN final boxscore";}
     }
