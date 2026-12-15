@@ -38,7 +38,7 @@ function boot(configured = false) {
     calls.push(String(url));
     if (String(url).startsWith('/api/status')) return { ok: true, json: async () => ({ provider: { configured } }) };
     if (String(url).startsWith('/api/fanduel/events')) return {
-      ok: true, json: async () => ({ data: [{ id: 'fd-event-1', name: 'Live Away at Live Home', home_team: 'Live Home', away_team: 'Live Away' }] })
+      ok: true, json: async () => ({ data: [{ id: 'fd-event-1', name: 'Away at Home', home_team: 'Home', away_team: 'Away', start_time: GAME_START.slice(0, 10) }] })
     };
     if (String(url).startsWith('/api/games')) return {
       ok: true, json: async () => ({ events, observedAt: '2026-12-14T17:00:00Z', cached: false })
@@ -120,7 +120,7 @@ test('automatic research UI has no manual player or market entry form', () => {
   assert.doesNotMatch(html, /id="feed-form"/);
 });
 
-test('configured player feed resolves the sportsbook event before fetching that game props', async () => {
+test('configured player feed resolves nickname-only events with date-only start times', async () => {
   const app = boot(true);
   await new Promise(resolve => setImmediate(resolve));
   app.get('game-grid').listeners.click({
