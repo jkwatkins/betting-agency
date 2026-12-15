@@ -269,7 +269,7 @@ async function openGame(id){
   return;
  }
 const rows=Array.isArray(propBody.data)?propBody.data:Array.isArray(propBody.props)?propBody.props:[];
- const matched=rows.filter(p=>String(p.event_id||p.eventId||p.game_id||p.gameId||"")===String(propBody.providerEventId||"")||matchPropToGame(p,game));
+ const matched=rows.filter(p=>{const rowEventId=String(p.event_id||p.eventId||p.game_id||p.gameId||"");if(propBody.providerEventId)return !rowEventId||rowEventId===String(propBody.providerEventId);return matchPropToGame(p,game);});
  if(!matched.length){
   panel.innerHTML='<div class="game-detail-page"><div class="game-detail-top"><button class="small" data-close-game>← Back to today’s games</button></div><div class="panel"><p class="eyebrow">PROP FEED COVERAGE</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2><p class="muted">The feed returned '+rows.length+' '+esc(game.league)+' props, but did not provide a reliable event identifier or team matchup for this game. I will not attach another game’s props to this matchup.</p><p class="muted">Source: '+esc(propBody.source||"FanDuel API")+' · Retrieved '+esc(propBody.fetchedAt||"timestamp unavailable")+'</p></div>'+renderResearch(researchData)+'</div>';
   return;
