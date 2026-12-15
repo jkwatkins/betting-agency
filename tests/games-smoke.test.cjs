@@ -142,6 +142,8 @@ test('research cards scroll horizontally and require explicit TAKE, PASS, and KE
   assert.match(source, /data-pick-action="take"/);
   assert.match(source, /data-pick-action="pass"/);
   assert.match(source, /data-pick-action="track"/);
+  assert.match(source, /decideResearchPick/);
+  assert.match(html, /decideResearchPick/);
   assert.doesNotMatch(source, /touchstart/);
   assert.doesNotMatch(source, /touchend/);
   assert.match(html, /research-picks\{display:flex/);
