@@ -533,34 +533,53 @@ test("ESPN live player stats endpoint maps boxscore labels to tracked prop metri
 });
 
 
-test("NBA automatic roster scan requests player game logs for both teams", async () => {
+test("NBA automatic roster scan builds player logs from free ESPN completed-game boxscores", async () => {
   const originalFetch = globalThis.fetch;
   const players = {
     "1": [{ id: "101", fullName: "Atlanta Guard", position: { abbreviation: "PG" } }, { id: "102", fullName: "Atlanta Wing", position: { abbreviation: "SF" } }, { id: "103", fullName: "Atlanta Center", position: { abbreviation: "C" } }],
     "2": [{ id: "201", fullName: "Boston Guard", position: { abbreviation: "PG" } }, { id: "202", fullName: "Boston Wing", position: { abbreviation: "SF" } }, { id: "203", fullName: "Boston Center", position: { abbreviation: "C" } }]
   };
-  const logPayload = {
-    events: {
-      g1: { date: "2026-12-12T00:00:00Z", opponent: { displayName: "Opponent A" } },
-      g2: { date: "2026-12-10T00:00:00Z", opponent: { displayName: "Opponent B" } },
-      g3: { date: "2026-12-08T00:00:00Z", opponent: { displayName: "Opponent C" } }
-    },
-    seasonTypes: [{ categories: [{ name: "general", labels: ["PTS", "REB", "AST", "3PM"], names: ["points", "rebounds", "assists", "threePointFieldGoalsMade"], events: {
-      g1: { stats: ["24", "8", "6", "2"] }, g2: { stats: ["20", "7", "5", "1"] }, g3: { stats: ["28", "9", "7", "3"] }
-    } }] }]
-  };
-  const requestedLogs = [];
+  const makeSchedule = (teamId, opponentBase, prefix) => ({
+    team: { id: teamId, displayName: teamId === "1" ? "Atlanta Hawks" : "Boston Celtics" },
+    events: [0,1,2].map(index => ({
+      id: prefix + (index+1),
+      date: ["2026-12-12T00:00:00Z","2026-12-10T00:00:00Z","2026-12-08T00:00:00Z"][index],
+      competitions: [{ status: { type: { completed: true, state: "post" } }, competitors: [
+        { team: { id: teamId, displayName: teamId === "1" ? "Atlanta Hawks" : "Boston Celtics" }, score: "110", winner: true },
+        { team: { id: String(opponentBase+index), displayName: "Opponent "+index }, score: "100", winner: false }
+      ] }]
+    }))
+  });
+  const makeBoxscore = (eventId, teamId, opponentId, index) => ({
+    header: { id: eventId, competitions: [{ date: ["2026-12-12T00:00:00Z","2026-12-10T00:00:00Z","2026-12-08T00:00:00Z"][index], competitors: [
+      { team: { id: teamId, displayName: teamId === "1" ? "Atlanta Hawks" : "Boston Celtics" }, winner: true },
+      { team: { id: opponentId, displayName: "Opponent" }, winner: false }
+    ] }] },
+    boxscore: { players: [{ team: { id: teamId }, statistics: [{ name: "general", labels: ["PTS","REB","AST","3PM"], names: ["points","rebounds","assists","threePointFieldGoalsMade"], athletes: players[teamId].map((player,playerIndex) => ({
+      athlete: { id: player.id, displayName: player.fullName },
+      stats: [String([24,20,28][index]-playerIndex),String([8,7,9][index]),String([6,5,7][index]),String([2,1,3][index])]
+    })) }] }] }
+  });
+  const requestedBoxscores = [];
   globalThis.fetch = async url => {
     const value = String(url);
-    if (value.includes("/summary?event=")) return new Response(JSON.stringify({ header: { id: "993", season: { year: 2026 } } }), { status: 200 });
+    if (value.includes("/summary?event=")) {
+      const eventId = new URL(value).searchParams.get("event");
+      if (eventId === "993") return new Response(JSON.stringify({ header: { id: "993", season: { year: 2026 }, competitions: [{ competitors: [{ team: { id: "1", displayName: "Atlanta Hawks" } }, { team: { id: "2", displayName: "Boston Celtics" } }] }] } }), { status: 200 });
+      requestedBoxscores.push(eventId);
+      const teamId = eventId.startsWith("a") ? "1" : "2";
+      const index = Number(eventId.slice(1))-1;
+      return new Response(JSON.stringify(makeBoxscore(eventId,teamId,String(Number(teamId)+10),index)), { status: 200 });
+    }
     if (value.endsWith("/injuries")) return new Response(JSON.stringify({ injuries: [] }), { status: 200 });
-    if (value.endsWith("/teams/1/schedule")) return new Response(JSON.stringify({ team: { id: "1", displayName: "Atlanta Hawks" }, events: [] }), { status: 200 });
-    if (value.endsWith("/teams/2/schedule")) return new Response(JSON.stringify({ team: { id: "2", displayName: "Boston Celtics" }, events: [] }), { status: 200 });
+    if (value.endsWith("/teams/1/schedule")) return new Response(JSON.stringify(makeSchedule("1",11,"a")), { status: 200 });
+    if (value.endsWith("/teams/2/schedule")) return new Response(JSON.stringify(makeSchedule("2",21,"b")), { status: 200 });
     if (value.endsWith("/teams/1/roster")) return new Response(JSON.stringify({ athletes: players["1"] }), { status: 200 });
     if (value.endsWith("/teams/2/roster")) return new Response(JSON.stringify({ athletes: players["2"] }), { status: 200 });
-    if (value.includes("now.core.api.espn.com/v1/sports/news")) return new Response(JSON.stringify({ results: [{ title: "Matchup search result" }] }), { status: 200 });
+    if (value.includes("now.core.api.espn.com/v1/sports/news")) return new Response(JSON.stringify({ headlines: [{ headline: "League news result" }] }), { status: 200 });
     if (value.includes("/teams/1/news?") || value.includes("/teams/2/news?")) return new Response(JSON.stringify({ articles: [{ headline: "Team news item" }] }), { status: 200 });
-    if (value.includes("/athletes/") && value.includes("/gamelog")) { requestedLogs.push(value); return new Response(JSON.stringify(logPayload), { status: 200 }); }
+    if (value.includes("/series/vs-opponent/2")) return new Response(JSON.stringify({ items: [] }), { status: 200 });
+    if (value.includes("/teams/1/schedule?season=")) return new Response(JSON.stringify({ team: { id: "1", displayName: "Atlanta Hawks" }, events: [] }), { status: 200 });
     throw new Error("Unexpected ESPN request: " + value);
   };
   try {
@@ -570,11 +589,13 @@ test("NBA automatic roster scan requests player game logs for both teams", async
     assert.equal(body.autoRosterPlayers.length, 6);
     assert.equal(body.coverage.autoRosterPlayersReturned, 6);
     assert.equal(body.coverage.playerLogsReturned, 6);
-    assert.equal(requestedLogs.length, 6);
+    assert.equal(body.coverage.boxscoreGamesRequested, 6);
+    assert.equal(body.coverage.boxscoreGamesReturned, 6);
+    assert.equal(requestedBoxscores.length, 6);
     assert.equal(body.playerGameLogs["101"].length, 3);
-    assert.equal(body.playerGameLogs["101"][0].stats["general.points"], "24");
+    assert.equal(body.playerGameLogs["101"][0].stats.points, "24");
     assert.equal(body.researchPicks.length, 3);
-    assert.ok(body.researchPicks.every(pick => pick.source === "ESPN public athlete game logs"));
+    assert.ok(body.researchPicks.every(pick => pick.source === "ESPN completed-game boxscores"));
     assert.equal(body.researchSources.leagueNews.available, true);
     assert.equal(body.researchSources.teamNews.available, true);
   } finally { globalThis.fetch = originalFetch; }
