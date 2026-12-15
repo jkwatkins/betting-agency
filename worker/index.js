@@ -1012,7 +1012,7 @@ async function research(request) {
       gameSummary: Boolean(data.gameSummary),
       injuries: Boolean(data.injuries),
       playerLogsRequested: sport==="nba" ? boxscoreGameIds.length : playerIds.length + playerNames.length + autoRosterPlayers.length,
-      playerLogsReturned: autoRosterPlayers.length ? autoRosterPlayers.filter(player=>(playerGameLogs[player.id]||[]).length>0).length : Object.keys(playerGameLogs).length,
+      playerLogsReturned: sport==="nba" ? autoRosterPlayers.filter(player=>(playerGameLogs[player.id]||[]).length>0).length : Object.keys(playerLogs).length,
       boxscorePlayerIdsReturned: Object.keys(playerGameLogs).length,
       boxscoreGamesRequested: boxscoreGameIds.length,
       boxscoreGamesReturned,
