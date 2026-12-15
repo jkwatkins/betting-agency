@@ -172,6 +172,8 @@ data.recommendations.push({...record,book:"Not recorded",odds:"Not recorded",set
 data.audit.push({id:"audit-"+item.id,at:item.settledAt,type:"recommendation",recordId:item.id,action:"Imported user-confirmed result",from:"not tracked",to:item.status,note});
 }
 }
+{id:"legacy-receptions-win-2026-12-15-1",subject:"Player not specified",market:"Receptions",side:"Not recorded",line:"Not recorded",status:"won",createdAt:"2026-12-15T00:00:00.000Z",settledAt:"2026-12-15T21:00:00.000Z",note:"User confirmed reception recommendation hit; player, line and price were not supplied."},
+{id:"legacy-receptions-win-2026-12-15-2",subject:"Player not specified",market:"Receptions",side:"Not recorded",line:"Not recorded",status:"won",createdAt:"2026-12-15T00:00:00.000Z",settledAt:"2026-12-15T21:00:00.000Z",note:"User confirmed second reception recommendation hit; player, line and price were not supplied."},
 const mccaffreyRecord=data.recommendations.find(item=>item.id==="legacy-mccaffrey-2026-12-13");
 if(mccaffreyRecord){mccaffreyRecord.odds="-158";mccaffreyRecord.market="Receptions";mccaffreyRecord.side="Over";mccaffreyRecord.line="3.5";}
 if(!data.audit.some(item=>item.id==="audit-mccaffrey-review-2026-12-14"))data.audit.push({id:"audit-mccaffrey-review-2026-12-14",at:"2026-12-14T12:00:00.000Z",type:"recommendation",recordId:"legacy-mccaffrey-2026-12-13",action:"Post-loss research review",from:"prior recommendation rationale",to:"stricter review required",note:"Earlier write-up leaned on season hit rate and prior head-to-head evidence while also noting two recent 2-catch games and a -158 price. Recent opportunity and price risk must carry more weight; season averages or one prior matchup cannot clear a prop by themselves."});
