@@ -161,7 +161,7 @@ test("ESPN research endpoint returns game summary and injury data with source ti
     assert.equal(requested.length, 3);
     assert.ok(requested.some(url => url.includes("football/nfl/summary?event=987")));
     assert.ok(requested.some(url => url.endsWith("football/nfl/injuries")));
-    assert.ok(requested.some(url => url.includes("/apis/search/v2")));
+    assert.ok(requested.some(url => url.includes("now.core.api.espn.com/v1/sports/news")));
   } finally { globalThis.fetch = originalFetch; }
 });
 
@@ -558,7 +558,7 @@ test("NBA automatic roster scan requests player game logs for both teams", async
     if (value.endsWith("/teams/2/schedule")) return new Response(JSON.stringify({ team: { id: "2", displayName: "Boston Celtics" }, events: [] }), { status: 200 });
     if (value.endsWith("/teams/1/roster")) return new Response(JSON.stringify({ athletes: players["1"] }), { status: 200 });
     if (value.endsWith("/teams/2/roster")) return new Response(JSON.stringify({ athletes: players["2"] }), { status: 200 });
-    if (value.includes("/apis/search/v2")) return new Response(JSON.stringify({ results: [{ title: "Matchup search result" }] }), { status: 200 });
+    if (value.includes("now.core.api.espn.com/v1/sports/news")) return new Response(JSON.stringify({ results: [{ title: "Matchup search result" }] }), { status: 200 });
     if (value.includes("/teams/1/news?") || value.includes("/teams/2/news?")) return new Response(JSON.stringify({ articles: [{ headline: "Team news item" }] }), { status: 200 });
     if (value.includes("/athletes/") && value.includes("/gamelog")) { requestedLogs.push(value); return new Response(JSON.stringify(logPayload), { status: 200 }); }
     throw new Error("Unexpected ESPN request: " + value);
@@ -575,7 +575,7 @@ test("NBA automatic roster scan requests player game logs for both teams", async
     assert.equal(body.playerGameLogs["101"][0].stats["general.points"], "24");
     assert.equal(body.researchPicks.length, 3);
     assert.ok(body.researchPicks.every(pick => pick.source === "ESPN public athlete game logs"));
-    assert.equal(body.researchSources.search.available, true);
+    assert.equal(body.researchSources.leagueNews.available, true);
     assert.equal(body.researchSources.teamNews.available, true);
   } finally { globalThis.fetch = originalFetch; }
 });
@@ -595,7 +595,7 @@ test("historical H2H falls back to completed ESPN season schedules when the seri
     if (value.includes("/teams/1/schedule?season=2024")) return new Response(JSON.stringify({ team: { id: "1", displayName: "Atlanta Hawks" }, events: [{ id: "l1", date: "2024-01-01T00:00:00Z", competitions: [{ status: { type: { completed: true, state: "post" } }, competitors: [{ team: { id: "1", displayName: "Atlanta Hawks" }, score: "90", winner: false }, { team: { id: "2", displayName: "Boston Celtics" }, score: "100", winner: true }] }] }] }), { status: 200 });
     if (value.includes("/teams/1/schedule?season=")) return new Response(JSON.stringify({ team: { id: "1", displayName: "Atlanta Hawks" }, events: [] }), { status: 200 });
     if (value.includes("/teams/2/news?") || value.includes("/teams/1/news?")) return new Response(JSON.stringify({ articles: [] }), { status: 200 });
-    if (value.includes("/apis/search/v2")) return new Response(JSON.stringify({ results: [] }), { status: 200 });
+    if (value.includes("now.core.api.espn.com/v1/sports/news")) return new Response(JSON.stringify({ results: [] }), { status: 200 });
     throw new Error("Unexpected ESPN request: " + value);
   };
   try {
