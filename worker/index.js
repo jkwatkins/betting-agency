@@ -448,8 +448,8 @@ function csvNumber(value) {
 }
 async function getNFLVersePlayerLogs(players, year=new Date().getUTCFullYear()) {
   const cache=nflverseCache.get(year);
-  let rowsByPlayer=cache&&Date.now()-cache.at<NFLVERSE_CACHE_MS?cache.rowsByPlayer:null;
-  if(!rowsByPlayer){
+  let dataset=cache&&Date.now()-cache.at<NFLVERSE_CACHE_MS?cache.dataset:null;
+  if(!dataset){
     const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
     try{
       const url="https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_week_"+year+".csv";
@@ -458,13 +458,20 @@ async function getNFLVersePlayerLogs(players, year=new Date().getUTCFullYear()) 
       const csv=await response.text();
       if(csv.length>12*1024*1024)throw new Error("NFLverse weekly file exceeded the 12 MB safety limit");
       const lines=csv.split(/\r?\n/),headers=parseCsvLine(lines.shift()||"");
-      const index=Object.fromEntries(headers.map((name,i)=>[name,i]));
+      dataset={lines,headers};
+      nflverseCache.set(year,{at:Date.now(),dataset});
+    }catch(error){
+      return {available:false,error:error.name==="AbortError"?"NFLverse weekly stats timed out":error.message,rowsByPlayer:{}};
+    }finally{clearTimeout(timeout);}
+  }
+  const {lines,headers}=dataset;
+  const index=Object.fromEntries(headers.map((name,i)=>[name,i]));
       const pick=(cells,...names)=>{for(const name of names){const i=index[name];if(i!==undefined)return cells[i];}return "";};
-      rowsByPlayer={};
-      const wantedNames=new Set((players||[]).map(player=>normalizePersonName(player.displayName)).filter(Boolean));
+  const rowsByPlayer={};
+  const wantedNames=new Set((players||[]).map(player=>normalizePersonName(player.displayName)).filter(Boolean));
       const wantedTexts=(players||[]).map(player=>String(player.displayName||"").trim().toLowerCase()).filter(Boolean);
-      for(const line of lines){
-        if(!line)continue;
+  for(const line of lines){
+    if(!line)continue;
         const lowerLine=line.toLowerCase();
         if(!wantedTexts.some(name=>lowerLine.includes(name)))continue;
         const cells=parseCsvLine(line);
@@ -496,12 +503,7 @@ async function getNFLVersePlayerLogs(players, year=new Date().getUTCFullYear()) 
         };
         (rowsByPlayer[key] ||= []).push(row);
       }
-      for(const rows of Object.values(rowsByPlayer))rows.sort((a,b)=>b.week-a.week);
-      nflverseCache.set(year,{at:Date.now(),rowsByPlayer});
-    }catch(error){
-      return {available:false,error:error.name==="AbortError"?"NFLverse weekly stats timed out":error.message,rowsByPlayer:{}};
-    }finally{clearTimeout(timeout);}
-  }
+  for(const rows of Object.values(rowsByPlayer))rows.sort((a,b)=>b.week-a.week);
   const selected={};
   for(const player of players||[]){
     const key=normalizePersonName(player.displayName);
@@ -669,7 +671,7 @@ async function research(request) {
   }
   const [logResults, nflverseResult] = await Promise.all([
     Promise.all(logRequests.map(([key, endpoint]) => fetchJson(key, endpoint))),
-    sport === "nfl" && autoRoster ? getNFLVersePlayerLogs(autoRosterPlayers) : Promise.resolve({ available: false, error: "NFLverse supplement is NFL-only." })
+    sport === "nfl" && autoRoster ? getNFLVersePlayerLogs(autoRosterPlayers, Number(data.gameSummary?.header?.season?.year) || new Date().getUTCFullYear()) : Promise.resolve({ available: false, error: "NFLverse supplement is NFL-only." })
   ]);
   for (const [key, payload, error] of logResults) {
     if (payload) data[key] = payload;
