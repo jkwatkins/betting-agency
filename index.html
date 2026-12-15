@@ -206,6 +206,6 @@ async function runSpecialistAgents(){const button=$("agent-run"),target=$("agent
 $("agent-refresh").onclick=refreshAgentStatus;$("agent-run").onclick=runSpecialistAgents;refreshAgentStatus();render();localStorage.setItem(KEY,JSON.stringify(data));
 })();
 
-<script>
+</script><script>
 (()=>{const key='betting-agency-theme-v1',select=document.getElementById('themeSelect');if(!select)return;const apply=value=>{const theme=value==='christmas'?'christmas':'classic';document.body.dataset.theme=theme;select.value=theme;const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=theme==='christmas'?'#101713':'#160F24';try{localStorage.setItem(key,theme)}catch{}};let saved='classic';try{saved=localStorage.getItem(key)||'classic'}catch{}apply(saved);select.addEventListener('change',()=>apply(select.value));})();
-</script></script><script src="/games.js" defer></script></body></html>
+</script><script src="/games.js" defer></script></body></html>
