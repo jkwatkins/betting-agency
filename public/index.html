@@ -218,7 +218,7 @@ window.BettingAgency={
    if(existing){
     existing.researchTarget=Number(pick.target);
     if(existing.status!=="tracked"&&!existing.line)existing.target=Number(pick.target);
-    existing.source=pick.source||existing.source||"ESPN completed-game boxscores";
+    existing.source=pick.source||existing.source||(game.sport==="nba"?"ESPN completed-game boxscores":"ESPN public player game logs");
     existing.observedAt=researchData.observedAt||new Date().toISOString();
     existing.availability=pick.availability||"UNKNOWN";
     existing.injuryStatus=pick.injuryStatus||"not supplied";
