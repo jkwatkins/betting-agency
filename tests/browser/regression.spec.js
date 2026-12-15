@@ -8,6 +8,9 @@ test("Regression Bug Hunter: core product areas are present", async ({ page }) =
   await expect(page.locator("#backup")).toBeVisible();
   await expect(page.locator("#restore")).toBeVisible();
   await expect(page.locator("#agent-list")).toBeVisible();
+  await expect(page.locator("#agent-list")).toContainText("Competitor Prop Researcher");
+  await expect(page.locator("#agent-list")).toContainText("Frontend Bug Hunter");
+  await expect(page.locator("#agent-list")).toContainText("Regression Bug Hunter");
 });
 
 test("Regression Bug Hunter: refresh control stays enabled after the initial load", async ({ page }) => {
