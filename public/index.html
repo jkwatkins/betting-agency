@@ -156,6 +156,27 @@ body[data-theme="christmas"] .live-track-card{border-color:#6a875f}
   .ops-header-right{width:100%;justify-content:flex-end;flex-wrap:wrap;gap:4px}
   .theme-toggle{min-height:32px;padding:6px 9px;font-size:9px}
 }
+
+/* Mobile-first holiday header: keep the theme control inside the first viewport */
+@media(max-width:430px){
+  .ops-header{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:7px 0;min-height:0;height:auto}
+  .ops-brand{width:100%;min-width:0}
+  .ops-header-right{display:grid;width:100%;min-width:0;grid-template-columns:minmax(0,1fr) auto;align-items:center;justify-content:stretch;gap:7px}
+  .verify-header{min-width:0;justify-self:start;max-width:100%;overflow:hidden}
+  .ops-live,.ops-clock{display:none!important}
+  .theme-toggle{justify-self:end;max-width:100%;min-width:0;white-space:nowrap;font-size:10px;padding:7px 10px}
+}
+/* Original storybook winter-village atmosphere for the holiday theme */
+body[data-theme="christmas"]{background-color:#17251d;background-image:radial-gradient(ellipse at 50% 0%,rgba(111,151,173,.36),transparent 42%),radial-gradient(ellipse at 8% 24%,rgba(197,151,91,.16),transparent 28%),radial-gradient(ellipse at 92% 30%,rgba(80,130,91,.2),transparent 30%),linear-gradient(180deg,#17243a 0%,#243a42 35%,#1c3028 100%);background-attachment:fixed}
+body[data-theme="christmas"] .game-board{position:relative;isolation:isolate;overflow:hidden;padding:24px 17px 28px;margin:12px -4px 0;border:1px solid #72836b;border-radius:20px;background:linear-gradient(180deg,rgba(28,45,59,.93),rgba(31,55,42,.96));box-shadow:0 16px 42px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.15)}
+body[data-theme="christmas"] .game-board:before{content:"✦  ❄  ✧  ❄  ✦  ❄  ✧";display:block;color:#f5dfaa;letter-spacing:.55em;text-align:center;opacity:.9;font-size:13px;margin:0 0 12px}
+body[data-theme="christmas"] .game-board:after{content:"🏠     ✦     🌲     ❄     🌲     ✦     🏠";display:block;text-align:center;color:#f4d78e;font-size:19px;letter-spacing:.16em;padding-top:17px;opacity:.9}
+body[data-theme="christmas"] .game-board h1{color:#fff2d6;text-shadow:0 2px 12px rgba(0,0,0,.45)}
+body[data-theme="christmas"] .game-card,body[data-theme="christmas"] .research-pick,body[data-theme="christmas"] .live-track-card{border-color:#718263;box-shadow:0 8px 24px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.1)}
+body[data-theme="christmas"] .game-card{background:linear-gradient(155deg,#385542,#233a30)}
+body[data-theme="christmas"] .game-card:hover{border-color:#f2d28a}
+@media(max-width:430px){body[data-theme="christmas"] .game-board{padding:19px 11px 22px;margin-left:0;margin-right:0}body[data-theme="christmas"] .game-board:after{font-size:15px;letter-spacing:.05em}}
+
 </style></head>
 <body>
 <main><header class="ops-header"><div class="ops-brand"><span class="ops-mark">B</span><span><b>BETTING <i>AGENCY</i></b><small>SPORTS RESEARCH · COMMAND CENTER</small></span></div><div class="ops-header-right"><span class="verify-header"><span class="verify-icon">✓</span><span>VERIFY FIRST</span><i class="verify-divider"></i><b>BET SECOND</b></span><span class="ops-live"><i></i> ESPN LIVE DATA</span><button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to Pooh Christmas theme">🎄 Try Pooh Christmas</button></div></header>
