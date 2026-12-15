@@ -132,5 +132,5 @@ test('today-scoped ESPN response is trusted without a second browser timezone fi
   const app = boot(false, [crossBoundary]);
   await new Promise(resolve => setImmediate(resolve));
   assert.match(app.get('game-grid').innerHTML, /Boundary Home/);
-  assert.ok(app.calls.some(url => /\/api\/games\\?sport=all&date=\\d{8}&days=0/.test(url)));
+  assert.ok(app.calls.some(url => /\/api\/games\?sport=all&date=\d{8}&days=0/.test(url)));
 });
