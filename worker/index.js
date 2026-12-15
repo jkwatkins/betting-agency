@@ -422,7 +422,7 @@ function extractRosterAthletes(payload) {
     const id = node.id || node.athlete?.id;
     const name = node.fullName || node.displayName || node.athlete?.fullName || node.athlete?.displayName;
     const position = node.position?.abbreviation || node.position?.name || node.athlete?.position?.abbreviation || "";
-    if (id && name && /^\\d{1,12}$/.test(String(id))) found.set(String(id), { id: String(id), displayName: name, position: String(position).toUpperCase() });
+    if (id && name && /^\d{1,12}$/.test(String(id))) found.set(String(id), { id: String(id), displayName: name, position: String(position).toUpperCase() });
     for (const [key, value] of Object.entries(node)) if (key !== "team" && key !== "links") walk(value);
   };
   walk(payload);
@@ -437,7 +437,8 @@ async function research(request) {
   const playerIds = [...new Set((url.searchParams.get("players") || "").split(",").map(x => x.trim()).filter(x => /^\d{1,12}$/.test(x)))].slice(0, 8);
   const playerNames = [...new Set((url.searchParams.get("playerNames") || "").split("|").map(x => x.trim()).filter(x => x.length > 1 && x.length <= 80))].slice(0, 8);
   const teamIds = [...new Set((url.searchParams.get("teams") || "").split(",").map(x => x.trim()).filter(x => /^\d{1,12}$/.test(x)))].slice(0, 2);
-  const autoRoster = url.searchParams.get("autoPlayers") === "1";\n  const cacheKey = sport + ":" + event + ":" + teamIds.join(",") + ":" + playerIds.join(",") + ":" + playerNames.join("|") + ":auto=" + autoRoster;
+  const autoRoster = url.searchParams.get("autoPlayers") === "1";
+  const cacheKey = sport + ":" + event + ":" + teamIds.join(",") + ":" + playerIds.join(",") + ":" + playerNames.join("|") + ":auto=" + autoRoster;
   const cached = researchCache.get(cacheKey);
   if (cached && Date.now() - cached.at < RESEARCH_CACHE_MS) return json({ ...cached.body, cached: true });
   const paths = researchSportPath(sport);
