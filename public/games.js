@@ -130,7 +130,7 @@ function decidePick(index,decision){
  state.pickDecisions[index]=decision;
  const take=card.querySelector('[data-pick-action="take"]'),pass=card.querySelector('[data-pick-action="pass"]'),track=card.querySelector('[data-pick-action="track"]');
  if(decision==="take"){if(take)take.textContent="TAKEN ✓";if(pass)pass.hidden=true;if(track)track.hidden=false;const lineWrap=card.querySelector("[data-track-line-wrap]");if(lineWrap)lineWrap.hidden=false;card.classList.add("swipe-take");}
- else {if(card)card.hidden=true;state.pickDecisions[index]="pass";const next=card?.nextElementSibling;if(next)next.scrollIntoView({behavior:"smooth",block:"nearest",inline:"start"});}
+ else {state.pickDecisions[index]="pass";if(pass)pass.textContent="PASSED ✓";if(take)take.hidden=true;if(track)track.hidden=true;card.classList.add("swipe-pass");}
 }
 function trackSelectedPick(index){
  const pick=state.currentPicks[index],game=state.selected;
@@ -201,8 +201,13 @@ async function refreshTrackedLive(){
 }
 function marketMetric(stats,market,sport){
  const text=String(market||"").toLowerCase().replace(/[_-]+/g," ");
- const get=keys=>{for(const key of keys){const value=stats[key];if(value!==undefined&&value!==null&&value!==""&&Number.isFinite(Number(value)))return Number(value);}return null;};
- const p=get(["general.points","points","PTS"]),r=get(["general.rebounds","rebounds","REB"]),a=get(["general.assists","assists","AST"]);
+ const get=keys=>{
+  for(const key of keys){const value=stats[key];if(value!==undefined&&value!==null&&value!==""&&Number.isFinite(Number(value)))return Number(value);}
+  const normalized=keys.map(key=>String(key).toLowerCase().split(".").pop().replace(/[^a-z0-9]/g,""));
+  for(const [name,value] of Object.entries(stats||{})){const tail=String(name).toLowerCase().split(".").pop().replace(/[^a-z0-9]/g,"");if(normalized.includes(tail)&&value!==""&&value!==null&&Number.isFinite(Number(value)))return Number(value);}
+  return null;
+ };
+ const p=get(["general.points","points","PTS","scoring.points"]),r=get(["general.rebounds","rebounds","REB"]),a=get(["general.assists","assists","AST"]);
  if(text.includes("pra")||(text.includes("points")&&text.includes("rebounds")&&text.includes("assists")))return p===null||r===null||a===null?null:p+r+a;
  if(text.includes("pr")&&text.includes("points")&&text.includes("rebounds"))return p===null||r===null?null:p+r;
  if(text.includes("pa")&&text.includes("points")&&text.includes("assists"))return p===null||a===null?null:p+a;
@@ -220,15 +225,15 @@ function marketMetric(stats,market,sport){
   text.includes("points")||text==="pts"?["general.points","points","PTS"]:
   text.includes("rebound")||text==="reb"?["general.rebounds","rebounds","REB"]:
   text.includes("assist")||text==="ast"?["general.assists","assists","AST"]:
-  text.includes("steal")?["general.steals","steals","STL"]:
-  text.includes("block")?["general.blocks","blocks","BLK"]:
-  text.includes("three")||text.includes("3 pointer")?["general.threePointFieldGoalsMade","threePointFieldGoalsMade","3PT","3PM"]:
+  text.includes("steal")?["general.steals","defensive.steals","steals","STL"]:
+  text.includes("block")?["general.blocks","defensive.blocks","blocks","BLK"]:
+  text.includes("three")||text.includes("3 pointer")||text.includes("3pm")?["general.threePointFieldGoalsMade","offensive.threePointFieldGoalsMade","threePointFieldGoalsMade","threePointersMade","FG3M","3PT","3PM"]:
   [];
  for(const key of aliases){const value=get([key]);if(value!==null)return value;}
  return null;
 }
 function buildFreeResearchPicks(data,game){
- const markets=game.sport==="nba"?["points","rebounds","assists","three pointers made","points rebounds assists"]:["passing yards","passing touchdowns","rushing yards","rushing attempts","receiving yards","receptions","targets"];
+ const markets=game.sport==="nba"?["points","rebounds","assists","three pointers made","points rebounds assists","points + rebounds","points + assists","rebounds + assists","steals","blocks"]:["passing yards","passing touchdowns","rushing yards","rushing attempts","receiving yards","receptions","targets"];
  const candidates=[];
  for(const player of data?.resolvedPlayers||[]){
   if(player.status!=="exact_match"||!player.id)continue;
@@ -277,7 +282,7 @@ function renderFreeResearchPicks(data,game){
   const nflverse=sources.nflverse?.available?"NFLverse connected":(sources.nflverse?.error||"NFLverse unavailable");
   return '<div class="notice"><b>NOT ENOUGH VERIFIED PLAYER DATA</b><p>The research engines ran, but no player/market combination cleared the minimum sample and consistency rules. The page will not fill the top-three board with weak recommendations. '+esc(espn)+' · '+esc(nflverse)+'. The page will not invent players, stats, or sportsbook lines.</p></div>';
  }
- const sourceNames=[sources.espn?.available?"ESPN game, injury and team-context feed":null,sources.nflverse?.available?"NFLverse independent weekly player-stat feed":null].filter(Boolean);
+ const sourceNames=[sources.espn?.available?"ESPN game, injury and player-stat feed":null,sources.search?.available?"ESPN sports search":null,sources.teamNews?.available?"ESPN team news":null,sources.nflverse?.available?"NFLverse independent weekly player-stat feed":null].filter(Boolean);
  const cards=picks.slice(0,3).map((pick,index)=>{
   const take=(pick.availability===undefined||pick.availability==="CLEAR")&&pick.hits>=Math.ceil(pick.total*.8);
   const status="RECOMMENDED";
@@ -287,7 +292,7 @@ function renderFreeResearchPicks(data,game){
   const availability=pick.injuryStatus?" · Injury status: "+pick.injuryStatus:"";
   return '<article class="research-pick" data-pick-card="'+index+'"><div class="pick-heading"><span class="pick-number">PICK '+(index+1)+'</span><span class="badge approved">RECOMMENDED</span></div><h3>'+esc(pick.player)+'</h3><p class="pick-market">'+esc(marketLabel(pick.market))+'</p><div class="pick-target">'+esc(pick.side)+' '+esc(pick.target)+' <small>research threshold · not a sportsbook line</small></div><div class="pick-stats"><span><b>'+Number(pick.average).toFixed(1)+'</b><small>Recent avg</small></span><span><b>'+pick.hits+'/'+pick.total+'</b><small>Cleared threshold</small></span><span><b>'+esc((pick.values||[]).join(" · "))+'</b><small>Recent game logs</small></span></div><p class="pick-reason">'+esc(pick.reason||("Recent trend: "+(pick.trend>=0?"up":"down")+"; sample average "+Number(pick.average).toFixed(1)+"."))+'</p><p class="pick-caution">'+esc(targetRule)+esc(availability)+esc(opponents)+'</p><p class="muted">Source: '+esc(source)+'</p><label class="track-line-label" data-track-line-wrap="'+index+'" hidden>Actual sportsbook line<input type="number" step="0.5" data-pick-line="'+index+'" value="'+esc(pick.target)+'"></label><div class="pick-actions"><button class="take-action" data-pick-action="take" data-pick-index="'+index+'">TAKE</button><button class="pass-action" data-pick-action="pass" data-pick-index="'+index+'">PASS</button><button class="track-action" data-pick-action="track" data-pick-index="'+index+'" hidden>KEEP TRACK</button></div></article>';
  }).join("");
- return '<div class="pick-intro"><b>TOP 3 RESEARCH-RANKED PLAYER PROPS</b><p>These are the strongest verified recommendations that cleared the research filter. Swipe right to TAKE or left to PASS. After taking one, tap KEEP TRACK to add its live progress to your tracker.</p><p class="muted">Research engines: '+esc(sourceNames.join(" + ")||"ESPN public data")+'. No paid props feed or invented odds.</p></div><div class="research-picks">'+cards+'</div>';
+ return '<div class="pick-intro"><b>TOP 3 RESEARCH-RANKED PROPS</b><p>These are the strongest verified recommendations that cleared the research filter. Scroll horizontally through picks 1, 2 and 3. TAKE or PASS each pick explicitly; KEEP TRACK follows a pick during the game.</p><p class="muted">Research engines: '+esc(sourceNames.join(" + ")||"ESPN public data")+'. No paid props feed or invented odds.</p></div><div class="research-picks">'+cards+'</div>';
 }
 function playerFormHtml(prop,researchData){
  if(!researchData)return '<small>Recent form unavailable: ESPN research feed did not return.</small>';
@@ -417,14 +422,7 @@ $("game-detail").addEventListener("click",event=>{
  if(action==="take"||action==="pass")decidePick(index,action);
  if(action==="track")trackSelectedPick(index);
 });
-$("game-detail").addEventListener("touchstart",event=>{
- const card=event.target.closest("[data-pick-card]");if(card)card.dataset.touchStart=String(event.changedTouches[0].clientX);
-},{passive:true});
-$("game-detail").addEventListener("touchend",event=>{
- const card=event.target.closest("[data-pick-card]");if(!card)return;
- const start=Number(card.dataset.touchStart),delta=event.changedTouches[0].clientX-start;
- if(Math.abs(delta)>55)decidePick(Number(card.dataset.pickCard),delta>0?"take":"pass");
-},{passive:true});
+// Horizontal scrolling is navigation only; TAKE and PASS require explicit button taps.
 $("game-refresh").addEventListener("click",loadGames);
 $("game-sport-filters").addEventListener("click",event=>{const button=event.target.closest("[data-game-sport]");if(!button)return;state.sport=button.dataset.gameSport;$("game-sport-filters").querySelectorAll("button").forEach(b=>b.classList.toggle("selected",b===button));renderGames()});
 $("game-grid").addEventListener("click",event=>{const button=event.target.closest("[data-game-id]");if(button)openGame(button.dataset.gameId)});
