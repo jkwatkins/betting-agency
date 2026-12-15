@@ -22,7 +22,7 @@ function renderGames(){
 async function loadGames(){
  if(state.loading)return;state.loading=true;state.todayKey=localDateKey();$("game-status").textContent="Loading today’s games and the next scheduled game day…";$("game-refresh").disabled=true;
  try{
-  const response=await fetch("/api/games?sport=all&days=7",{cache:"no-store"});const body=await response.json();if(!response.ok)throw new Error(body.error||"Schedule request failed.");
+  const response=await fetch("/api/games?sport=all&date="+state.todayKey+"&days=7",{cache:"no-store"});const body=await response.json();if(!response.ok)throw new Error(body.error||"Schedule request failed.");
   state.events=Array.isArray(body.events)?body.events:[];renderGames();
   const visible=state.events.filter(g=>(g.status==="live"||g.status==="upcoming")&&(state.sport==="all"||g.sport===state.sport));
   const live=visible.filter(g=>g.status==="live").length,upcoming=visible.filter(g=>g.status==="upcoming").length;
