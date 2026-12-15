@@ -1,0 +1,37 @@
+import { test, expect } from "@playwright/test";
+
+test("Frontend Bug Hunter: game center and mobile layout", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page).toHaveTitle(/Betting Agency/i);
+  await expect(page.locator("#game-board")).toBeVisible();
+  await expect(page.locator("#game-grid")).toBeVisible();
+  await expect(page.locator("#game-refresh")).toBeVisible();
+  await page.getByRole("button", { name: "NBA", exact: true }).click();
+  await expect(page.locator('[data-game-sport="nba"]')).toHaveClass(/selected/);
+  const dimensions = await page.evaluate(() => {
+    const viewport = document.documentElement.clientWidth;
+    const offenders = [...document.querySelectorAll("body *")].map(element => {
+      const rect = element.getBoundingClientRect();
+      return {
+        tag: element.tagName,
+        id: element.id,
+        className: typeof element.className === "string" ? element.className : "",
+        left: Math.round(rect.left),
+        right: Math.round(rect.right),
+        width: Math.round(rect.width),
+        scrollWidth: element.scrollWidth,
+        clientWidth: element.clientWidth
+      };
+    }).filter(item => item.right > viewport + 1 || item.left < -1).slice(0, 20);
+    return { viewport, page: document.documentElement.scrollWidth, offenders };
+  });
+  expect(dimensions.page, JSON.stringify(dimensions.offenders)).toBeLessThanOrEqual(dimensions.viewport + 1);
+});
+
+test("Frontend Bug Hunter: league filters remain usable at desktop width", async ({ page }) => {
+  await page.setViewportSize({ width: 1365, height: 900 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "NFL", exact: true }).click();
+  await expect(page.locator('[data-game-sport="nfl"]')).toHaveClass(/selected/);
+});
