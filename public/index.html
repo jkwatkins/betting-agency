@@ -90,6 +90,35 @@ footer{border-color:var(--line);color:#8f80a1}
 @media(max-width:390px){.ops-clock{display:none}.ops-brand small{letter-spacing:.08em}}
 
 .form-mark{display:inline-grid;place-items:center;vertical-align:middle;margin-left:6px;width:19px;height:19px;border-radius:50%;font-size:13px;font-weight:900}.form-positive{background:#15372d;color:#62d6a4}.form-negative{background:#3c2029;color:#ff7185}.form-unknown{background:#342a40;color:#a99bbd}.recommendation-card{border-color:#4a3860}.recommendation-card .meta{line-height:1.5}
+
+.team-form-card{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:13px;margin:10px 0}
+.team-form-head{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.team-form-head b{font-size:13px;color:var(--text)}
+.team-form-head span{font-size:10px;color:var(--gold);font-weight:700}
+.recent-results{display:flex;gap:7px;overflow-x:auto;padding:6px 0 2px}
+.result-chip{display:grid;grid-template-columns:auto;gap:2px;min-width:68px;padding:7px 8px;border-radius:8px;background:#241a32;border:1px solid var(--line);text-align:center}
+.result-chip b{font-size:10px}.result-chip span{font-size:9px;color:var(--muted);white-space:nowrap}.result-chip small{font-size:10px;color:var(--text)}
+.result-W{border-color:#28644f;background:#142b27}.result-W b{color:var(--green)}
+.result-L{border-color:#663442;background:#2c1923}.result-L b{color:var(--red)}
+.pick-intro{padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);margin:10px 0}
+.pick-intro b{color:var(--gold);font-size:12px;letter-spacing:.7px}
+.pick-intro p{margin:5px 0 0;color:var(--muted);font-size:11px;line-height:1.6}
+.research-picks{display:grid;gap:10px}
+.research-pick{border:1px solid var(--line);border-radius:12px;padding:14px;background:linear-gradient(145deg,#201832,#151020)}
+.pick-heading{display:flex;justify-content:space-between;align-items:center}
+.pick-number{font-size:10px;font-weight:800;letter-spacing:1px;color:var(--gold)}
+.research-pick h3{font-size:17px;margin:10px 0 0}
+.pick-market{font-size:11px;color:var(--muted);margin:2px 0 10px}
+.pick-target{font-size:18px;font-weight:800;color:var(--green);margin:8px 0}
+.pick-target small{font-size:9px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.8px}
+.pick-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.pick-stats span{min-width:0;padding:8px;background:#110c1b;border:1px solid var(--line);border-radius:8px}
+.pick-stats b{display:block;font-size:13px;overflow-wrap:anywhere}
+.pick-stats small{display:block;color:var(--muted);font-size:9px;margin-top:3px}
+.pick-reason,.pick-caution{font-size:10px;line-height:1.55;margin:9px 0 0;color:#d8cde4}
+.pick-caution{color:var(--gold)}
+@media(max-width:700px){.pick-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.pick-stats span:last-child{grid-column:1/-1}}
+
 </style></head>
 <body>
 <main><header class="ops-header"><div class="ops-brand"><span class="ops-mark">B</span><span><b>BETTING <i>AGENCY</i></b><small>SPORTS RESEARCH · COMMAND CENTER</small></span></div><div class="ops-header-right"><span class="ops-live"><i></i> ESPN LIVE DATA</span></div></header>
@@ -186,32 +215,4 @@ refreshFeedStatus();
 const roles=[["01","Product Architect","Product scope, user journeys and roadmap."],["02","Frontend Engineer","Responsive screens, interaction design and accessibility."],["03","Backend Engineer","Secure services, business logic and API boundaries."],["04","Data Engineer","Ingestion, normalization, timestamps and provenance."],["05","Sports Data Researcher","Trustworthy data sources, coverage and limitations."],["06","Odds & Market Researcher","Sportsbook markets, price history and source terms."],["07","Matchup Analyst","Opponent tendencies, pace, scheme and matchup context."],["08","Player Usage Analyst","Snaps, routes, minutes, touches, targets and opportunity."],["09","Injury & Availability","Practice reports, official status and role changes."],["10","Recent Form Analyst","Recent performance with context and sample size."],["11","Data & Trends Analyst","Relevant splits and historical data without cherry-picking."],["12","Line & Odds Auditor","Exact market, sportsbook line, price and timestamp."],["13","News & Source Checker","Source quality, freshness and conflicting reports."],["14","Risk & Correlation Analyst","Exposure and correlated outcomes across a slip."],["15","Contrarian Reviewer","Builds the strongest evidence-based case against a pick."],["16","Responsible Betting & Compliance","User protection, disclosures and jurisdiction safeguards."],["17","Security & Privacy Engineer","Authentication, authorization, secrets and data minimization."],["18","QA & Accessibility Engineer","Core-flow tests, mobile layouts and accessible interaction."],["19","Performance & Reliability Engineer","Speed, failure handling, monitoring and recovery."],["20","Performance Auditor / Head Analyst","Settled results, methodology quality and final review."]];$("agent-list").innerHTML=roles.map(x=>'<div class="item"><b>'+x[0]+' · '+x[1]+'</b><p class="meta">'+x[2]+'</p></div>').join("");render();localStorage.setItem(KEY,JSON.stringify(data));
 })();
 </script><script src="/games.js" defer></script></body></html>
-<style>
-.team-form-card{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:13px;margin:10px 0}
-.team-form-head{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
-.team-form-head b{font-size:13px;color:var(--text)}
-.team-form-head span{font-size:10px;color:var(--gold);font-weight:700}
-.recent-results{display:flex;gap:7px;overflow-x:auto;padding:6px 0 2px}
-.result-chip{display:grid;grid-template-columns:auto;gap:2px;min-width:68px;padding:7px 8px;border-radius:8px;background:#241a32;border:1px solid var(--line);text-align:center}
-.result-chip b{font-size:10px}.result-chip span{font-size:9px;color:var(--muted);white-space:nowrap}.result-chip small{font-size:10px;color:var(--text)}
-.result-W{border-color:#28644f;background:#142b27}.result-W b{color:var(--green)}
-.result-L{border-color:#663442;background:#2c1923}.result-L b{color:var(--red)}
-.pick-intro{padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);margin:10px 0}
-.pick-intro b{color:var(--gold);font-size:12px;letter-spacing:.7px}
-.pick-intro p{margin:5px 0 0;color:var(--muted);font-size:11px;line-height:1.6}
-.research-picks{display:grid;gap:10px}
-.research-pick{border:1px solid var(--line);border-radius:12px;padding:14px;background:linear-gradient(145deg,#201832,#151020)}
-.pick-heading{display:flex;justify-content:space-between;align-items:center}
-.pick-number{font-size:10px;font-weight:800;letter-spacing:1px;color:var(--gold)}
-.research-pick h3{font-size:17px;margin:10px 0 0}
-.pick-market{font-size:11px;color:var(--muted);margin:2px 0 10px}
-.pick-target{font-size:18px;font-weight:800;color:var(--green);margin:8px 0}
-.pick-target small{font-size:9px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.8px}
-.pick-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.pick-stats span{min-width:0;padding:8px;background:#110c1b;border:1px solid var(--line);border-radius:8px}
-.pick-stats b{display:block;font-size:13px;overflow-wrap:anywhere}
-.pick-stats small{display:block;color:var(--muted);font-size:9px;margin-top:3px}
-.pick-reason,.pick-caution{font-size:10px;line-height:1.55;margin:9px 0 0;color:#d8cde4}
-.pick-caution{color:var(--gold)}
-@media(max-width:700px){.pick-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.pick-stats span:last-child{grid-column:1/-1}}
-</style>
+
