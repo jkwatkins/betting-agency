@@ -35,3 +35,25 @@ test("Regression Bug Hunter: tracked player props remain visible after reload", 
   await expect(page.locator("#live-tracking-list")).toContainText("Test Player");
   await expect(page.locator("#live-tracking-list")).toContainText("TRACKING");
 });
+
+
+test("Regression Bug Hunter: completed games are marked final when player stats are temporarily unavailable", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("betting-agency-data-v1", JSON.stringify({
+      research: [{ id: "completed-game-regression", subject: "Final Test Player", market: "Points", side: "OVER", line: "19.5", target: 19.5, sport: "nba", matchup: "Away at Home", status: "tracked", eventId: "completed-game", playerId: "player-1", currentStat: 0 }],
+      wagers: [], recommendations: [], audit: []
+    }));
+  });
+  await page.route("**/api/games*", route => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({ events: [{ id: "completed-game", sport: "nba", status: "completed", home: { id: "h", name: "Home", abbreviation: "H", score: "100" }, away: { id: "a", name: "Away", abbreviation: "A", score: "99" }, startTime: "2026-12-15T20:00:00Z" }], errors: {}, observedAt: "2026-12-15T23:00:00Z" })
+  }));
+  await page.route("**/api/live/player-stats*", route => route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "Temporary stats outage" }) }));
+  await page.goto("/");
+  await page.waitForFunction(() => {
+    const saved = JSON.parse(localStorage.getItem("betting-agency-data-v1") || "{}");
+    return saved.research?.some(item => item.id === "completed-game-regression" && item.gameStatus === "completed");
+  });
+  await expect(page.locator("#live-tracking-list")).toContainText("FINAL · STATS PENDING");
+});
