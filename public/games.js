@@ -277,7 +277,7 @@ function renderFreeResearchPicks(data,game){
  const seenPlayers=new Set();
  const picks=[...primaryPicks,...fallbackPicks].filter(pick=>{
   const available=pick.availability===undefined||pick.availability==="CLEAR";
-  const strong=Number(pick.total)>0&&Number(pick.hits)>=Math.ceil(Number(pick.total)*.8);
+  const strong=Number(pick.total)>0&&Number(pick.hits)>=Math.ceil(Number(pick.total)*.66);
   const playerKey=normalizePlayerName(pick.player);
   if(!available||!strong||!playerKey||seenPlayers.has(playerKey))return false;
   seenPlayers.add(playerKey);return true;
