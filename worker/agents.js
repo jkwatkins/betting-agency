@@ -89,7 +89,7 @@ function runChecks(items) {
       ? result("review","Required quote fields are present; the exact price must still be confirmed in the user's sportsbook.")
       : result("blocked","A quote cannot be treated as verified until line, market, sportsbook, price and timestamp are all present.",["line","market","sportsbook","price","observedAt"])],
     ["news-source-checker", inspected.some(x => x.searchEvidence || x.newsEvidence)
-      ? result("review","ESPN matchup-search and/or team-news evidence is attached; verify headline relevance, publication freshness and injury implications.")
+      ? result("review","ESPN league-news and/or team-news evidence is attached; verify headline relevance, publication freshness and injury implications.")
       : inspected.some(x => x.source && x.timestamp)
       ? result("review","Source and timestamp fields exist, but no search/news evidence was attached; publication freshness and source credibility need manual review.")
       : result("needs_data","No timestamped source is attached.")],
