@@ -24,7 +24,7 @@ async function loadGames(){
 }
 function providerTeamAliases(team){
  const name=String(team?.name||"").trim();
- const words=name.split(/\\s+/).filter(Boolean);
+ const words=name.split(/\s+/).filter(Boolean);
  const aliases=[name,team?.abbreviation];
  if(words.length>1){
   aliases.push(words[words.length-1]);
