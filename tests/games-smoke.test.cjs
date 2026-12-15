@@ -65,7 +65,7 @@ function boot(configured = false) {
     if (String(url).startsWith('/api/fanduel/props')) return {
       ok: true, json: async () => ({
         source: 'Test props feed', sampleMode: !configured, fetchedAt: '2026-12-14T17:00:00Z',
-        data: configured ? [{ event_id: 'fd-event-1', event: 'Live Away at Live Home', player: 'Test Player', stat: 'rushing_yards', line: 42.5 }] : [{ event_id: 'live-1', player: 'Test Player', stat: 'rushing_yards', line: 42.5 }, { event_id: 'provider-event-77', event: 'Live Away at Live Home', player: 'Matchup Player', stat: 'passing_yards', line: 245.5 }]
+        data: configured ? [{ player: 'Test Player', stat: 'rushing_yards', line: 42.5 }] : [{ event_id: 'live-1', player: 'Test Player', stat: 'rushing_yards', line: 42.5 }, { event_id: 'provider-event-77', event: 'Live Away at Live Home', player: 'Matchup Player', stat: 'passing_yards', line: 245.5 }]
       })
     };
     throw new Error('Unexpected request: ' + url);
@@ -130,6 +130,8 @@ test('configured player feed resolves nickname-only events with date-only start 
   const detail = app.get('game-detail').innerHTML;
   assert.match(detail, /Test Player/);
   assert.match(detail, /Exact sportsbook event matched/);
+  assert.match(detail, /TOP RESEARCH LEAN/);
+  assert.match(detail, /42\.5/);
   assert.ok(app.calls.some(url => url.startsWith('/api/fanduel/events')));
   assert.ok(app.calls.some(url => url.includes('event_id=fd-event-1')));
 });
