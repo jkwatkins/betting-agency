@@ -893,7 +893,7 @@ async function research(request) {
   const teamSchedules = Object.fromEntries(teamIds.filter(id => data["teamSchedule:" + id]).map(id => [id, normalizeTeamSchedule(data["teamSchedule:" + id], id)]));
   let boxscoreGameIds = [];
   let boxscoreGamesReturned = 0;
-  if (sport === "nba" && autoRoster) {
+  if (sport === "nba" && teamIds.length === 2) {
     boxscoreGameIds = [...new Set(teamIds.flatMap(id=>(teamSchedules[id]?.games||[]).filter(game=>game.completed&&(game.eventId||game.id)).slice(0,5).map(game=>String(game.eventId||game.id))))];
     const boxscoreResults = await Promise.all(boxscoreGameIds.map(eventId=>fetchJson("boxscore:"+eventId,siteBase+"/summary?event="+eventId)));
     for (const [key,payload,error] of boxscoreResults) {
@@ -1012,7 +1012,7 @@ async function research(request) {
       gameSummary: Boolean(data.gameSummary),
       injuries: Boolean(data.injuries),
       playerLogsRequested: sport==="nba" ? boxscoreGameIds.length : playerIds.length + playerNames.length + autoRosterPlayers.length,
-      playerLogsReturned: sport==="nba" ? autoRosterPlayers.filter(player=>(playerGameLogs[player.id]||[]).length>0).length : Object.keys(playerLogs).length,
+      playerLogsReturned: sport==="nba" ? (autoRosterPlayers.length ? autoRosterPlayers : resolvedPlayers).filter(player=>(playerGameLogs[player.id]||[]).length>0).length : Object.keys(playerLogs).length,
       boxscorePlayerIdsReturned: Object.keys(playerGameLogs).length,
       boxscoreGamesRequested: boxscoreGameIds.length,
       boxscoreGamesReturned,
