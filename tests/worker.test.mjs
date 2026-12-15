@@ -485,3 +485,48 @@ test("provider event lookup requires a key and caches event IDs for game matchin
     assert.equal(authHeader, "Bearer test-secret");
   } finally { globalThis.fetch = originalFetch; }
 });
+
+
+test("historical ESPN head-to-head series is requested and returned with the game research", async () => {
+  const originalFetch = globalThis.fetch;
+  const requested = [];
+  globalThis.fetch = async url => {
+    const value = String(url); requested.push(value);
+    if (value.includes("/summary?event=")) return new Response(JSON.stringify({ header: { id: "991" } }), { status: 200 });
+    if (value.endsWith("/injuries")) return new Response(JSON.stringify({ injuries: [] }), { status: 200 });
+    if (value.endsWith("/teams/1/schedule")) return new Response(JSON.stringify({ team: { id: "1", displayName: "Atlanta Hawks" }, events: [] }), { status: 200 });
+    if (value.endsWith("/teams/2/schedule")) return new Response(JSON.stringify({ team: { id: "2", displayName: "Boston Celtics" }, events: [] }), { status: 200 });
+    if (value.includes("/teams/1/series/vs-opponent/2")) return new Response(JSON.stringify({ record: { wins: 34, losses: 28, ties: 1, summary: "34-28-1" } }), { status: 200 });
+    throw new Error("Unexpected ESPN request: " + value);
+  };
+  try {
+    const response = await worker.fetch(new Request("https://example.workers.dev/api/research/game?sport=nba&event=991&teams=1,2"), { ASSETS: assetStub });
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.ok(requested.some(url => url.includes("/teams/1/series/vs-opponent/2")));
+    assert.equal(body.headToHead.available, true);
+    assert.equal(body.headToHead.summary, "34-28-1");
+    assert.equal(body.coverage.historicalHeadToHeadAvailable, true);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("ESPN live player stats endpoint maps boxscore labels to tracked prop metrics", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async url => {
+    assert.match(String(url), /football\\/nfl\\/summary\\?event=12345/);
+    return new Response(JSON.stringify({
+      header: { competitions: [{ status: { type: { state: "in", period: 2, displayClock: "08:12" } } }] },
+      boxscore: { players: [{ statistics: [{ labels: ["REC", "YDS"], names: ["receptions", "receivingYards"], athletes: [
+        { athlete: { id: "777" }, stats: ["4", "51"] }
+      ] }] }] }
+    }), { status: 200 });
+  };
+  try {
+    const response = await worker.fetch(new Request("https://example.workers.dev/api/live/player-stats?sport=nfl&event=12345&players=777"), { ASSETS: assetStub });
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.status, "in");
+    assert.equal(body.statsByPlayer["777"].receptions, 4);
+    assert.equal(body.statsByPlayer["777"].receivingYards, 51);
+  } finally { globalThis.fetch = originalFetch; }
+});
