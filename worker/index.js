@@ -695,7 +695,7 @@ async function research(request) {
   }
   const [logResults, nflverseResult] = await Promise.all([
     Promise.all(logRequests.map(([key, endpoint]) => fetchJson(key, endpoint))),
-    sport === "nfl" && autoRoster ? getNFLVersePlayerLogs(autoRosterPlayers, Number(data.gameSummary?.header?.season?.year) || new Date().getUTCFullYear()) : Promise.resolve({ available: false, error: "NFLverse supplement is NFL-only." })
+    sport === "nfl" && autoRoster ? getNFLVersePlayerLogs(autoRosterPlayers, Number(data.gameSummary?.header?.season?.year) || new Date().getUTCFullYear()) : Promise.resolve({ available: false, error: sport === "nba" ? "NBA player research uses ESPN game logs." : "NFLverse supplement is NFL-only." })
   ]);
   for (const [key, payload, error] of logResults) {
     if (payload) data[key] = payload;
@@ -789,15 +789,15 @@ async function livePlayerStats(request) {
       passingYards: ["passingyards","passyds"], passingTouchdowns: ["passingtouchdowns","passingtds","td"],
       completions: ["completions","cmp"]
     };
-    const walk = node => {
+    const walk = (node, inheritedLabels = [], inheritedNames = []) => {
       if (!node || typeof node !== "object") return;
-      if (Array.isArray(node)) { node.forEach(walk); return; }
+      if (Array.isArray(node)) { node.forEach(item => walk(item, inheritedLabels, inheritedNames)); return; }
+      const labels = node.labels || node.statistics?.labels || inheritedLabels;
+      const names = node.names || node.statistics?.names || inheritedNames;
       const athlete = node.athlete || node.player || {};
       const id = String(athlete.id || node.athleteId || "");
       const values = node.stats || node.values;
       if (wanted.has(id) && Array.isArray(values)) {
-        const labels = node.labels || node.statistics?.labels || [];
-        const names = node.names || node.statistics?.names || [];
         const stats = {};
         values.forEach((value, index) => {
           const label = normalize(labels[index]), name = normalize(names[index]);
@@ -808,7 +808,7 @@ async function livePlayerStats(request) {
         });
         statsByPlayer[id] = { ...(statsByPlayer[id] || {}), ...stats };
       }
-      for (const [key, value] of Object.entries(node)) if (key !== "athlete" && key !== "player") walk(value);
+      for (const [key, value] of Object.entries(node)) if (key !== "athlete" && key !== "player") walk(value, labels, names);
     };
     walk(payload.boxscore?.players || payload.boxscore || payload);
     return json({
