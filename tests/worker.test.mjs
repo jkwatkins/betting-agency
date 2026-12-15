@@ -158,9 +158,10 @@ test("ESPN research endpoint returns game summary and injury data with source ti
     assert.equal(body.coverage.gameSummary, true);
     assert.equal(body.coverage.injuries, true);
     assert.ok(body.observedAt);
-    assert.equal(requested.length, 2);
+    assert.equal(requested.length, 3);
     assert.ok(requested.some(url => url.includes("football/nfl/summary?event=987")));
     assert.ok(requested.some(url => url.endsWith("football/nfl/injuries")));
+    assert.ok(requested.some(url => url.includes("/apis/search/v2")));
   } finally { globalThis.fetch = originalFetch; }
 });
 
