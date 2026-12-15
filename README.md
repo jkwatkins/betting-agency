@@ -49,3 +49,9 @@ The Betting Hatter coordinates specialist workstreams; the role charter does not
 - Separate verified facts from analysis and unknowns.
 - Require challenge and risk review before a pick is approved.
 - Treat the product as research and tracking software, not a wagering execution service.
+## Game detail research display
+
+- Team form is based on ESPN team schedules; head-to-head results are limited to the historical games returned by those schedule feeds and are not labeled as an all-time franchise record.
+- Injury entries are filtered to the two teams in the selected matchup. Returning/limited availability is shown before confirmed OUT entries.
+- Weather is shown from the ESPN game summary when condition, temperature, wind, or precipitation fields are available; missing forecast fields remain explicitly unavailable.
+- Sportsbook events are matched using both teams and a time-window check when the provider supplies a start time. If the provider omits a timestamp, a two-team exact matchup can still match. Props from other games are never substituted.
