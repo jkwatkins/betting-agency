@@ -82,6 +82,7 @@ test('game board displays only live and upcoming games', async () => {
   assert.match(grid, /Next Home/);
   assert.doesNotMatch(grid, /Old Home/);
   assert.match(app.get('game-status').textContent, /1 live · 1 upcoming/);
+  assert.ok(app.calls.some(url => url.includes('days=7')));
 });
 
 test('selected game props are not promoted to picks without supporting evidence', async () => {
@@ -101,11 +102,12 @@ test('selected game props are not promoted to picks without supporting evidence'
   assert.doesNotMatch(detail, /Jalen Johnson|Atlanta Hawks/);
   assert.match(detail, /Rain/);
   assert.match(detail, /70% precipitation chance/);
-  assert.match(detail, /RECOMMENDED RESEARCH LEANS/);
-  assert.match(detail, /Only researched leans are shown below/);
+  assert.match(detail, /TOP 3 PLAYER PROP IDEAS/);
+  assert.match(detail, /research threshold, not a live sportsbook line/);
   assert.doesNotMatch(detail, /NO PICK RECOMMENDATION/);
   assert.doesNotMatch(detail, /FORM LEAN · OVER/);
-  assert.ok(app.calls.some(url => url.startsWith('/api/fanduel/props')));
+  assert.ok(app.calls.some(url => url.includes("autoPlayers=1")));
+  assert.ok(!app.calls.some(url => url.startsWith("/api/fanduel/props")));
 });
 
 test('dashboard accurately distinguishes ESPN scores from disconnected props and research feeds', () => {
@@ -120,7 +122,7 @@ test('automatic research UI has no manual player or market entry form', () => {
   assert.doesNotMatch(html, /id="feed-form"/);
 });
 
-test('configured player feed resolves nickname-only events with date-only start times', async () => {
+test('selected game automatically loads free ESPN player research without a sportsbook props API', async () => {
   const app = boot(true);
   await new Promise(resolve => setImmediate(resolve));
   app.get('game-grid').listeners.click({
@@ -128,8 +130,9 @@ test('configured player feed resolves nickname-only events with date-only start 
   });
   await new Promise(resolve => setImmediate(resolve));
   const detail = app.get('game-detail').innerHTML;
+  assert.match(detail, /TOP 3 PLAYER PROP IDEAS/);
   assert.match(detail, /Test Player/);
-  assert.match(detail, /Exact sportsbook event matched/);
-  assert.ok(app.calls.some(url => url.startsWith('/api/fanduel/events')));
-  assert.ok(app.calls.some(url => url.includes('event_id=fd-event-1')));
+  assert.ok(app.calls.some(url => url.includes('autoPlayers=1')));
+  assert.ok(!app.calls.some(url => url.startsWith('/api/fanduel/events')));
+  assert.ok(!app.calls.some(url => url.startsWith('/api/fanduel/props')));
 });
