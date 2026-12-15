@@ -305,9 +305,10 @@ function renderFreeResearchPicks(data,game){
  const sourceNames=[sources.espn?.available?"ESPN game, injury and player-stat feed":null,sources.leagueNews?.available?"ESPN league news":null,sources.teamNews?.available?"ESPN team news":null,sources.nflverse?.available?"NFLverse independent weekly player-stat feed":null].filter(Boolean);
  const cards=picks.slice(0,3).map((pick,index)=>{
   const matchedPlayer=(data.resolvedPlayers||[]).find(player=>player.status==="exact_match"&&normalizePlayerName(player.displayName||player.name)===normalizePlayerName(pick.player));
-  const rosterPlayer=(data.autoRosterPlayers||[]).find(player=>normalizePlayerName(player.displayName||player.fullName||player.name||player.athlete?.displayName||player.athlete?.fullName||player.athlete?.name)===normalizePlayerName(pick.player));
+  const rosterPlayer=(data.autoRosterPlayers||[]).find(player=>String(player.id)===String(pick.playerId||"")||normalizePlayerName(player.displayName||player.fullName||player.name||player.athlete?.displayName||player.athlete?.fullName||player.athlete?.name)===normalizePlayerName(pick.player));
   const athleteId=String(pick.playerId||matchedPlayer?.id||rosterPlayer?.id||rosterPlayer?.athlete?.id||"").replace(/[^0-9]/g,"");
-  const team=matchedPlayer?.team||rosterPlayer?.team||rosterPlayer?.athlete?.team||pick.team||{};
+  const rosterTeamId=String(pick.teamId||rosterPlayer?.teamId||"");
+  const team=(rosterTeamId&&String(game.home?.id)===rosterTeamId?game.home:rosterTeamId&&String(game.away?.id)===rosterTeamId?game.away:null)||matchedPlayer?.team||rosterPlayer?.team||rosterPlayer?.athlete?.team||pick.team||{};
   const teamCode=String(team.abbreviation||team.shortDisplayName||team.shortName||"").toLowerCase().replace(/[^a-z0-9]/g,"");
   const teamLogo=team.logo||team.logos?.[0]?.href||(teamCode?"https://a.espncdn.com/i/teamlogos/"+(game.sport==="nba"?"nba":"nfl")+"/500/"+teamCode+".png":"");
   const playerPhoto=athleteId?"https://a.espncdn.com/i/headshots/"+(game.sport==="nba"?"nba":"nfl")+"/players/full/"+athleteId+".png":"";
