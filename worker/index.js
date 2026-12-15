@@ -829,7 +829,7 @@ async function research(request) {
     const record = values.find(item => item.summary || item.displayValue || item.recordSummary || item.record || (item.wins !== undefined && item.losses !== undefined));
     if (!record) return { available: false, source: "ESPN historical series endpoint", note: "The endpoint returned data without a readable series record." };
     const rawSummary = [record.summary,record.displayValue,record.recordSummary,record.record,record.description,record.value].find(value => typeof value === "string") || null;
-    const match = rawSummary?.match(/(\\d+)\\s*[-–]\\s*(\\d+)(?:\\s*[-–]\\s*(\\d+))?/);
+    const match = rawSummary?.match(/(\d+)\s*[-–]\s*(\d+)(?:\s*[-–]\s*(\d+))?/);
     const wins = record.wins ?? (match ? Number(match[1]) : null);
     const losses = record.losses ?? (match ? Number(match[2]) : null);
     const ties = record.ties ?? (match?.[3] ? Number(match[3]) : null);
