@@ -22,6 +22,16 @@ async function loadGames(){
  }catch(error){$("game-status").textContent=error.message+" Games will not be guessed or filled with sample data.";$("game-grid").innerHTML="";}
  finally{state.loading=false;$("game-refresh").disabled=false;}
 }
+function providerTeamAliases(team){
+ const name=String(team?.name||"").trim();
+ const words=name.split(/\\s+/).filter(Boolean);
+ const aliases=[name,team?.abbreviation];
+ if(words.length>1){
+  aliases.push(words[words.length-1]);
+  aliases.push(words.slice(0,-1).join(" "));
+ }
+ return [...new Set(aliases.filter(Boolean).map(value=>String(value).toLowerCase()))];
+}
 function matchPropToGame(prop,game){
  const id=String(prop.event_id||prop.eventId||prop.game_id||prop.gameId||prop.fixture_id||"");
  if(id&&id===String(game.id))return true;
@@ -29,17 +39,17 @@ function matchPropToGame(prop,game){
  const walk=value=>{if(value===null||value===undefined)return;if(typeof value==="string"||typeof value==="number"){values.push(String(value));return;}if(Array.isArray(value)){value.forEach(walk);return;}if(typeof value==="object")Object.values(value).forEach(walk);};
  walk(prop);
  const text=values.join(" ").toLowerCase().replace(/[^a-z0-9]+/g," ");
- const home=[game.home.name,game.home.abbreviation].filter(Boolean).map(v=>String(v).toLowerCase());
- const away=[game.away.name,game.away.abbreviation].filter(Boolean).map(v=>String(v).toLowerCase());
+ const home=providerTeamAliases(game.home);
+ const away=providerTeamAliases(game.away);
  const containsAny=aliases=>aliases.some(alias=>{const token=alias.replace(/[^a-z0-9]+/g," ").trim();return token.length>1&&(" "+text+" ").includes(" "+token+" ");});
  return containsAny(home)&&containsAny(away);
 }
 function matchProviderEvent(event,game){
  if(!matchPropToGame(event,game))return false;
- const start=event.start_time||event.startTime||event.date||event.commence_time||event.scheduled_start||event.start_at||event.start;
+ const start=event.start_time||event.startTime||event.starts_at||event.date||event.commence_time||event.scheduled_start||event.start_at||event.start;
  if(!start)return true;
  const delta=Math.abs(Date.parse(start)-Date.parse(game.startTime));
- return !Number.isFinite(delta)||delta<=6*60*60*1000;
+ return !Number.isFinite(delta)||delta<=24*60*60*1000;
 }
 
 function collectInjuries(payload){
