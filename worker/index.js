@@ -462,15 +462,11 @@ async function getNFLVersePlayerLogs(players, year=new Date().getUTCFullYear()) 
       const pick=(cells,...names)=>{for(const name of names){const i=index[name];if(i!==undefined)return cells[i];}return "";};
       rowsByPlayer={};
       const wantedNames=new Set((players||[]).map(player=>normalizePersonName(player.displayName)).filter(Boolean));
-      const nameAlternatives=(players||[]).map(player=>String(player.displayName||"").trim()).filter(Boolean).map(name=>name.replace(/[.*+?^${}()|[\]\\]/g,"\\      rowsByPlayer={};
+      const wantedTexts=(players||[]).map(player=>String(player.displayName||"").trim().toLowerCase()).filter(Boolean);
       for(const line of lines){
         if(!line)continue;
-        const cells=parseCsvLine(line);
-        const season=Number(pick(cells,"season"));
-        if(season!==year)continue;"));
-      const wantedPattern=nameAlternatives.length?new RegExp('"(?:'+nameAlternatives.join("|")+")"',"i"):null;
-      for(const line of lines){
-        if(!line||!wantedPattern||!wantedPattern.test(line))continue;
+        const lowerLine=line.toLowerCase();
+        if(!wantedTexts.some(name=>lowerLine.includes(name)))continue;
         const cells=parseCsvLine(line);
         const season=Number(pick(cells,"season"));
         if(season!==year)continue;
