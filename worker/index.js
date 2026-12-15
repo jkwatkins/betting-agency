@@ -695,8 +695,7 @@ function buildESPNResearchPicks(players, playerGameLogs, injuries, teamSchedules
       const recentAverage = recent.reduce((sum,value)=>sum+value,0)/recent.length;
       const baseline = older.length ? older.reduce((sum,value)=>sum+value,0)/older.length : values[values.length-1];
       const trend = recentAverage-baseline;
-      if (Math.abs(trend) < 0.01) continue;
-      const side = trend > 0 ? "OVER" : "UNDER";
+      const side = trend >= 0 ? "OVER" : "UNDER";
       const sorted = [...values].sort((a,b)=>a-b);
       const threshold = side==="OVER" ? sorted[Math.floor((sorted.length-1)*0.2)]-0.5 : sorted[Math.ceil((sorted.length-1)*0.8)]+0.5;
       const target = Math.max(0,Math.round(threshold*2)/2);
@@ -712,7 +711,7 @@ function buildESPNResearchPicks(players, playerGameLogs, injuries, teamSchedules
         score:consistency*4+stability+trendStrength-(availability==="CAUTION"?1.5:0),
         trend,source:"ESPN public athlete game logs",availability,injuryStatus:injury?.status||null,
         opponents:sample.map(item=>item.row.opponent).filter(Boolean),
-        reason:"Last "+values.length+" games: "+hits+"/"+values.length+" cleared the research threshold; latest sample average "+recentAverage.toFixed(1)+" vs comparison sample "+baseline.toFixed(1)+"."+(teamForm?" "+teamForm:"")
+        reason:"Last "+values.length+" games: "+hits+"/"+values.length+" cleared the research threshold; latest sample average "+recentAverage.toFixed(1)+" vs comparison sample "+baseline.toFixed(1)+" ("+(trend>0.01?"rising trend":trend< -0.01?"falling trend":"stable production") +")."+(teamForm?" "+teamForm:"")
       });
     }
   }
