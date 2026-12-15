@@ -517,7 +517,8 @@ async function research(request) {
       playerLogsRequested: playerIds.length + playerNames.length + autoRosterPlayers.length,
       playerLogsReturned: Object.keys(playerLogs).length,
       teamSchedulesReturned: Object.keys(teamSchedules).length,
-      playerNamesMatched: resolvedPlayers.filter(player => player.status === "exact_match").length,\n      autoRosterPlayersReturned: autoRosterPlayers.length
+      playerNamesMatched: resolvedPlayers.filter(player => player.status === "exact_match").length,
+      autoRosterPlayersReturned: autoRosterPlayers.length
     }
   };
   if (!body.gameSummary && !body.injuries && !body.coverage.playerLogsReturned) {
