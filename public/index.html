@@ -152,6 +152,12 @@ body[data-theme="christmas"] .game-board:before{content:"🐻  ❄  🍯  ✦  �
 body[data-theme="christmas"] .ops-brand small:after{content:" · STORYBOOK HOLIDAY";color:#f2c45c}
 body[data-theme="christmas"] .live-track-card{border-color:#6a875f}
 @media(max-width:600px){.theme-control{font-size:9px}.theme-control select{min-width:104px;padding:6px}}
+@media(max-width:430px){
+  .ops-header{height:auto;min-height:60px;flex-wrap:wrap;align-items:center;padding:7px 0}
+  .ops-header-right{width:100%;justify-content:flex-end;flex-wrap:wrap;gap:4px}
+  .theme-control{font-size:8px}
+  .theme-control select{min-width:88px;padding:5px 6px;font-size:8px}
+}
 </style></head>
 <body>
 <main><header class="ops-header"><div class="ops-brand"><span class="ops-mark">B</span><span><b>BETTING <i>AGENCY</i></b><small>SPORTS RESEARCH · COMMAND CENTER</small></span></div><div class="ops-header-right"><span class="verify-header"><span class="verify-icon">✓</span><span>VERIFY FIRST</span><i class="verify-divider"></i><b>BET SECOND</b></span><span class="ops-live"><i></i> ESPN LIVE DATA</span><label class="theme-control">Theme <select id="themeSelect" aria-label="Choose website theme"><option value="classic">Purple &amp; Gold</option><option value="christmas">Pooh Christmas</option></select></label></div></header>
