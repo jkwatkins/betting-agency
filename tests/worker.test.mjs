@@ -602,7 +602,7 @@ test("historical H2H falls back to completed ESPN season schedules when the seri
     const body = await response.json();
     assert.equal(response.status, 200);
     assert.equal(body.headToHead.available, true);
-    assert.ok(requested.some(url=>url.includes("/teams/1/schedule?season=2024")));
+    assert.ok(requested.some(url=>url.includes("/teams/1/schedule?season=2024")),requested.join("\n"));
     assert.equal(body.headToHead.summary, "1-1", JSON.stringify(body.headToHead));
     assert.equal(body.headToHead.games, 2);
     assert.equal(body.headToHead.scope, "last20");
