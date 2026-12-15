@@ -193,7 +193,7 @@ window.BettingAgency={
   latestResearchPacket={packet,game,receivedAt:new Date().toISOString()};
   const status=$("agent-packet-status"),detail=$("agent-packet-detail");
   if(status)status.textContent="EVIDENCE READY · "+String(game.sport||"").toUpperCase();
-  if(detail){const sources=packet.researchSources||{};detail.textContent=game.away.name+" at "+game.home.name+" · ESPN "+(sources.espn?.available?"connected":"partial")+" · search "+(sources.leagueNews?.available?"connected":"unavailable")+" · team news "+(sources.teamNews?.available?"connected":"unavailable")+" · "+(packet.coverage?.playerLogsReturned||0)+" player logs.";}
+  if(detail){const sources=packet.researchSources||{};detail.textContent=game.away.name+" at "+game.home.name+" · ESPN "+(sources.espn?.available?"connected":"partial")+" · league news "+(sources.leagueNews?.available?"connected":"unavailable")+" · team news "+(sources.teamNews?.available?"connected":"unavailable")+" · "+(packet.coverage?.playerLogsReturned||0)+" player logs.";}
  },
  getResearchPacket(){return latestResearchPacket;},
  decideResearchPick(pick,game,decision){
