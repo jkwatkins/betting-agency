@@ -414,6 +414,20 @@ function normalizeTeamSchedule(payload, teamId) {
   };
 }
 
+function extractRosterAthletes(payload) {
+  const found = new Map();
+  const walk = node => {
+    if (!node || typeof node !== "object") return;
+    if (Array.isArray(node)) { node.forEach(walk); return; }
+    const id = node.id || node.athlete?.id;
+    const name = node.fullName || node.displayName || node.athlete?.fullName || node.athlete?.displayName;
+    const position = node.position?.abbreviation || node.position?.name || node.athlete?.position?.abbreviation || "";
+    if (id && name && /^\\d{1,12}$/.test(String(id))) found.set(String(id), { id: String(id), displayName: name, position: String(position).toUpperCase() });
+    for (const [key, value] of Object.entries(node)) if (key !== "team" && key !== "links") walk(value);
+  };
+  walk(payload);
+  return [...found.values()];
+}
 async function research(request) {
   const url = new URL(request.url);
   const sport = (url.searchParams.get("sport") || "").toLowerCase();
@@ -423,7 +437,7 @@ async function research(request) {
   const playerIds = [...new Set((url.searchParams.get("players") || "").split(",").map(x => x.trim()).filter(x => /^\d{1,12}$/.test(x)))].slice(0, 8);
   const playerNames = [...new Set((url.searchParams.get("playerNames") || "").split("|").map(x => x.trim()).filter(x => x.length > 1 && x.length <= 80))].slice(0, 8);
   const teamIds = [...new Set((url.searchParams.get("teams") || "").split(",").map(x => x.trim()).filter(x => /^\d{1,12}$/.test(x)))].slice(0, 2);
-  const cacheKey = sport + ":" + event + ":" + teamIds.join(",") + ":" + playerIds.join(",") + ":" + playerNames.join("|");
+  const autoRoster = url.searchParams.get("autoPlayers") === "1";\n  const cacheKey = sport + ":" + event + ":" + teamIds.join(",") + ":" + playerIds.join(",") + ":" + playerNames.join("|") + ":auto=" + autoRoster;
   const cached = researchCache.get(cacheKey);
   if (cached && Date.now() - cached.at < RESEARCH_CACHE_MS) return json({ ...cached.body, cached: true });
   const paths = researchSportPath(sport);
@@ -433,7 +447,7 @@ async function research(request) {
     ["gameSummary", siteBase + "/summary?event=" + encodeURIComponent(event)],
     ["injuries", siteBase + "/injuries"]
   ];
-  for (const id of teamIds) requests.push(["teamSchedule:" + id, siteBase + "/teams/" + id + "/schedule"]);
+  for (const id of teamIds) { requests.push(["teamSchedule:" + id, siteBase + "/teams/" + id + "/schedule"]); if (autoRoster) requests.push(["roster:" + id, siteBase + "/teams/" + id + "/roster"]); }
   for (const id of playerIds) requests.push(["player:" + id, ESPN_WEB_BASE + "/" + paths.sport + "/" + paths.league + "/athletes/" + id + "/gamelog"]);
   for (let i = 0; i < playerNames.length; i++) {
     const search = new URL("https://site.web.api.espn.com/apis/search/v2");
@@ -502,7 +516,7 @@ async function research(request) {
       playerLogsRequested: playerIds.length + playerNames.length,
       playerLogsReturned: Object.keys(playerLogs).length,
       teamSchedulesReturned: Object.keys(teamSchedules).length,
-      playerNamesMatched: resolvedPlayers.filter(player => player.status === "exact_match").length
+      playerNamesMatched: resolvedPlayers.filter(player => player.status === "exact_match").length,\n      autoRosterPlayersReturned: autoRosterPlayers.length
     }
   };
   if (!body.gameSummary && !body.injuries && !body.coverage.playerLogsReturned) {
