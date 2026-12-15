@@ -38,7 +38,7 @@ function boot(configured = false) {
     calls.push(String(url));
     if (String(url).startsWith('/api/status')) return { ok: true, json: async () => ({ provider: { configured } }) };
     if (String(url).startsWith('/api/fanduel/events')) return {
-      ok: true, json: async () => ({ data: [{ id: 'fd-event-1', name: 'Live Away at Live Home', home_team: 'Live Home', away_team: 'Live Away', start_time: GAME_START }] })
+      ok: true, json: async () => ({ data: [{ id: 'fd-event-1', name: 'Live Away at Live Home', home_team: 'Live Home', away_team: 'Live Away' }] })
     };
     if (String(url).startsWith('/api/games')) return {
       ok: true, json: async () => ({ events, observedAt: '2026-12-14T17:00:00Z', cached: false })
@@ -47,7 +47,11 @@ function boot(configured = false) {
       ok: true, json: async () => ({
         observedAt: '2026-12-14T17:00:00Z',
         coverage: { gameSummary: true, injuries: true, playerLogsRequested: 1, playerLogsReturned: 1, playerNamesMatched: 1 },
-        injuries: { teams: [{ displayName: 'Atlanta Hawks', injuries: [{ athlete: { displayName: 'Jalen Johnson' }, status: 'Questionable', details: { detail: 'Knee soreness' } }] }] }, playerLogs: { 'player:123': {} },
+        gameSummary: { header: { competitions: [{ competitors: [{ homeAway: 'away', team: { displayName: 'Live Away', abbreviation: 'AWY' } }, { homeAway: 'home', team: { displayName: 'Live Home', abbreviation: 'HOM' } }] }] }, gameInfo: { venue: { fullName: 'Test Stadium', indoor: false }, weather: { displayValue: 'Rain', temperature: 48, windSpeed: '12 mph', precipitationProbability: 70 } } },
+        injuries: { teams: [
+          { displayName: 'Live Away', injuries: [{ athlete: { displayName: 'Returning Player' }, status: 'Questionable', details: { detail: 'Limited practice' } }, { athlete: { displayName: 'Out Player' }, status: 'Out', details: { detail: 'Ankle' } }] },
+          { displayName: 'Atlanta Hawks', injuries: [{ athlete: { displayName: 'Jalen Johnson' }, status: 'Questionable', details: { detail: 'Knee soreness' } }] }
+        ] }, playerLogs: { 'player:123': {} },
         resolvedPlayers: [{ query: 'Test Player', id: '123', displayName: 'Test Player', status: 'exact_match' }],
         playerGameLogs: { '123': [
           { date: '2026-12-13T00:00:00Z', opponent: 'One', stats: { 'rushing.rushingYards': '50', 'rushing.rushingAttempts': '14' } },
@@ -90,8 +94,13 @@ test('selected game props are not promoted to picks without supporting evidence'
   await new Promise(resolve => setImmediate(resolve));
   const detail = app.get('game-detail').innerHTML;
   assert.match(detail, /Test Player/);
-  assert.match(detail, /Jalen Johnson/);
-  assert.match(detail, /Atlanta Hawks · Questionable/);
+  assert.match(detail, /Returning Player/);
+  assert.match(detail, /RETURNING \/ LIMITED/);
+  assert.match(detail, /Out Player/);
+  assert.match(detail, /OUT/);
+  assert.doesNotMatch(detail, /Jalen Johnson|Atlanta Hawks/);
+  assert.match(detail, /Rain/);
+  assert.match(detail, /70% precipitation chance/);
   assert.match(detail, /RECOMMENDED RESEARCH LEANS/);
   assert.match(detail, /Only researched leans are shown below/);
   assert.doesNotMatch(detail, /NO PICK RECOMMENDATION/);

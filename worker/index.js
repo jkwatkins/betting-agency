@@ -390,7 +390,11 @@ function normalizeTeamSchedule(payload, teamId) {
     const ownScore = own?.score?.displayValue ?? own?.score ?? null;
     const opponentScore = opponent?.score?.displayValue ?? opponent?.score ?? null;
     const completed = Boolean(status.completed || status.state === "post" || own?.winner !== undefined);
-    const outcome = own?.winner === true ? "W" : opponent?.winner === true ? "L" : own?.winner === false && opponent?.winner === false ? "T" : null;
+    const ownNumber = Number(ownScore), opponentNumber = Number(opponentScore);
+    const scoreOutcome = ownScore !== null && opponentScore !== null && Number.isFinite(ownNumber) && Number.isFinite(opponentNumber)
+      ? ownNumber > opponentNumber ? "W" : ownNumber < opponentNumber ? "L" : "T"
+      : null;
+    const outcome = own?.winner === true ? "W" : opponent?.winner === true ? "L" : own?.winner === false && opponent?.winner === false ? "T" : scoreOutcome;
     return {
       date: event.date || competition.date || null,
       opponent: opponent?.team?.displayName || opponent?.team?.name || opponent?.team?.abbreviation || null,
