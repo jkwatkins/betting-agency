@@ -539,14 +539,14 @@ test("NBA automatic roster scan requests player game logs for both teams", async
     "2": [{ id: "201", fullName: "Boston Guard", position: { abbreviation: "PG" } }, { id: "202", fullName: "Boston Wing", position: { abbreviation: "SF" } }, { id: "203", fullName: "Boston Center", position: { abbreviation: "C" } }]
   };
   const logPayload = {
-    events: [
-      { id: "g1", date: "2026-12-12T00:00:00Z", opponent: { displayName: "Opponent A" } },
-      { id: "g2", date: "2026-12-10T00:00:00Z", opponent: { displayName: "Opponent B" } },
-      { id: "g3", date: "2026-12-08T00:00:00Z", opponent: { displayName: "Opponent C" } }
-    ],
-    seasonTypes: [{ categories: [{ name: "general", labels: ["PTS", "REB", "AST", "3PM"], names: ["points", "rebounds", "assists", "threePointFieldGoalsMade"], events: [
-      { eventId: "g1", stats: ["24", "8", "6", "2"] }, { eventId: "g2", stats: ["20", "7", "5", "1"] }, { eventId: "g3", stats: ["28", "9", "7", "3"] }
-    ] }] }]
+    events: {
+      g1: { date: "2026-12-12T00:00:00Z", opponent: { displayName: "Opponent A" } },
+      g2: { date: "2026-12-10T00:00:00Z", opponent: { displayName: "Opponent B" } },
+      g3: { date: "2026-12-08T00:00:00Z", opponent: { displayName: "Opponent C" } }
+    },
+    seasonTypes: [{ categories: [{ name: "general", labels: ["PTS", "REB", "AST", "3PM"], names: ["points", "rebounds", "assists", "threePointFieldGoalsMade"], events: {
+      g1: { stats: ["24", "8", "6", "2"] }, g2: { stats: ["20", "7", "5", "1"] }, g3: { stats: ["28", "9", "7", "3"] }
+    } }] }]
   };
   const requestedLogs = [];
   globalThis.fetch = async url => {
