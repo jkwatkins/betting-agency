@@ -882,7 +882,7 @@ async function research(request) {
   }
   const [logResults, nflverseResult] = await Promise.all([
     Promise.all(logRequests.map(([key, endpoint]) => fetchJson(key, endpoint))),
-    sport === "nfl" && autoRoster ? getNFLVersePlayerLogs(autoRosterPlayers, Number(data.gameSummary?.header?.season?.year) || new Date().getUTCFullYear()) : Promise.resolve({ available: false, error: sport === "nba" ? "NBA player research uses ESPN game logs." : "NFLverse supplement is NFL-only." })
+    sport === "nfl" && autoRoster ? getNFLVersePlayerLogs(autoRosterPlayers, Number(data.gameSummary?.header?.season?.year) || new Date().getUTCFullYear()) : Promise.resolve({ available: false, error: sport === "nba" ? "NFLverse is NFL-only; NBA player research uses ESPN completed-game boxscores." : "NFLverse supplement is NFL-only." })
   ]);
   for (const [key, payload, error] of logResults) {
     if (payload) data[key] = payload;
