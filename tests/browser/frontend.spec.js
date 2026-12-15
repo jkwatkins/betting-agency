@@ -49,6 +49,19 @@ test("Frontend Bug Hunter: common mobile widths do not create page-level horizon
 });
 
 
+test("Frontend Bug Hunter: theme toggle stays fully on-screen on narrow phones", async ({ page }) => {
+  for (const width of [320, 360, 375, 390, 430]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/");
+    const theme = page.locator("#themeToggle");
+    await expect(theme).toBeVisible();
+    const bounds = await theme.boundingBox();
+    expect(bounds, `Theme toggle has no layout box at ${width}px`).not.toBeNull();
+    expect(bounds.x, `Theme toggle is clipped on the left at ${width}px`).toBeGreaterThanOrEqual(0);
+    expect(bounds.x + bounds.width, `Theme toggle is clipped on the right at ${width}px`).toBeLessThanOrEqual(width + 1);
+  }
+});
+
 test("Frontend Bug Hunter: visible theme button switches themes and persists after reload", async ({ page }) => {
   await page.goto("/");
   const theme = page.locator("#themeToggle");
