@@ -82,6 +82,7 @@ test('game board displays only live and upcoming games', async () => {
   assert.match(grid, /Next Home/);
   assert.doesNotMatch(grid, /Old Home/);
   assert.match(app.get('game-status').textContent, /1 live · 1 upcoming/);
+  assert.ok(app.calls.some(url => url.includes('days=7')));
 });
 
 test('selected game props are not promoted to picks without supporting evidence', async () => {
