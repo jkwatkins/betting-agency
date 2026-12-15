@@ -55,7 +55,7 @@ async function games(request) {
   const sport = (url.searchParams.get("sport") || "all").toLowerCase();
   const dateParam = url.searchParams.get("date") || "";
   const daysValue = url.searchParams.get("days");
-  const days = dateParam ? 0 : Math.min(14, Math.max(0, daysValue === null ? 7 : Number(daysValue) || 0));
+  const days = Math.min(14, Math.max(0, daysValue === null ? 7 : Number(daysValue) || 0));
   if (!["all", "nfl", "nba"].includes(sport)) return json({ error: "Sport must be all, nfl, or nba." }, 400);
   const now = new Date();
   let today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
