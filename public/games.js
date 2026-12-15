@@ -212,11 +212,11 @@ function marketMetric(stats,market,sport){
   for(const [name,value] of Object.entries(stats||{})){const tail=String(name).toLowerCase().split(".").pop().replace(/[^a-z0-9]/g,"");if(normalized.includes(tail)&&value!==""&&value!==null&&Number.isFinite(Number(value)))return Number(value);}
   return null;
  };
- const p=get(["general.points","points","PTS","scoring.points"]),r=get(["general.rebounds","rebounds","REB"]),a=get(["general.assists","assists","AST"]);
+ const p=get(["general.points","points","PTS","scoring.points"]),r=get(["general.rebounds","rebounds","totalRebounds","REB"]),a=get(["general.assists","assists","AST"]);
  if(text.includes("pra")||(text.includes("points")&&text.includes("rebounds")&&text.includes("assists")))return p===null||r===null||a===null?null:p+r+a;
- if(text.includes("pr")&&text.includes("points")&&text.includes("rebounds"))return p===null||r===null?null:p+r;
- if(text.includes("pa")&&text.includes("points")&&text.includes("assists"))return p===null||a===null?null:p+a;
- if(text.includes("ra")&&text.includes("rebounds")&&text.includes("assists"))return r===null||a===null?null:r+a;
+ if(text.includes("points")&&text.includes("rebounds")&&!text.includes("assists"))return p===null||r===null?null:p+r;
+ if(text.includes("points")&&text.includes("assists")&&!text.includes("rebounds"))return p===null||a===null?null:p+a;
+ if(text.includes("rebounds")&&text.includes("assists")&&!text.includes("points"))return r===null||a===null?null:r+a;
  const aliases=text.includes("rushing")&&text.includes("yard")?["rushing.rushingYards","rushingYards","rushing.YDS"]:
   text.includes("receiving")&&text.includes("yard")?["receiving.receivingYards","receivingYards","receiving.YDS"]:
   (text.includes("reception")||text==="rec")?["receiving.receptions","receptions","receiving.REC","REC"]:
@@ -284,8 +284,10 @@ function renderFreeResearchPicks(data,game){
  const sources=data.researchSources||{};
  if(!picks.length){
   const espn=sources.espn?.available?"ESPN connected":"ESPN unavailable";
+  const search=sources.search?.available?"Sports search connected":"Sports search unavailable";
+  const news=sources.teamNews?.available?"Team news connected":"Team news unavailable";
   const nflverse=sources.nflverse?.available?"NFLverse connected":(sources.nflverse?.error||"NFLverse unavailable");
-  return '<div class="notice"><b>NOT ENOUGH VERIFIED PLAYER DATA</b><p>The research engines ran, but no player/market combination cleared the minimum sample and consistency rules. The page will not fill the top-three board with weak recommendations. '+esc(espn)+' · '+esc(nflverse)+'. The page will not invent players, stats, or sportsbook lines.</p></div>';
+  return '<div class="notice"><b>NOT ENOUGH VERIFIED PLAYER DATA</b><p>The research engines ran, but no player/market combination cleared the minimum sample and consistency rules. The page will not fill the top-three board with weak recommendations. '+esc(espn)+' · '+esc(search)+' · '+esc(news)+' · '+esc(nflverse)+'. The page will not invent players, stats, or sportsbook lines.</p></div>';
  }
  const sourceNames=[sources.espn?.available?"ESPN game, injury and player-stat feed":null,sources.search?.available?"ESPN sports search":null,sources.teamNews?.available?"ESPN team news":null,sources.nflverse?.available?"NFLverse independent weekly player-stat feed":null].filter(Boolean);
  const cards=picks.slice(0,3).map((pick,index)=>{
