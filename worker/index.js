@@ -765,6 +765,64 @@ async function research(request) {
   return json(body);
 }
 
+async function livePlayerStats(request) {
+  const url = new URL(request.url);
+  const sport = (url.searchParams.get("sport") || "").toLowerCase();
+  const event = (url.searchParams.get("event") || "").trim();
+  const ids = [...new Set((url.searchParams.get("players") || "").split(",").map(value => value.trim()).filter(value => /^\\d{1,12}$/.test(value)))].slice(0, 12);
+  if (!["nfl", "nba"].includes(sport) || !/^\\d{1,20}$/.test(event) || !ids.length) return json({ error: "A valid sport, ESPN event ID and player ID list are required." }, 400);
+  const paths = researchSportPath(sport);
+  const endpoint = ESPN_BASE + "/" + paths.sport + "/" + paths.league + "/summary?event=" + encodeURIComponent(event);
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 9000);
+  try {
+    const response = await fetch(endpoint, { headers: { Accept: "application/json" }, signal: controller.signal });
+    if (!response.ok) return json({ error: "ESPN live boxscore returned HTTP " + response.status }, 502);
+    const payload = await response.json();
+    const wanted = new Set(ids), statsByPlayer = {};
+    const normalize = value => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+    const aliases = {
+      points: ["points","pts"], rebounds: ["rebounds","reb"], assists: ["assists","ast"],
+      threePointersMade: ["threepointfieldgoalsmade","3pt","3pm","threepointersmade"],
+      receptions: ["receptions","rec"], receivingYards: ["receivingyards","recyds","yds"],
+      targets: ["targets","tgt"], rushingYards: ["rushingyards","rushyds"], rushingAttempts: ["rushingattempts","carries","car"],
+      passingYards: ["passingyards","passyds"], passingTouchdowns: ["passingtouchdowns","passingtds","td"],
+      completions: ["completions","cmp"]
+    };
+    const walk = node => {
+      if (!node || typeof node !== "object") return;
+      if (Array.isArray(node)) { node.forEach(walk); return; }
+      const athlete = node.athlete || node.player || {};
+      const id = String(athlete.id || node.athleteId || "");
+      const values = node.stats || node.values;
+      if (wanted.has(id) && Array.isArray(values)) {
+        const labels = node.labels || node.statistics?.labels || [];
+        const names = node.names || node.statistics?.names || [];
+        const stats = {};
+        values.forEach((value, index) => {
+          const label = normalize(labels[index]), name = normalize(names[index]);
+          for (const [key, variants] of Object.entries(aliases)) if (variants.includes(label) || variants.includes(name)) {
+            const number = Number(String(value).replace(/,/g, ""));
+            if (Number.isFinite(number)) stats[key] = number;
+          }
+        });
+        statsByPlayer[id] = { ...(statsByPlayer[id] || {}), ...stats };
+      }
+      for (const [key, value] of Object.entries(node)) if (key !== "athlete" && key !== "player") walk(value);
+    };
+    walk(payload.boxscore?.players || payload.boxscore || payload);
+    return json({
+      sport, eventId: event, observedAt: new Date().toISOString(),
+      status: payload.header?.competitions?.[0]?.status?.type?.state || payload.header?.competitions?.[0]?.status?.type?.name || "unknown",
+      period: payload.header?.competitions?.[0]?.status?.period || null,
+      clock: payload.header?.competitions?.[0]?.status?.displayClock || null,
+      statsByPlayer, source: "ESPN live game summary boxscore"
+    });
+  } catch (error) {
+    return json({ error: error.name === "AbortError" ? "ESPN live boxscore timed out." : "Could not retrieve ESPN live player statistics." }, 502);
+  } finally { clearTimeout(timeout); }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -790,6 +848,7 @@ export default {
     }
     if (request.method === "GET" && url.pathname === "/api/games") return games(request);
     if (request.method === "GET" && url.pathname === "/api/research/game") return research(request);
+    if (request.method === "GET" && url.pathname === "/api/live/player-stats") return livePlayerStats(request);
     if (request.method === "GET" && url.pathname === "/api/espn/odds") return espnGameOdds(request);
     if (request.method === "GET" && url.pathname === "/api/fanduel/props") return props(request, env);
     if (request.method === "GET" && url.pathname === "/api/fanduel/events") return providerEvents(request, env);
