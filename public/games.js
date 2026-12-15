@@ -104,7 +104,7 @@ function renderResearch(data,game){
  const weatherText=weather?(weatherParts.join(" · ")||"Weather data returned, but condition and temperature details were not supplied"):(venue.indoor===true?"Indoor venue — outdoor weather is not a game factor.":"No verified game-time weather forecast returned. Weather remains unchecked.");
  const venueText=[venue.fullName,venue.indoor===true?"Indoor":venue.indoor===false?"Outdoor":null].filter(Boolean).join(" · ")||"Venue conditions not confirmed";
  const weatherHtml='<div class="split"><span>Venue</span><b>'+esc(venueText)+'</b></div><div class="split"><span>Game-time weather</span><b>'+esc(weatherText)+'</b></div>';
- const logHtml=logs.length?logs.map(([key])=>'<div class="prop-row"><div><b>ESPN player log · '+esc(key.replace("player:",""))+'</b><small>Game-log data returned. Review the underlying game-by-game categories and dates before making a market-specific comparison.</small></div></div>').join(""):'<p class="muted">No ESPN player IDs were supplied by the prop feed, so player-specific game logs could not yet be matched automatically.</p>';
+ const logHtml=logs.length?logs.map(([key])=>'<div class="prop-row"><div><b>ESPN player log · '+esc(key.replace("player:",""))+'</b><small>Game-log data returned. Review the underlying game-by-game categories and dates before making a market-specific comparison.</small></div></div>').join(""):'<p class="muted">No recent player game logs were returned from the free ESPN roster scan.</p>';
  const resolutionHtml=(data.resolvedPlayers||[]).map(player=>'<div class="prop-row"><div><b>'+esc(player.query)+'</b><small>'+esc(player.status==="exact_match"?"Exact ESPN player match · "+player.displayName+" · ID "+player.id:player.status==="ambiguous_exact_matches"?"Multiple exact matches · manual review required":"No exact ESPN player match · game log not attached")+(player.matchCount?" · "+player.matchCount+" matches":"")+'</small></div></div>').join("");
  const errors=Object.entries(data.errors||{}).map(([key,value])=>key+": "+value).join(" · ");
  const schedules=Object.values(data.teamSchedules||{});
@@ -248,7 +248,7 @@ function evaluateProp(prop,researchData){
  return {state:"mixed",average,hits:Math.max(overHits,underHits),total:values.length,opportunityAverage,reason:"NO STRONG SIDE: over "+overHits+"/"+values.length+" and under "+underHits+"/"+values.length+" against "+line+"; recent average "+average.toFixed(1)+". Results: "+sampleText+"."+opportunityText};
 }
 function marketLabel(value){
- return String(value||"Player prop").replace(/[_-]+/g," ").replace(/\\s+/g," ").trim().replace(/\\b\\w/g,c=>c.toUpperCase());
+ return String(value||"Player prop").replace(/[_-]+/g," ").replace(/\s+/g," ").trim().replace(/\b\w/g,c=>c.toUpperCase());
 }
 function renderRecommendations(rows,game,researchData){
  const target=$("game-detail-recommendations");if(!target)return;
