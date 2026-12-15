@@ -1,3 +1,4 @@
+import { getAgentStatus, runAgentChecks } from "./agents.js";
 const responseCache = new Map();
 const CACHE_MS = 5 * 60 * 1000;
 const gameCache = new Map();
@@ -845,6 +846,17 @@ export default {
         propsFeed: { provider: "Independent third-party provider", keyConfigured: Boolean(env.FANDUEL_API_KEY), publicSampleAvailable: true, publicSampleLimit: 5 },
         note: "ESPN scores and supported FanDuel game-level odds do not require a provider key. The separate full player-prop feed remains dependent on its third-party provider; the no-key sample is limited to five props."
       });
+    }
+    if (request.method === "GET" && url.pathname === "/api/agents/status") return json(getAgentStatus());
+    if (request.method === "POST" && url.pathname === "/api/agents/run") {
+      try {
+        const raw = await request.text();
+        if (raw.length > 256000) return json({ error: "Request body is too large." }, 413);
+        const payload = raw ? JSON.parse(raw) : {};
+        return json(runAgentChecks(payload));
+      } catch (error) {
+        return json({ error: error instanceof SyntaxError ? "Request body must be valid JSON." : error.message || "Agent run failed." }, 400);
+      }
     }
     if (request.method === "GET" && url.pathname === "/api/games") return games(request);
     if (request.method === "GET" && url.pathname === "/api/research/game") return research(request);
