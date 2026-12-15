@@ -130,7 +130,7 @@ function decidePick(index,decision){
  state.pickDecisions[index]=decision;
  const take=card.querySelector('[data-pick-action="take"]'),pass=card.querySelector('[data-pick-action="pass"]'),track=card.querySelector('[data-pick-action="track"]');
  if(decision==="take"){if(take)take.textContent="TAKEN ✓";if(pass)pass.hidden=true;if(track)track.hidden=false;const lineWrap=card.querySelector("[data-track-line-wrap]");if(lineWrap)lineWrap.hidden=false;card.classList.add("swipe-take");}
- else {if(card)card.hidden=true;state.pickDecisions[index]="pass";}
+ else {if(card)card.hidden=true;state.pickDecisions[index]="pass";const next=card?.nextElementSibling;if(next)next.scrollIntoView({behavior:"smooth",block:"nearest",inline:"start"});}
 }
 function trackSelectedPick(index){
  const pick=state.currentPicks[index],game=state.selected;
@@ -144,7 +144,7 @@ function trackSelectedPick(index){
   market:pick.market,side:pick.side,line:Number(document.querySelector('[data-pick-line="'+index+'"]')?.value)||pick.target,target:Number(document.querySelector('[data-pick-line="'+index+'"]')?.value)||pick.target,
   matchup:game.away.name+" at "+game.home.name,reason:pick.reason||"Top research-ranked recommendation."
  });
- if(saved){const card=document.querySelector('[data-pick-card="'+index+'"]');const button=card?.querySelector('[data-pick-action="track"]');if(button){button.textContent="TRACKED ✓";button.disabled=true;}}
+ if(saved){const card=document.querySelector('[data-pick-card="'+index+'"]');const button=card?.querySelector('[data-pick-action="track"]');if(button){button.textContent="TRACKED ✓";button.disabled=true;}const next=card?.nextElementSibling;if(next)next.scrollIntoView({behavior:"smooth",block:"nearest",inline:"start"});}
 }
 function liveStatFor(stats,market){
  const text=String(market||"").toLowerCase();
