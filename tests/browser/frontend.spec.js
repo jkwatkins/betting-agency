@@ -35,3 +35,15 @@ test("Frontend Bug Hunter: league filters remain usable at desktop width", async
   await page.getByRole("button", { name: "NFL", exact: true }).click();
   await expect(page.locator('[data-game-sport="nfl"]')).toHaveClass(/selected/);
 });
+
+test("Frontend Bug Hunter: common mobile widths do not create page-level horizontal scrolling", async ({ page }) => {
+  for (const width of [360, 375, 390, 430]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/");
+    const dimensions = await page.evaluate(() => ({
+      viewport: document.documentElement.clientWidth,
+      page: document.documentElement.scrollWidth
+    }));
+    expect(dimensions.page, `Horizontal overflow at ${width}px viewport`).toBeLessThanOrEqual(dimensions.viewport + 1);
+  }
+});
