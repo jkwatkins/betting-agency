@@ -582,8 +582,9 @@ test("NBA automatic roster scan requests player game logs for both teams", async
 
 test("historical H2H falls back to completed ESPN season schedules when the series endpoint has no record", async () => {
   const originalFetch = globalThis.fetch;
+  const requested = [];
   globalThis.fetch = async url => {
-    const value = String(url);
+    const value = String(url); requested.push(value);
     if (value.includes("/summary?event=")) return new Response(JSON.stringify({ header: { id: "994", season: { year: 2026 }, competitions: [{ competitors: [{ team: { id: "1", displayName: "Atlanta Hawks" } }, { team: { id: "2", displayName: "Boston Celtics" } }] }] } }), { status: 200 });
     if (value.endsWith("/injuries")) return new Response(JSON.stringify({ injuries: [] }), { status: 200 });
     if (value.includes("/series/vs-opponent/2")) return new Response(JSON.stringify({ items: [{ "$ref": "https://sports.core.api.espn.com/v2/events/123" }] }), { status: 200 });
@@ -601,7 +602,8 @@ test("historical H2H falls back to completed ESPN season schedules when the seri
     const body = await response.json();
     assert.equal(response.status, 200);
     assert.equal(body.headToHead.available, true);
-    assert.equal(body.headToHead.summary, "1-1");
+    assert.ok(requested.some(url=>url.includes("/teams/1/schedule?season=2024")));
+    assert.equal(body.headToHead.summary, "1-1", JSON.stringify(body.headToHead));
     assert.equal(body.headToHead.games, 2);
     assert.equal(body.headToHead.scope, "last20");
   } finally { globalThis.fetch = originalFetch; }
