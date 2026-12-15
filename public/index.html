@@ -196,6 +196,16 @@ window.BettingAgency={
   if(detail){const sources=packet.researchSources||{};detail.textContent=game.away.name+" at "+game.home.name+" · ESPN "+(sources.espn?.available?"connected":"partial")+" · search "+(sources.search?.available?"connected":"unavailable")+" · team news "+(sources.teamNews?.available?"connected":"unavailable")+" · "+(packet.coverage?.playerLogsReturned||0)+" player logs.";}
  },
  getResearchPacket(){return latestResearchPacket;},
+ decideResearchPick(pick,game,decision){
+  if(!pick?.playerId||!game?.id)return false;
+  const id="pick-"+game.id+"-"+pick.playerId+"-"+String(pick.market||"").toLowerCase().replace(/[^a-z0-9]+/g,"-");
+  const item=data.research.find(row=>row.id===id);
+  if(!item)return false;
+  item.status=decision==="take"?"take_selected":"rejected";
+  item.decisionAt=new Date().toISOString();
+  data.audit.unshift({id:uid(),recordId:item.id,action:decision==="take"?"take_selected":"rejected",at:item.decisionAt,detail:"Decision made from the selected game's ranked research card."});
+  localStorage.setItem(KEY,JSON.stringify(data));render();return true;
+ },
  seedResearchPicks(picks,game,researchData={}){
   let changed=false;
   for(const pick of picks||[]){
