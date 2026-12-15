@@ -68,4 +68,24 @@ jobs:
           const agentRun = await agentRunResponse.json();
           if (agentRun.agents?.length !== 20 || agentRun.modelCalls !== 0) throw new Error("free specialist agent run did not return all 20 checks");
           console.log("Free specialist endpoints: reachable; 20 checks available; zero AI-model calls.");
+          const nbaScheduleResponse = await fetch(base + "/api/games?sport=nba&days=7", { signal: AbortSignal.timeout(20000) });
+          if (nbaScheduleResponse.ok) {
+            const nbaSchedule = await nbaScheduleResponse.json();
+            const nbaGame = (nbaSchedule.events || []).find(game => (game.status === "upcoming" || game.status === "live") && game.home?.id && game.away?.id);
+            if (nbaGame) {
+              const query = new URLSearchParams({ sport: "nba", event: nbaGame.id, teams: nbaGame.away.id + "," + nbaGame.home.id, autoPlayers: "1" });
+              try {
+                const researchResponse = await fetch(base + "/api/research/game?" + query.toString(), { signal: AbortSignal.timeout(60000) });
+                const research = await researchResponse.json();
+                console.log("Live NBA research probe: " + (research.researchPicks?.length || 0) + " ranked picks; " + (research.coverage?.playerLogsReturned || 0) + " player logs; search=" + Boolean(research.researchSources?.search?.available) + "; teamNews=" + Boolean(research.researchSources?.teamNews?.available) + ".");
+                if (!research.researchPicks?.length) console.log("NBA probe details: " + JSON.stringify({ errors: research.errors, sources: research.researchSources, coverage: research.coverage }));
+              } catch (error) {
+                console.log("Live NBA research probe could not complete: " + error.message);
+              }
+            } else {
+              console.log("Live NBA research probe skipped: no upcoming or live NBA event in the next seven days.");
+            }
+          } else {
+            console.log("Live NBA research probe skipped: scoreboard endpoint returned HTTP " + nbaScheduleResponse.status);
+          }
           NODE
