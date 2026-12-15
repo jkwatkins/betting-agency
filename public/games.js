@@ -12,11 +12,11 @@ function renderGames(){
  const today=state.todayKey||localDateKey();
  const liveToday=eligible.some(g=>g.status==="live"&&gameDayKey(g)===today);
  const dayKeys=[...new Set(eligible.map(gameDayKey))].sort();
- const slate=state.tab==="live"?(liveToday?today:(dayKeys.find(key=>key>=today)||dayKeys[0])):(state.tab==="upcoming"?(dayKeys.find(key=>key>=today)||dayKeys[0]):(liveToday?today:(dayKeys.find(key=>key>=today)||dayKeys[0])));
+ const slate=state.tab==="live"?(liveToday?today:null):(state.tab==="upcoming"?(dayKeys.find(key=>key>=today)||dayKeys[0]):(liveToday?today:(dayKeys.find(key=>key>=today)||dayKeys[0])));
  state.slateKey=slate||null;
  const rows=eligible.filter(g=>!slate||gameDayKey(g)===slate);
  const slateLabel=state.tab==="live"?"LIVE NOW":state.tab==="upcoming"?"UPCOMING GAMES":"MY TRACKED PICKS";
- $("game-grid").innerHTML=rows.length?rows.map(g=>'<button class="game-card" data-game-id="'+esc(g.id)+'"><span class="game-state '+(g.status==="live"?"game-state-live":"")+'">'+esc(statusLabel(g))+' · '+esc(g.league)+'</span><div class="teams"><span class="team">'+esc(g.away.abbreviation||g.away.name)+'<small>'+esc(g.away.name)+(g.away.score!==null?' · '+esc(g.away.score):'')+'</small></span><span class="vs">AT</span><span class="team">'+esc(g.home.abbreviation||g.home.name)+'<small>'+esc(g.home.name)+(g.home.score!==null?' · '+esc(g.home.score):'')+'</small></span></div><small class="muted">'+esc(g.venue||"Venue not supplied")+'</small></button>').join(""):'<div class="panel muted">No upcoming games returned in the next 7 days for this league.</div>';
+ $("game-grid").innerHTML=rows.length?rows.map(g=>'<button class="game-card" data-game-id="'+esc(g.id)+'"><span class="game-state '+(g.status==="live"?"game-state-live":"")+'">'+esc(statusLabel(g))+' · '+esc(g.league)+'</span><div class="teams"><span class="team">'+esc(g.away.abbreviation||g.away.name)+'<small>'+esc(g.away.name)+(g.away.score!==null?' · '+esc(g.away.score):'')+'</small></span><span class="vs">AT</span><span class="team">'+esc(g.home.abbreviation||g.home.name)+'<small>'+esc(g.home.name)+(g.home.score!==null?' · '+esc(g.home.score):'')+'</small></span></div><small class="muted">'+esc(g.venue||"Venue not supplied")+'</small></button>').join(""):'<div class="panel muted">'+(state.tab==="live"?"No games are live right now. Check Upcoming for the next scheduled matchups.":"No upcoming games returned in the next 7 days for this league.")+'</div>';
  const slateLabelNode=$("game-slate-label");if(slateLabelNode)slateLabelNode.textContent=slateLabel;
 }
 async function loadGames(){
