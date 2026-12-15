@@ -336,10 +336,13 @@ function exactEspnPlayerMatches(payload, name) {
 function normalizeEspnGameLog(payload) {
   if (!payload || typeof payload !== "object") return [];
   const eventRows = Array.isArray(payload.events) ? payload.events : Object.values(payload.events || {});
-  const eventIndex = Object.fromEntries(eventRows.map(item => [String(item.id || item.eventId || ""), item]));
+  const eventEntries = Array.isArray(payload.events)
+    ? payload.events.map(item=>[String(item.id||item.eventId||""),item])
+    : Object.entries(payload.events||{}).map(([key,item])=>[String(item?.id||item?.eventId||key),item]);
+  const eventIndex = Object.fromEntries(eventEntries);
   const rows = [];
   function addRows(category, entries, labels, names) {
-    const list = Array.isArray(entries) ? entries : Object.values(entries || {});
+    const list = Array.isArray(entries) ? entries : Object.entries(entries || {}).map(([key,item])=>({...item,eventId:item?.eventId||item?.id||key}));
     for (const entry of list) {
       if (!entry || typeof entry !== "object") continue;
       const eventId = String(entry.eventId || entry.id || "");
