@@ -182,7 +182,10 @@ function buildFreeResearchPicks(data,game){
  return chosen;
 }
 function renderFreeResearchPicks(data,game){
- const picks=Array.isArray(data.researchPicks)&&data.researchPicks.length?data.researchPicks:buildFreeResearchPicks(data,game);
+ const primaryPicks=Array.isArray(data.researchPicks)?data.researchPicks:[];
+ const fallbackPicks=buildFreeResearchPicks(data,game);
+ const seenPlayers=new Set(primaryPicks.map(pick=>normalizePlayerName(pick.player)));
+ const picks=[...primaryPicks,...fallbackPicks.filter(pick=>!seenPlayers.has(normalizePlayerName(pick.player))&&seenPlayers.add(normalizePlayerName(pick.player)))].slice(0,3);
  const sources=data.researchSources||{};
  if(!picks.length){
   const espn=sources.espn?.available?"ESPN connected":"ESPN unavailable";
@@ -191,7 +194,7 @@ function renderFreeResearchPicks(data,game){
  }
  const sourceNames=[sources.espn?.available?"ESPN game, injury and team-context feed":null,sources.nflverse?.available?"NFLverse independent weekly player-stat feed":null].filter(Boolean);
  const cards=picks.slice(0,3).map((pick,index)=>{
-  const take=pick.availability!=="CAUTION"&&pick.hits>=Math.ceil(pick.total*.8);
+  const take=(pick.availability===undefined||pick.availability==="CLEAR")&&pick.hits>=Math.ceil(pick.total*.8);
   const status=take?"TAKE":"PASS";
   const source=pick.source||"ESPN recent player game logs";
   const targetRule=pick.side==="OVER"?"Only take if the sportsbook line is at or below "+pick.target+".":"Only take if the sportsbook line is at or above "+pick.target+".";
