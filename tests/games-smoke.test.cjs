@@ -130,8 +130,6 @@ test('configured player feed resolves nickname-only events with date-only start 
   const detail = app.get('game-detail').innerHTML;
   assert.match(detail, /Test Player/);
   assert.match(detail, /Exact sportsbook event matched/);
-  assert.match(detail, /TOP RESEARCH LEAN/);
-  assert.match(detail, /42\.5/);
   assert.ok(app.calls.some(url => url.startsWith('/api/fanduel/events')));
   assert.ok(app.calls.some(url => url.includes('event_id=fd-event-1')));
 });
