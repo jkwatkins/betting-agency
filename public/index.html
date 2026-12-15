@@ -297,6 +297,35 @@ body[data-theme="christmas"] .pick-player-hero:before{content:"";position:absolu
 @media(max-width:600px){body[data-theme="christmas"]{background-attachment:scroll;background-position:center top}body[data-theme="christmas"] .pick-player-hero{min-height:104px}.pick-player-photo{width:82px;height:100px;flex-basis:82px}}
 
 .pick-player-hero:before{z-index:0;opacity:.25}.pick-player-photo{position:relative;z-index:1}
+
+
+/* Winter Village reference pass: reveal the scene and give each prop a clear player/team hero. */
+body[data-theme="christmas"]{background-attachment:fixed!important;background-position:center top!important;background-size:cover!important}
+body[data-theme="christmas"] main{max-width:1320px;padding-left:clamp(12px,2.5vw,30px);padding-right:clamp(12px,2.5vw,30px)}
+body[data-theme="christmas"] .ops-header{background:rgba(17,28,43,.46);border-bottom-color:rgba(235,224,193,.42)}
+body[data-theme="christmas"] .game-board,
+body[data-theme="christmas"] .view{background:rgba(18,31,45,.48)!important;border-color:rgba(231,218,181,.48);box-shadow:0 10px 28px rgba(0,0,0,.16);backdrop-filter:none}
+body[data-theme="christmas"] .panel,
+body[data-theme="christmas"] .stats article,
+body[data-theme="christmas"] .item{background:rgba(34,35,51,.68)!important;border-color:rgba(235,207,145,.48)}
+body[data-theme="christmas"] .game-card,
+body[data-theme="christmas"] .research-pick{background:rgba(37,35,54,.72)!important;border-color:#e0c274;box-shadow:0 6px 18px rgba(0,0,0,.22)}
+body[data-theme="christmas"] .game-board>.muted,
+body[data-theme="christmas"] #game-status{color:#fff7e8;text-shadow:0 1px 4px #142033}
+body[data-theme="christmas"] .pick-player-hero{min-height:142px;margin:0 -14px 14px;padding:12px 15px;background:linear-gradient(90deg,rgba(13,20,32,.72),rgba(20,27,42,.34));border-bottom:1px solid rgba(255,255,255,.2)}
+body[data-theme="christmas"] .pick-player-hero:before{z-index:0;opacity:.43;background-position:right 18px center;background-size:230px auto;background-repeat:no-repeat;filter:none}
+body[data-theme="christmas"] .pick-player-photo{position:relative;z-index:1;width:112px;height:136px;flex-basis:112px;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 5px 9px rgba(0,0,0,.72))}
+body[data-theme="christmas"] .pick-player-meta{z-index:2;text-shadow:0 2px 7px rgba(0,0,0,.9)}
+body[data-theme="christmas"] .pick-player-meta h3{font-size:19px;line-height:1.15}
+body[data-theme="christmas"] .pick-player-team{color:#ffe39a}
+body[data-theme="christmas"] .pick-player-photo-fallback{position:relative;z-index:1;width:112px;height:124px;flex:0 0 112px;background:rgba(255,255,255,.12)}
+@media(max-width:600px){
+ body[data-theme="christmas"]{background-attachment:scroll!important;background-position:center top!important}
+ body[data-theme="christmas"] .game-board,body[data-theme="christmas"] .view{background:rgba(18,31,45,.43)!important}
+ body[data-theme="christmas"] .pick-player-hero{min-height:122px}
+ body[data-theme="christmas"] .pick-player-photo{width:92px;height:116px;flex-basis:92px}
+ body[data-theme="christmas"] .pick-player-hero:before{background-size:190px auto;opacity:.4}
+}
 </style></head>
 <body>
 <main><header class="ops-header"><div class="ops-brand"><span class="ops-mark">♛</span><span><b>BETTING <i>AGENCY</i></b><small>TRACK · ANALYZE · WIN</small></span></div><div class="ops-header-right"><span class="verify-header"><span class="verify-icon">✓</span><span>VERIFY FIRST</span><i class="verify-divider"></i><b>BET SECOND</b></span><span class="ops-live"><i></i> ESPN LIVE DATA</span><button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to Winter Village theme">❄ Winter Village Theme</button></div></header>
