@@ -85,7 +85,9 @@ async function loadGameResearch(game,rows){
  const teams=[game.away.id,game.home.id].filter(Boolean).join(",");
  const url="/api/research/game?sport="+encodeURIComponent(game.sport)+"&event="+encodeURIComponent(game.id)+(teams?"&teams="+teams:"")+(ids.length?"&players="+ids.join(","):"")+(names.length?"&playerNames="+encodeURIComponent(names.join("|")):"")+"&autoPlayers=1";
  const response=await fetch(url,{cache:"no-store"});const body=await response.json();
- if(!response.ok)throw new Error(body.error||"ESPN research request failed.");return body;
+ if(!response.ok)throw new Error(body.error||"ESPN research request failed.");
+ if(typeof window!=="undefined"&&window.BettingAgency?.publishResearchPacket)window.BettingAgency.publishResearchPacket(body,game);
+ return body;
 }
 function gameTeamAliases(data,side){const game=data?.gameSummary?.header?.competitions?.[0]?.competitors?.find(item=>item.homeAway===side)?.team||{};return [game.displayName,game.name,game.abbreviation].filter(Boolean);}
 function renderResearch(data,game){
