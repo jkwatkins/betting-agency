@@ -1123,7 +1123,34 @@ export default {
         const raw = await request.text();
         if (raw.length > 256000) return json({ error: "Request body is too large." }, 413);
         const payload = raw ? JSON.parse(raw) : {};
-        return json(runAgentChecks(payload));
+        const runId = crypto.randomUUID();
+        const checks = runAgentChecks({ items: [] }).agents;
+        const bridgeUrl = (env.OPS_BRIDGE_URL || 'https://operations-room-bridge-production.up.railway.app').replace(/\/$/, '');
+        const bridgeToken = env.OPS_BRIDGE_TOKEN || '';
+        let bridge = { connected: false, reason: bridgeToken ? 'Bridge start request has not succeeded.' : 'OPS_BRIDGE_TOKEN is not configured in Cloudflare.' };
+        if (bridgeToken && checks.length) {
+          try {
+            const started = await fetch(bridgeUrl + '/api/integrations/betting/runs/start', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + bridgeToken }, body: JSON.stringify({ runId, agents: checks.map(agent => ({ id: 'BETTING_CHECK_' + agent.id.replace(/[^a-z0-9]+/gi, '_').toUpperCase(), name: agent.name + ' — on-demand validator', description: agent.description })) }) });
+            const startBody = await started.json().catch(() => ({}));
+            if (!started.ok) throw new Error(startBody.error || 'Operations Room rejected the run start (' + started.status + ').');
+            bridge = { connected: true, runId, registered: startBody.agents?.length || 0, completed: 0 };
+          } catch (error) { bridge = { connected: false, reason: String(error.message || error).slice(0, 300) }; }
+        }
+        let result;
+        try { result = runAgentChecks(payload); }
+        catch (error) {
+          if (bridge.connected) await fetch(bridgeUrl + '/api/integrations/betting/runs/complete', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + bridgeToken }, body: JSON.stringify({ runId, results: checks.map(agent => ({ id: 'BETTING_CHECK_' + agent.id.replace(/[^a-z0-9]+/gi, '_').toUpperCase(), status: 'failed', summary: String(error.message || error) })) }) }).catch(() => {});
+          throw error;
+        }
+        if (bridge.connected) {
+          try {
+            const finished = await fetch(bridgeUrl + '/api/integrations/betting/runs/complete', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + bridgeToken }, body: JSON.stringify({ runId, results: result.agents.map(agent => ({ id: 'BETTING_CHECK_' + agent.id.replace(/[^a-z0-9]+/gi, '_').toUpperCase(), status: agent.status, summary: agent.summary, missing: agent.missing, evidence: agent.evidence })) }) });
+            const finishBody = await finished.json().catch(() => ({}));
+            if (!finished.ok) throw new Error(finishBody.error || 'Operations Room rejected completion (' + finished.status + ').');
+            bridge.completed = finishBody.completed || 0;
+          } catch (error) { bridge.completionError = String(error.message || error).slice(0, 300); }
+        }
+        return json({ ...result, operationsBridge: bridge });
       } catch (error) {
         return json({ error: error instanceof SyntaxError ? "Request body must be valid JSON." : error.message || "Agent run failed." }, 400);
       }
