@@ -211,11 +211,29 @@ window.BettingAgency={
   for(const pick of picks||[]){
    if(!pick.playerId)continue;
    const id="pick-"+game.id+"-"+pick.playerId+"-"+String(pick.market||"").toLowerCase().replace(/[^a-z0-9]+/g,"-");
-   if(data.research.some(x=>x.id===id))continue;
    const teamNews=Object.values(researchData.teamNews||{}).flatMap(feed=>feed.articles||feed.items||[]).map(article=>article.headline||article.title||article.description).filter(Boolean).slice(0,10).join(" | ");
    const searchEvidence=researchData.leagueNews?JSON.stringify(researchData.leagueNews).slice(0,1600):"";
    const matchupEvidence=[researchData.headToHead?.summary, ...Object.values(researchData.teamSchedules||{}).map(team=>team.teamName+" "+(team.recordSummary||""))].filter(Boolean).join(" · ");
-   data.research.unshift({id,subject:pick.player,market:pick.market,side:pick.side,line:"",researchTarget:Number(pick.target),target:Number(pick.target),sport:game.sport,matchup:game.away.name+" at "+game.home.name,stage:"Pregame",status:"unverified",checks:{},eventId:String(game.id),playerId:String(pick.playerId),currentStat:0,source:pick.source||"ESPN public athlete game logs",observedAt:researchData.observedAt||new Date().toISOString(),availability:pick.availability||"UNKNOWN",injuryStatus:pick.injuryStatus||"not supplied",playerGameLogs:pick.values||[],recentGames:pick.values||[],sampleSize:pick.total||0,searchEvidence,newsEvidence:teamNews,matchupEvidence,counterargument:pick.counterargument||"The research threshold is not a live sportsbook quote; confirm the exact book line, price and availability before deciding.",notes:pick.reason||"Top research-ranked recommendation.",createdAt:new Date().toISOString()});
+   const existing=data.research.find(x=>x.id===id);
+   if(existing){
+    existing.researchTarget=Number(pick.target);
+    if(existing.status!=="tracked"&&!existing.line)existing.target=Number(pick.target);
+    existing.source=pick.source||existing.source||"ESPN completed-game boxscores";
+    existing.observedAt=researchData.observedAt||new Date().toISOString();
+    existing.availability=pick.availability||"UNKNOWN";
+    existing.injuryStatus=pick.injuryStatus||"not supplied";
+    existing.playerGameLogs=pick.values||[];
+    existing.recentGames=pick.values||[];
+    existing.sampleSize=pick.total||0;
+    existing.searchEvidence=searchEvidence;
+    existing.newsEvidence=teamNews;
+    existing.matchupEvidence=matchupEvidence;
+    existing.counterargument=pick.counterargument||"The research threshold is not a live sportsbook quote; confirm the exact book line, price and availability before deciding.";
+    existing.notes=pick.reason||existing.notes;
+    changed=true;
+    continue;
+   }
+   data.research.unshift({id,subject:pick.player,market:pick.market,side:pick.side,line:"",researchTarget:Number(pick.target),target:Number(pick.target),sport:game.sport,matchup:game.away.name+" at "+game.home.name,stage:"Pregame",status:"unverified",checks:{},eventId:String(game.id),playerId:String(pick.playerId),currentStat:0,source:pick.source||"ESPN completed-game boxscores",observedAt:researchData.observedAt||new Date().toISOString(),availability:pick.availability||"UNKNOWN",injuryStatus:pick.injuryStatus||"not supplied",playerGameLogs:pick.values||[],recentGames:pick.values||[],sampleSize:pick.total||0,searchEvidence,newsEvidence:teamNews,matchupEvidence,counterargument:pick.counterargument||"The research threshold is not a live sportsbook quote; confirm the exact book line, price and availability before deciding.",notes:pick.reason||"Top research-ranked recommendation.",createdAt:new Date().toISOString()});
    changed=true;
   }
   if(changed){localStorage.setItem(KEY,JSON.stringify(data));render();runSpecialistAgents();}
