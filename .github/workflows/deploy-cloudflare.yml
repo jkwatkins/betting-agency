@@ -34,3 +34,29 @@ jobs:
             exit 0
           fi
           npx wrangler deploy
+      - name: Verify deployed API and player-prop key configuration
+        if: success()
+        continue-on-error: true
+        run: |
+          node --input-type=module <<'NODE'
+          const base = "https://betting-agency-api.james-4232.workers.dev";
+          let status;
+          for (let attempt = 0; attempt < 6; attempt++) {
+            try {
+              const response = await fetch(base + "/api/status", { signal: AbortSignal.timeout(10000) });
+              if (!response.ok) throw new Error("status endpoint returned HTTP " + response.status);
+              status = await response.json();
+              break;
+            } catch (error) {
+              if (attempt === 5) throw error;
+              await new Promise(resolve => setTimeout(resolve, 5000));
+            }
+          }
+          console.log("Deployed API status endpoint: reachable");
+          console.log("Full game-specific props key configured: " + Boolean(status?.provider?.configured));
+          if (!status?.provider?.configured) {
+            console.log("Player props remain limited to the provider's small public sample; no full game board can be verified until the free API key is present in the Worker environment.");
+          } else {
+            console.log("Free provider key is present. A live game-specific props request is still required to verify matchup coverage.");
+          }
+          NODE
