@@ -177,6 +177,12 @@ async function refreshTrackedLive(){
  const picks=(saved.research||[]).filter(item=>item.status==="tracked"||item.status==="live");
  const active=picks.filter(item=>state.events.some(game=>String(game.id)===String(item.eventId)&&(game.status==="live"||game.status==="completed")));
  if(!active.length)return;
+ // Record the official game state before requesting player stats. A failed or delayed
+ // boxscore request must not leave a completed game looking like it is still in progress.
+ for(const item of active){
+  const game=state.events.find(row=>String(row.id)===String(item.eventId));
+  if(game){item.gameStatus=game.status;if(game.status==="live")item.status="live";}
+ }
  state.livePolling=true;
  try{
   const groups=new Map();
@@ -205,7 +211,10 @@ async function refreshTrackedLive(){
   }
   localStorage.setItem("betting-agency-data-v1",JSON.stringify(saved));
   const api=typeof window!=="undefined"?window.BettingAgency:null;if(api?.refresh)api.refresh();
- }catch(error){/* keep last verified live reading when ESPN is temporarily unavailable */}
+ }catch(error){
+  // Preserve the known game completion state even when the live player-stats feed fails.
+  try{localStorage.setItem("betting-agency-data-v1",JSON.stringify(saved));const api=typeof window!=="undefined"?window.BettingAgency:null;if(api?.refresh)api.refresh();}catch{}
+ }
  finally{state.livePolling=false;}
 }
 function marketMetric(stats,market,sport){
