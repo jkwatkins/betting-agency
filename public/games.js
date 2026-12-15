@@ -429,22 +429,10 @@ async function openGame(id){
  const game=state.events.find(g=>String(g.id)===String(id));if(!game)return;state.selected=game;
  const panel=$("game-detail");panel.classList.add("is-open");document.body.classList.add("game-detail-open");panel.innerHTML='<div class="game-detail-page"><div class="game-detail-top"><button class="small" data-close-game>← Back to today’s games</button></div><div class="panel"><p class="eyebrow">LOADING FREE PLAYER RESEARCH</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2><p class="muted">Finding both team rosters, recent player game logs, injuries and matchup context…</p></div></div>';
  try{
+  // Game research is sourced from free ESPN player logs and team context.
+  // Do not call the sportsbook props/events endpoints from this flow.
   const researchData=await loadGameResearch(game,[]);
-  let propMarkup="",propNotice="",availablePropRows=[];
-  try{
-   const propBody=await loadPropsForGame(game);
-   const returnedPropRows=Array.isArray(propBody.props)?propBody.props:Array.isArray(propBody.data)?propBody.data:Array.isArray(propBody.events)?propBody.events:Array.isArray(propBody.results)?propBody.results:[];
-   availablePropRows=returnedPropRows.filter(row=>matchPropToGame(row,game));
-   if(availablePropRows.length){
-    propMarkup=renderProps(availablePropRows,game,propBody,researchData);
-   }else{
-    propNotice='<div class="notice"><b>NO GAME-SPECIFIC PROPS RETURNED</b><p>The props source responded, but no returned player-market rows could be verified as belonging to this matchup. No props from another game will be substituted.</p></div>';
-   }
-  }catch(propError){
-   propNotice='<div class="notice"><b>SPORTSBOOK PROPS UNAVAILABLE</b><p>'+esc(propError.message||"The props feed could not be reached.")+'</p><p>Free ESPN player research is still shown below; sportsbook lines and prices are not invented.</p></div>';
-  }
-  panel.innerHTML='<div class="game-detail-page"><div class="game-detail-top"><button class="small" data-close-game>← Back to today’s games</button><span class="badge">'+esc(game.league)+' · '+esc(gameDetail(game))+'</span></div><div class="panel"><div class="itemtop"><div><p class="eyebrow">GAME RESEARCH</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2></div><span class="badge">'+((researchData.autoRosterPlayers||[]).length)+' PLAYERS SCANNED</span></div><p class="muted">Props are matched to this exact game before research. Lines, prices and source timestamps are displayed only when returned by the provider.</p><p class="eyebrow">AVAILABLE PLAYER PROPS & RESEARCH</p>'+propMarkup+propNotice+'<p class="eyebrow">TOP 3 ESPN-BASED PLAYER RESEARCH IDEAS</p>'+renderFreeResearchPicks(researchData,game)+'</div>'+renderResearch(researchData,game)+'</div>';
-  if(availablePropRows.length)renderRecommendations(availablePropRows,game,researchData);
+  panel.innerHTML='<div class="game-detail-page"><div class="game-detail-top"><button class="small" data-close-game>← Back to today’s games</button><span class="badge">'+esc(game.league)+' · '+esc(gameDetail(game))+'</span></div><div class="panel"><div class="itemtop"><div><p class="eyebrow">GAME RESEARCH</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2></div><span class="badge">'+((researchData.autoRosterPlayers||[]).length)+' PLAYERS SCANNED</span></div><p class="muted">Top player-prop research ideas are calculated from verified recent ESPN game logs. These are research thresholds, not sportsbook lines or odds. Enter the exact line shown by your sportsbook before tracking a pick.</p><p class="eyebrow">TOP 3 ESPN-BASED PLAYER RESEARCH IDEAS</p>'+renderFreeResearchPicks(researchData,game)+'</div>'+renderResearch(researchData,game)+'</div>';
  }catch(error){
   panel.innerHTML='<div class="game-detail-page"><div class="game-detail-top"><button class="small" data-close-game>← Back to today’s games</button></div><div class="panel"><p class="eyebrow">RESEARCH FEED TEMPORARILY UNAVAILABLE</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2><p class="muted">'+esc(error.message)+'</p><p class="muted">No player props or recommendations have been fabricated.</p></div></div>';
  }
