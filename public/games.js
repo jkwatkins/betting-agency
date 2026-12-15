@@ -23,7 +23,7 @@ async function loadGames(){
  if(state.loading)return;state.loading=true;state.todayKey=localDateKey();$("game-status").textContent="Loading today’s games and the next scheduled game day…";$("game-refresh").disabled=true;
  try{
   const response=await fetch("/api/games?sport=all&date="+state.todayKey+"&days=7",{cache:"no-store"});const body=await response.json();if(!response.ok)throw new Error(body.error||"Schedule request failed.");
-  state.events=Array.isArray(body.events)?body.events:[];renderGames();
+  state.events=Array.isArray(body.events)?body.events:[];renderGames();refreshTrackedLive();
   const visible=state.events.filter(g=>(g.status==="live"||g.status==="upcoming")&&(state.sport==="all"||g.sport===state.sport));
   const live=visible.filter(g=>g.status==="live").length,upcoming=visible.filter(g=>g.status==="upcoming").length;
   const feedErrors=Object.entries(body.errors||{}).map(([league,message])=>league.toUpperCase()+": "+message).join(" · ");
@@ -124,6 +124,77 @@ function renderResearch(data,game){
  return '<div class="panel"><div class="itemtop"><div><p class="eyebrow">ESPN RESEARCH INPUTS</p><h2>Game context & availability</h2></div><span class="badge">'+(summaryOk&&injuryOk?"FEEDS RETURNED":"PARTIAL DATA")+'</span></div><div class="split"><span>Game summary</span><b>'+(summaryOk?"Received":"Unavailable")+'</b></div><div class="split"><span>League injury report</span><b>'+(injuryOk?"Received":"Unavailable")+'</b></div><div class="split"><span>Injury entries identified</span><b>'+injuries.length+'</b></div><div class="split"><span>Player logs returned</span><b>'+logs.length+'</b></div><p class="eyebrow">TEAM FORM & HEAD-TO-HEAD</p>'+teamContextHtml+'<p class="eyebrow">VENUE & WEATHER</p>'+weatherHtml+'<p class="eyebrow">INJURY & AVAILABILITY</p>'+injuryHtml+'<p class="eyebrow">PLAYER GAME LOG COVERAGE</p>'+logHtml+'<p class="muted">Source: ESPN public game summary, injury report and athlete logs · Retrieved '+esc(data.observedAt||"timestamp unavailable")+'. ESPN endpoints are unofficial and may change. This is context, not a recommendation.</p>'+'<p class="eyebrow">PLAYER IDENTITY MATCHING</p>'+(resolutionHtml||'<p class="muted">No player names were sent for ESPN matching.</p>')+(errors?'<p class="muted">Feed errors: '+esc(errors)+'</p>':'')+'</div>';
 }
 
+function decidePick(index,decision){
+ const pick=state.currentPicks[index],card=document.querySelector('[data-pick-card="'+index+'"]');
+ if(!pick||!card)return;
+ state.pickDecisions[index]=decision;
+ const take=card.querySelector('[data-pick-action="take"]'),pass=card.querySelector('[data-pick-action="pass"]'),track=card.querySelector('[data-pick-action="track"]');
+ if(decision==="take"){if(take)take.textContent="TAKEN ✓";if(pass)pass.hidden=true;if(track)track.hidden=false;card.classList.add("swipe-take");}
+ else {if(card)card.hidden=true;state.pickDecisions[index]="pass";}
+}
+function trackSelectedPick(index){
+ const pick=state.currentPicks[index],game=state.selected;
+ if(!pick||!game||state.pickDecisions[index]!=="take")return;
+ if(!pick.playerId){alert("ESPN could not confirm this player's identity, so live tracking is unavailable for this card.");return;}
+ const api=typeof window!=="undefined"?window.BettingAgency:null;
+ if(!api||typeof api.trackResearchPick!=="function"){alert("The pick tracker is not available in this browser session.");return;}
+ const saved=api.trackResearchPick({
+  id:"pick-"+game.id+"-"+pick.playerId+"-"+normalizePlayerName(pick.market).replace(/ /g,"-"),
+  eventId:game.id,playerId:pick.playerId,sport:game.sport,player:pick.player,
+  market:pick.market,side:pick.side,line:pick.target,target:pick.target,
+  matchup:game.away.name+" at "+game.home.name,reason:pick.reason||"Top research-ranked recommendation."
+ });
+ if(saved){const card=document.querySelector('[data-pick-card="'+index+'"]');const button=card?.querySelector('[data-pick-action="track"]');if(button){button.textContent="TRACKED ✓";button.disabled=true;}}
+}
+function liveStatFor(stats,market){
+ const text=String(market||"").toLowerCase();
+ if(text.includes("reception"))return stats.receptions;
+ if(text.includes("receiving")&&text.includes("yard"))return stats.receivingYards;
+ if(text.includes("target"))return stats.targets;
+ if(text.includes("rushing")&&text.includes("yard"))return stats.rushingYards;
+ if(text.includes("rushing")&&text.includes("attempt"))return stats.rushingAttempts;
+ if(text.includes("passing")&&text.includes("touchdown"))return stats.passingTouchdowns;
+ if(text.includes("passing")&&text.includes("yard"))return stats.passingYards;
+ if(text.includes("three")||text.includes("3pm"))return stats.threePointersMade;
+ if(text.includes("rebound"))return stats.rebounds;
+ if(text.includes("assist"))return stats.assists;
+ if(text.includes("point")||text==="pts")return stats.points;
+ return null;
+}
+async function refreshTrackedLive(){
+ if(typeof localStorage==="undefined"||state.livePolling)return;
+ let saved;try{saved=JSON.parse(localStorage.getItem("betting-agency-data-v1")||"{}");}catch{return;}
+ const picks=(saved.research||[]).filter(item=>item.status==="tracked"||item.status==="live");
+ const active=picks.filter(item=>state.events.some(game=>String(game.id)===String(item.eventId)&&(game.status==="live"||game.status==="completed")));
+ if(!active.length)return;
+ state.livePolling=true;
+ try{
+  const groups=new Map();
+  for(const item of active){const key=item.sport+"|"+item.eventId;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(item);}
+  for(const [key,items] of groups){
+   const [sport,event]=key.split("|"),ids=items.map(item=>item.playerId).filter(Boolean);
+   if(!ids.length)continue;
+   const response=await fetch("/api/live/player-stats?sport="+encodeURIComponent(sport)+"&event="+encodeURIComponent(event)+"&players="+ids.join(","),{cache:"no-store"});
+   if(!response.ok)continue;
+   const body=await response.json();
+   for(const item of items){
+    const stats=body.statsByPlayer?.[String(item.playerId)]||{};
+    const value=liveStatFor(stats,item.market);
+    if(value!==null&&value!==undefined)item.currentStat=value;
+    const game=state.events.find(row=>String(row.id)===String(item.eventId));
+    if(game){item.gameStatus=game.status;if(game.status==="live")item.status="live";}
+    item.currentStatAt=body.observedAt||new Date().toISOString();
+    if(item.gameStatus==="completed"){
+     const over=String(item.side).toUpperCase()==="OVER";
+     item.result=(over?Number(item.currentStat)>Number(item.target):Number(item.currentStat)<Number(item.target))?"won":"lost";
+    }
+   }
+  }
+  localStorage.setItem("betting-agency-data-v1",JSON.stringify(saved));
+  const api=typeof window!=="undefined"?window.BettingAgency:null;if(api?.refresh)api.refresh();
+ }catch(error){/* keep last verified live reading when ESPN is temporarily unavailable */}
+ finally{state.livePolling=false;}
+}
 function marketMetric(stats,market,sport){
  const text=String(market||"").toLowerCase().replace(/[_-]+/g," ");
  const get=keys=>{for(const key of keys){const value=stats[key];if(value!==undefined&&value!==null&&value!==""&&Number.isFinite(Number(value)))return Number(value);}return null;};
@@ -335,6 +406,20 @@ async function openGame(id){
  }
 }
 
+$("game-detail").addEventListener("click",event=>{
+ const button=event.target.closest("[data-pick-action]");if(!button)return;
+ const index=Number(button.dataset.pickIndex),action=button.dataset.pickAction;
+ if(action==="take"||action==="pass")decidePick(index,action);
+ if(action==="track")trackSelectedPick(index);
+});
+$("game-detail").addEventListener("touchstart",event=>{
+ const card=event.target.closest("[data-pick-card]");if(card)card.dataset.touchStart=String(event.changedTouches[0].clientX);
+},{passive:true});
+$("game-detail").addEventListener("touchend",event=>{
+ const card=event.target.closest("[data-pick-card]");if(!card)return;
+ const start=Number(card.dataset.touchStart),delta=event.changedTouches[0].clientX-start;
+ if(Math.abs(delta)>55)decidePick(Number(card.dataset.pickCard),delta>0?"take":"pass");
+},{passive:true});
 $("game-refresh").addEventListener("click",loadGames);
 $("game-sport-filters").addEventListener("click",event=>{const button=event.target.closest("[data-game-sport]");if(!button)return;state.sport=button.dataset.gameSport;$("game-sport-filters").querySelectorAll("button").forEach(b=>b.classList.toggle("selected",b===button));renderGames()});
 $("game-grid").addEventListener("click",event=>{const button=event.target.closest("[data-game-id]");if(button)openGame(button.dataset.gameId)});
