@@ -153,7 +153,7 @@ function trackSelectedPick(index){
   market:pick.market,side:pick.side,line:actualLine,target:actualLine,
   matchup:game.away.name+" at "+game.home.name,reason:pick.reason||"Top research-ranked recommendation."
  });
- if(saved){const card=document.querySelector('[data-pick-card="'+index+'"]');const button=card?.querySelector('[data-pick-action="track"]');if(button){button.textContent="TRACKED ✓";button.disabled=true;}const next=card?.nextElementSibling;if(next)next.scrollIntoView({behavior:"smooth",block:"nearest",inline:"start"});}
+ if(saved){const card=document.querySelector('[data-pick-card="'+index+'"]');const button=card?.querySelector('[data-pick-action="track"]');if(button){button.textContent="TRACKED ✓";button.disabled=true;}const status=card?.querySelector("[data-track-status]");if(status)status.textContent="Saved in Live Tracking until this game is complete.";}
 }
 function liveStatFor(stats,market){
  const text=String(market||"").toLowerCase();
