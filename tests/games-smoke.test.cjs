@@ -78,11 +78,19 @@ test('game board displays only live and upcoming games', async () => {
   const app = boot();
   await new Promise(resolve => setImmediate(resolve));
   const grid = app.get('game-grid').innerHTML;
+  // The default tab is Live Now: show live games only, never upcoming or final games.
   assert.match(grid, /Live Home/);
-  assert.match(grid, /Next Home/);
-  assert.doesNotMatch(grid, /Old Home/);
+  assert.doesNotMatch(grid, /Next Home|Old Home/);
   assert.match(app.get('game-status').textContent, /1 live · 1 upcoming/);
   assert.ok(app.calls.some(url => url.includes('days=7')));
+
+  // Selecting Upcoming must reveal the scheduled game without changing the feed.
+  app.get('game-tabs').listeners.click({
+    target: { closest(selector) { return selector === '[data-game-tab]' ? { dataset: { gameTab: 'upcoming' } } : null; } }
+  });
+  const upcomingGrid = app.get('game-grid').innerHTML;
+  assert.match(upcomingGrid, /Next Home/);
+  assert.doesNotMatch(upcomingGrid, /Live Home|Old Home/);
 });
 
 test('selected game props are not promoted to picks without supporting evidence', async () => {
