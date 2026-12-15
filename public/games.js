@@ -424,11 +424,12 @@ async function openGame(id){
   let propMarkup="",propNotice="",availablePropRows=[];
   try{
    const propBody=await loadPropsForGame(game);
-   availablePropRows=Array.isArray(propBody.props)?propBody.props:Array.isArray(propBody.data)?propBody.data:Array.isArray(propBody.events)?propBody.events:Array.isArray(propBody.results)?propBody.results:[];
+   const returnedPropRows=Array.isArray(propBody.props)?propBody.props:Array.isArray(propBody.data)?propBody.data:Array.isArray(propBody.events)?propBody.events:Array.isArray(propBody.results)?propBody.results:[];
+   availablePropRows=returnedPropRows.filter(row=>matchPropToGame(row,game));
    if(availablePropRows.length){
     propMarkup=renderProps(availablePropRows,game,propBody,researchData);
    }else{
-    propNotice='<div class="notice"><b>NO GAME-SPECIFIC PROPS RETURNED</b><p>The props source responded, but did not provide readable player-market rows for this matchup. No props from another game will be substituted.</p></div>';
+    propNotice='<div class="notice"><b>NO GAME-SPECIFIC PROPS RETURNED</b><p>The props source responded, but no returned player-market rows could be verified as belonging to this matchup. No props from another game will be substituted.</p></div>';
    }
   }catch(propError){
    propNotice='<div class="notice"><b>SPORTSBOOK PROPS UNAVAILABLE</b><p>'+esc(propError.message||"The props feed could not be reached.")+'</p><p>Free ESPN player research is still shown below; sportsbook lines and prices are not invented.</p></div>';
