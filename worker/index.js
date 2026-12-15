@@ -379,7 +379,8 @@ function normalizeEspnGameLog(payload) {
       addRows(category.name || category.displayName || category.abbreviation || "", category.events || category.eventStats, category.labels || payload.labels, category.names || payload.names);
     }
   }
-  if (eventRows.length) addRows("", eventRows, payload.labels, payload.names);
+  const eventStatRows = eventRows.filter(item=>item && (item.stats!==undefined || item.values!==undefined || item.statistics!==undefined));
+  if (eventStatRows.length) addRows("", eventStatRows, payload.labels, payload.names);
   if (!rows.length && payload.gameLog?.events) {
     addRows("", payload.gameLog.events, payload.gameLog.labels || payload.labels, payload.gameLog.names || payload.names);
   }
@@ -839,12 +840,12 @@ async function research(request) {
       seen.add(node);
       if (Array.isArray(node)) { node.forEach(walk); return; }
       const keys = Object.keys(node).map(key => key.toLowerCase());
-      const hasRecord = keys.some(key => ["wins","losses","ties","summary","displayvalue","recordsummary","record","description","value"].includes(key));
+      const hasRecord = keys.some(key => ["wins","losses","ties","summary","displayvalue","recordsummary"].includes(key));
       if (hasRecord) values.push(node);
       for (const value of Object.values(node)) walk(value);
     };
     walk(payload);
-    const record = values.find(item => item.summary || item.displayValue || item.recordSummary || item.record || (item.wins !== undefined && item.losses !== undefined));
+    const record = values.find(item => item.summary || item.displayValue || item.recordSummary || (item.wins !== undefined && item.losses !== undefined)) || (typeof payload.record === "string" ? payload : null);
     if (!record) return { available: false, source: "ESPN historical series endpoint", note: "The endpoint returned data without a readable series record." };
     const rawSummary = [record.summary,record.displayValue,record.recordSummary,record.record,record.description,record.value].find(value => typeof value === "string") || null;
     const match = rawSummary?.match(/(\d+)\s*[-–]\s*(\d+)(?:\s*[-–]\s*(\d+))?/);
