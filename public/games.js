@@ -266,11 +266,12 @@ function renderFreeResearchPicks(data,game){
  }).slice(0,3);
  state.currentPicks=picks.map(pick=>({...pick,playerId:(data.resolvedPlayers||[]).find(p=>p.status==="exact_match"&&normalizePlayerName(p.displayName)===normalizePlayerName(pick.player))?.id||null}));
  state.pickDecisions={};
+ if(typeof window!=="undefined"&&window.BettingAgency?.seedResearchPicks)window.BettingAgency.seedResearchPicks(state.currentPicks,game);
  const sources=data.researchSources||{};
  if(!picks.length){
   const espn=sources.espn?.available?"ESPN connected":"ESPN unavailable";
   const nflverse=sources.nflverse?.available?"NFLverse connected":(sources.nflverse?.error||"NFLverse unavailable");
-  return '<div class="notice"><b>NOT ENOUGH VERIFIED PLAYER DATA</b><p>The research engines ran, but they could not verify enough current player-game records to rank three responsible picks. '+esc(espn)+' · '+esc(nflverse)+'. The page will not invent players, stats, or sportsbook lines.</p></div>';
+  return '<div class="notice"><b>NOT ENOUGH VERIFIED PLAYER DATA</b><p>The research engines ran, but no player/market combination cleared the minimum sample and consistency rules. The page will not fill the top-three board with weak recommendations. '+esc(espn)+' · '+esc(nflverse)+'. The page will not invent players, stats, or sportsbook lines.</p></div>';
  }
  const sourceNames=[sources.espn?.available?"ESPN game, injury and team-context feed":null,sources.nflverse?.available?"NFLverse independent weekly player-stat feed":null].filter(Boolean);
  const cards=picks.slice(0,3).map((pick,index)=>{
