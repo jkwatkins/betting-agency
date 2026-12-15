@@ -631,7 +631,7 @@ function buildNFLVerseResearchPicks(players,logs,injuries,teamSchedules,gameSumm
 function normalizeEspnBoxscorePlayerLogs(summary, eventId) {
   const byPlayer = {};
   const boxscore = summary?.boxscore || {};
-  const teamBlocks = Array.isArray(boxscore.players) ? boxscore.players : [];
+  const teamBlocks = Array.isArray(boxscore.players) ? boxscore.players : Object.values(boxscore.players || {});
   const competition = summary?.header?.competitions?.[0] || {};
   const competitors = competition.competitors || [];
   for (const teamBlock of teamBlocks) {
@@ -641,11 +641,11 @@ function normalizeEspnBoxscorePlayerLogs(summary, eventId) {
     const date = competition.date || summary?.header?.date || null;
     const opponentName = opponent?.team?.displayName || opponent?.team?.name || null;
     const result = own?.winner===true?"W":opponent?.winner===true?"L":null;
-    const categories = Array.isArray(teamBlock.statistics) ? teamBlock.statistics : [];
+    const categories = Array.isArray(teamBlock.statistics) ? teamBlock.statistics : Object.values(teamBlock.statistics || {});
     for (const category of categories) {
       const labels = category.labels || category.headers || [];
       const names = category.names || [];
-      const athletes = category.athletes || category.players || [];
+      const athletes = Array.isArray(category.athletes || category.players) ? (category.athletes || category.players) : Object.values(category.athletes || category.players || {});
       for (const athleteRow of athletes) {
         const athlete = athleteRow.athlete || athleteRow.player || {};
         const id = String(athlete.id || athleteRow.id || "");
