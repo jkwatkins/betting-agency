@@ -769,8 +769,8 @@ async function livePlayerStats(request) {
   const url = new URL(request.url);
   const sport = (url.searchParams.get("sport") || "").toLowerCase();
   const event = (url.searchParams.get("event") || "").trim();
-  const ids = [...new Set((url.searchParams.get("players") || "").split(",").map(value => value.trim()).filter(value => /^\\d{1,12}$/.test(value)))].slice(0, 12);
-  if (!["nfl", "nba"].includes(sport) || !/^\\d{1,20}$/.test(event) || !ids.length) return json({ error: "A valid sport, ESPN event ID and player ID list are required." }, 400);
+  const ids = [...new Set((url.searchParams.get("players") || "").split(",").map(value => value.trim()).filter(value => /^\d{1,12}$/.test(value)))].slice(0, 12);
+  if (!["nfl", "nba"].includes(sport) || !/^\d{1,20}$/.test(event) || !ids.length) return json({ error: "A valid sport, ESPN event ID and player ID list are required." }, 400);
   const paths = researchSportPath(sport);
   const endpoint = ESPN_BASE + "/" + paths.sport + "/" + paths.league + "/summary?event=" + encodeURIComponent(event);
   const controller = new AbortController();
