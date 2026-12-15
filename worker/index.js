@@ -660,18 +660,18 @@ function normalizeEspnBoxscorePlayerLogs(summary, eventId) {
             const label = String(labels[index] || "");
             const name = String(names[index] || "");
             let value = rawValue;
-            const threePointPair = String(rawValue).match(/^(\\d+)\\s*[-/]\\s*\\d+$/);
+            const threePointPair = String(rawValue).match(/^(\d+)\\s*[-/]\\s*\d+$/);
             if (threePointPair && /3pt|threepoint|fg3m/i.test(label+" "+name)) value = Number(threePointPair[1]);
             setStat(label,value);
             setStat(name,value);
             if (category.name && name) setStat(category.name+"."+name,value);
             const tag = (label+" "+name).toUpperCase();
-            if (/\\bPTS\\b|POINTS/.test(tag)) setStat("points",value);
-            if (/\\bREB\\b|REBOUNDS/.test(tag)) setStat("rebounds",value);
-            if (/\\bAST\\b|ASSISTS/.test(tag)) setStat("assists",value);
+            if (/\bPTS\b|POINTS/.test(tag)) setStat("points",value);
+            if (/\bREB\b|REBOUNDS/.test(tag)) setStat("rebounds",value);
+            if (/\bAST\b|ASSISTS/.test(tag)) setStat("assists",value);
             if (/3PT|THREEPOINT|FG3M/.test(tag)) setStat("threePointFieldGoalsMade",value);
-            if (/\\bSTL\\b|STEALS/.test(tag)) setStat("steals",value);
-            if (/\\bBLK\\b|BLOCKS/.test(tag)) setStat("blocks",value);
+            if (/\bSTL\b|STEALS/.test(tag)) setStat("steals",value);
+            if (/\bBLK\b|BLOCKS/.test(tag)) setStat("blocks",value);
           });
         } else if (raw && typeof raw === "object") {
           for (const [key,value] of Object.entries(raw)) setStat(key,value);
