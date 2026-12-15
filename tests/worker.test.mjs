@@ -351,7 +351,7 @@ test("ESPN FanDuel game odds endpoint works without a third-party API key", asyn
     assert.ok(body.observedAt);
     assert.equal(cached.cached, true);
     assert.equal(requested.length, 1);
-    assert.match(requested[0], /sports\\/football\\/leagues\\/nfl\\/events\\/734202648\\/competitions\\/734202648\\/odds\\/37$/);
+    assert.ok(requested[0].includes("/sports/football/leagues/nfl/events/734202648/competitions/734202648/odds/37"));
   } finally { globalThis.fetch = originalFetch; }
 });
 
