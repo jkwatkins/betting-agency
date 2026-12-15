@@ -274,6 +274,28 @@ body[data-theme="christmas"] .panel,body[data-theme="christmas"] .stats article,
   .game-tabs button{font-size:9px;padding-left:2px;padding-right:2px}
 }
 
+
+/* Crisp, illustrated Winter Village backdrop — no blur or emoji substitute */
+body[data-theme="christmas"]{background:#17243a!important;background-image:linear-gradient(180deg,rgba(19,34,54,.10),rgba(18,38,31,.16)),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 1000'%3E%3Cdefs%3E%3ClinearGradient id='sky' x2='0' y2='1'%3E%3Cstop stop-color='%23152640'/%3E%3Cstop offset='.62' stop-color='%233d6170'/%3E%3Cstop offset='1' stop-color='%232b4938'/%3E%3C/linearGradient%3E%3ClinearGradient id='snow' x2='0' y2='1'%3E%3Cstop stop-color='%23f8f5e9'/%3E%3Cstop offset='1' stop-color='%23c9dce0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='1600' height='1000' fill='url(%23sky)'/%3E%3Ccircle cx='1280' cy='155' r='76' fill='%23f7e8b9' opacity='.95'/%3E%3Ccircle cx='1280' cy='155' r='102' fill='none' stroke='%23f7e8b9' opacity='.18' stroke-width='3'/%3E%3Cpath d='M0 590L180 390 330 550 510 330 700 575 910 360 1100 570 1300 350 1600 590V1000H0Z' fill='%235d7e88' opacity='.55'/%3E%3Cpath d='M0 650L220 470 390 640 590 445 790 650 1010 460 1220 650 1440 450 1600 600V1000H0Z' fill='%23d9e5e2' opacity='.92'/%3E%3Cpath d='M0 720Q240 650 480 720T960 710T1440 700T1600 730V1000H0Z' fill='url(%23snow)'/%3E%3Cg stroke='%23e9f1eb' stroke-width='12' stroke-linejoin='round'%3E%3Cpath d='M120 655V505L250 405 380 505V680Z' fill='%237d3d3d'/%3E%3Cpath d='M95 510L250 385 405 510Z' fill='%233c293b'/%3E%3Cpath d='M190 680V570Q250 510 310 570V680Z' fill='%234c2e2c'/%3E%3Cpath d='M820 665V500L960 395 1100 500V685Z' fill='%235b684c'/%3E%3Cpath d='M790 505L960 375 1130 505Z' fill='%233b2b3d'/%3E%3Cpath d='M900 685V570Q960 510 1020 570V685Z' fill='%234a3029'/%3E%3Cpath d='M1260 690V545L1375 455 1490 545V705Z' fill='%237e4a37'/%3E%3Cpath d='M1235 550L1375 435 1515 550Z' fill='%233c2b3c'/%3E%3C/g%3E%3Cg fill='%23f8d77d'%3E%3Crect x='155' y='535' width='42' height='55' rx='5'/%3E%3Crect x='305' y='535' width='42' height='55' rx='5'/%3E%3Crect x='875' y='530' width='42' height='55' rx='5'/%3E%3Crect x='1005' y='530' width='42' height='55' rx='5'/%3E%3Crect x='1320' y='575' width='38' height='48' rx='5'/%3E%3Crect x='1400' y='575' width='38' height='48' rx='5'/%3E%3C/g%3E%3Cg fill='%23294a36' stroke='%23d9e7df' stroke-width='7'%3E%3Cpath d='M520 735L610 490 700 735Z'/%3E%3Cpath d='M535 650L610 430 685 650Z'/%3E%3Cpath d='M680 755L760 535 840 755Z'/%3E%3Cpath d='M1380 770L1470 500 1560 770Z'/%3E%3C/g%3E%3Cg fill='%23fff' opacity='.85'%3E%3Ccircle cx='160' cy='120' r='4'/%3E%3Ccircle cx='420' cy='170' r='3'/%3E%3Ccircle cx='730' cy='100' r='4'/%3E%3Ccircle cx='1000' cy='205' r='3'/%3E%3Ccircle cx='1450' cy='280' r='4'/%3E%3Ccircle cx='560' cy='280' r='3'/%3E%3Ccircle cx='1180' cy='70' r='3'/%3E%3C/g%3E%3C/svg%3E");background-size:cover;background-position:center top;background-attachment:fixed}
+body[data-theme="christmas"]:before{content:none!important}
+body[data-theme="christmas"] .game-board,
+body[data-theme="christmas"] .view{background:rgba(24,39,51,.78)!important;border-color:rgba(220,208,168,.55);box-shadow:0 12px 32px rgba(0,0,0,.22)}
+body[data-theme="christmas"] .panel,
+body[data-theme="christmas"] .stats article,
+body[data-theme="christmas"] .item{background:rgba(39,35,55,.82)!important;border-color:rgba(226,197,132,.42)}
+body[data-theme="christmas"] .game-card,
+body[data-theme="christmas"] .research-pick{background:rgba(49,37,67,.88)!important;border-color:#d7b66c}
+body[data-theme="christmas"] .storybook-bottom-nav{background:rgba(36,25,54,.96);backdrop-filter:none}
+body[data-theme="christmas"] .research-pick{position:relative;isolation:isolate;overflow:hidden;padding-top:0}
+body[data-theme="christmas"] .pick-player-hero{position:relative;display:flex;align-items:center;gap:13px;min-height:116px;margin:0 -14px 12px;padding:12px 14px;overflow:hidden;background:linear-gradient(90deg,rgba(17,20,32,.95),rgba(27,30,43,.72));border-bottom:1px solid rgba(255,255,255,.12)}
+body[data-theme="christmas"] .pick-player-hero:before{content:"";position:absolute;inset:0;background-image:var(--team-logo);background-repeat:no-repeat;background-position:right center;background-size:170px auto;opacity:.20;filter:none;z-index:-1}
+.pick-player-photo{width:94px;height:112px;object-fit:contain;object-position:center bottom;align-self:flex-end;flex:0 0 94px;filter:drop-shadow(0 5px 7px #0008)}
+.pick-player-meta{min-width:0;position:relative;z-index:1;text-shadow:0 2px 8px #000}
+.pick-player-meta h3{margin:0 0 5px;font-size:18px;color:#fff8e9}
+.pick-player-team{font-size:10px;color:#f4d78f;letter-spacing:.08em;text-transform:uppercase}
+.pick-player-photo-fallback{width:94px;height:100px;display:grid;place-items:center;font-size:34px;color:#f4d78f;background:rgba(255,255,255,.08);border-radius:12px}
+@media(max-width:600px){body[data-theme="christmas"]{background-attachment:scroll;background-position:center top}body[data-theme="christmas"] .pick-player-hero{min-height:104px}.pick-player-photo{width:82px;height:100px;flex-basis:82px}}
+
 </style></head>
 <body>
 <main><header class="ops-header"><div class="ops-brand"><span class="ops-mark">♛</span><span><b>BETTING <i>AGENCY</i></b><small>TRACK · ANALYZE · WIN</small></span></div><div class="ops-header-right"><span class="verify-header"><span class="verify-icon">✓</span><span>VERIFY FIRST</span><i class="verify-divider"></i><b>BET SECOND</b></span><span class="ops-live"><i></i> ESPN LIVE DATA</span><button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to Winter Village theme">❄ Winter Village Theme</button></div></header>
