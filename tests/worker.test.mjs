@@ -556,9 +556,9 @@ test("NBA automatic roster scan builds player logs from free ESPN completed-game
       { team: { id: teamId, displayName: teamId === "1" ? "Atlanta Hawks" : "Boston Celtics" }, winner: true },
       { team: { id: opponentId, displayName: "Opponent" }, winner: false }
     ] }] },
-    boxscore: { players: [{ team: { id: teamId }, statistics: [{ name: "general", labels: ["PTS","REB","AST","3PM"], names: ["points","rebounds","assists","threePointFieldGoalsMade"], athletes: players[teamId].map((player,playerIndex) => ({
+    boxscore: { players: [{ team: { id: teamId }, statistics: [{ name: "general", labels: ["MIN","PTS","REB","AST","3PM"], names: ["minutes","points","rebounds","assists","threePointFieldGoalsMade"], athletes: players[teamId].map((player,playerIndex) => ({
       athlete: { id: player.id, displayName: player.fullName },
-      stats: [String([24,20,28][index]-playerIndex),String([8,7,9][index]),String([6,5,7][index]),String([2,1,3][index])]
+      stats: [String(34-playerIndex),String([24,20,28][index]-playerIndex),String([8,7,9][index]),String([6,5,7][index]),String([2,1,3][index])]
     })) }] }] }
   });
   const requestedBoxscores = [];
