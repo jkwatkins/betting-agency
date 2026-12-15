@@ -197,6 +197,53 @@ test("ESPN research automatically discovers roster players and fetches their gam
   } finally { globalThis.fetch = originalFetch; }
 });
 
+test("NFL research combines ESPN injury context with independent NFLverse weekly player stats", async () => {
+  const originalFetch = globalThis.fetch;
+  const requested = [];
+  const csv = [
+    "player_display_name,season,season_type,week,opponent_team,recent_team,passing_yards,passing_tds,attempts,rushing_yards,carries,rushing_tds,receiving_yards,receptions,targets,receiving_tds",
+    ...[
+      ["Test Quarterback",100,200,300,400],
+      ["Test Running Back",10,20,30,40],
+      ["Test Receiver",5,15,25,35]
+    ].flatMap(([name,...values]) => values.map((value,index) => {
+      const week=index+1;
+      const passing=name==="Test Quarterback"?value:0;
+      const rushing=name==="Test Running Back"?value:0;
+      const receiving=name==="Test Receiver"?value:0;
+      return [name,2026,"REG",week,"OPP","TST",passing,passing?2:0,passing?30:0,rushing,rushing?10:0,0,receiving,receiving?4:0,receiving?6:0,0].join(",");
+    }))
+  ].join("\n");
+  globalThis.fetch = async url => {
+    const value=String(url); requested.push(value);
+    if (value.includes("/summary?event=")) return new Response(JSON.stringify({ header: { id: "995", season: { year: 2026 } } }), { status: 200 });
+    if (value.endsWith("/injuries")) return new Response(JSON.stringify({ injuries: [] }), { status: 200 });
+    if (value.endsWith("/teams/1/schedule") || value.endsWith("/teams/2/schedule")) return new Response(JSON.stringify({ team: { id: value.includes("/teams/1/") ? "1" : "2" }, events: [] }), { status: 200 });
+    if (value.endsWith("/teams/1/roster")) return new Response(JSON.stringify({ athletes: [
+      { id: "101", fullName: "Test Quarterback", position: { abbreviation: "QB" } },
+      { id: "102", fullName: "Test Running Back", position: { abbreviation: "RB" } }
+    ] }), { status: 200 });
+    if (value.endsWith("/teams/2/roster")) return new Response(JSON.stringify({ athletes: [
+      { id: "201", fullName: "Test Receiver", position: { abbreviation: "WR" } },
+      { id: "202", fullName: "Unused Tight End", position: { abbreviation: "TE" } }
+    ] }), { status: 200 });
+    if (/\/athletes\/\d+\/gamelog/.test(value)) return new Response(JSON.stringify({ events: [] }), { status: 200 });
+    if (value.includes("nflverse-data/releases/download/stats_player/stats_player_week_2026.csv")) return new Response(csv, { status: 200, headers: { "content-type": "text/csv" } });
+    throw new Error("Unexpected research request: " + value);
+  };
+  try {
+    const response = await worker.fetch(new Request("https://example.workers.dev/api/research/game?sport=nfl&event=995&teams=1,2&autoPlayers=1"), { ASSETS: assetStub });
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.researchSources.nflverse.available, true);
+    assert.equal(body.researchPicks.length, 3);
+    assert.ok(body.researchPicks.every(pick => pick.source === "NFLverse weekly player statistics"));
+    assert.ok(body.researchPicks.every(pick => pick.hits >= 4));
+    assert.ok(requested.some(url => url.includes("stats_player_week_2026.csv")));
+    assert.equal(body.researchPicks[0].player, "Test Quarterback");
+  } finally { globalThis.fetch = originalFetch; }
+});
+
 test("ESPN research endpoint supports athlete game logs and rejects invalid IDs", async () => {
   const invalid = await worker.fetch(new Request("https://example.workers.dev/api/research/game?sport=nfl&event=abc"), { ASSETS: assetStub });
   assert.equal(invalid.status, 400);
