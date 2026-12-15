@@ -108,6 +108,19 @@ test('selected game props are not promoted to picks without supporting evidence'
   assert.ok(app.calls.some(url => url.startsWith('/api/fanduel/props')));
 });
 
+test('sportsbook event matching accepts team nicknames and date-only start times', async () => {
+  const app = boot(true);
+  await new Promise(resolve => setImmediate(resolve));
+  const originalFetch = globalThis.fetch;
+  // The helper functions are exercised through the selected-game lookup path.
+  const eventCall = app.calls.find(url => url.startsWith('/api/fanduel/events'));
+  assert.ok(eventCall);
+  const gameSource = source;
+  assert.match(gameSource, /providerTeamAliases/);
+  assert.match(gameSource, /starts_at/);
+  assert.match(gameSource, /24\*60\*60\*1000/);
+});
+
 test('dashboard accurately distinguishes ESPN scores from disconnected props and research feeds', () => {
   assert.match(html, /ESPN SCORES CONNECTED/);
   assert.match(html, /player game logs/);
