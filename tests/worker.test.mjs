@@ -340,13 +340,13 @@ test("ESPN schedule accepts a local start date and a multi-day upcoming window",
     return new Response(JSON.stringify({ events: [] }), { status: 200 });
   };
   try {
-    const response = await worker.fetch(new Request("https://example.workers.dev/api/games?sport=nfl&date=20261215&days=7"), { ASSETS: assetStub });
+    const response = await worker.fetch(new Request("https://example.workers.dev/api/games?sport=nfl&date=20300115&days=7"), { ASSETS: assetStub });
     const body = await response.json();
     assert.equal(response.status, 200);
     assert.equal(body.windowDays, 7);
     assert.equal(requested.length, 8);
-    assert.ok(requested[0].includes("dates=20261215&limit=100"));
-    assert.ok(requested[7].includes("dates=20261222&limit=100"));
+    assert.ok(requested[0].includes("dates=20300115&limit=100"));
+    assert.ok(requested[7].includes("dates=20300122&limit=100"));
   } finally { globalThis.fetch = originalFetch; }
 });
 
