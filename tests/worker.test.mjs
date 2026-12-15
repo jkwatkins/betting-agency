@@ -256,7 +256,7 @@ test("ESPN research endpoint supports athlete game logs and rejects invalid IDs"
     throw new Error("Unexpected ESPN request: " + url);
   };
   try {
-    const response = await worker.fetch(new Request("https://example.workers.dev/api/research/game?sport=nba&event=988&players=12345"), { ASSETS: assetStub });
+    const response = await worker.fetch(new Request("https://example.workers.dev/api/research/game?sport=nfl&event=988&players=12345"), { ASSETS: assetStub });
     const body = await response.json();
     assert.equal(response.status, 200);
     assert.equal(body.coverage.playerLogsRequested, 1);
