@@ -411,6 +411,8 @@ function normalizeTeamSchedule(payload, teamId) {
       : null;
     const outcome = own?.winner === true ? "W" : opponent?.winner === true ? "L" : own?.winner === false && opponent?.winner === false ? "T" : scoreOutcome;
     return {
+      id: String(event.id || event.eventId || ""),
+      eventId: String(event.id || event.eventId || ""),
       date: event.date || competition.date || null,
       opponent: opponent?.team?.displayName || opponent?.team?.name || opponent?.team?.abbreviation || null,
       opponentId: opponent?.team?.id ? String(opponent.team.id) : null,
