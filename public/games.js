@@ -522,7 +522,10 @@ function renderRecommendations(rows,game,researchData){
   const line=Number(prop.line??prop.point),price=result.side==="OVER"?(prop.over_american??prop.over_odds):(prop.under_american??prop.under_odds);
   return Boolean(Number.isFinite(line)&&pickPolicy&&pickPolicy.isPreferredPrice(price)&&pickPolicy.isConservativeCandidate({side:result.side,line,projection:result.average,hits:result.hits,total:result.total}));
  }).sort((a,b)=>{
-  const score=({result})=>(result.hits/result.total)*100+Math.min(result.total,8)*1.5+Math.min(Math.abs(result.average-Number(result.side==="OVER"?a.prop.line??a.prop.point:a.prop.line??a.prop.point)),10)*0.25;
+  const score=entry=>{
+   const line=Number(entry.prop.line??entry.prop.point);
+   return (entry.result.hits/entry.result.total)*100+Math.min(entry.result.total,8)*1.5+Math.min(Math.abs(entry.result.average-line),10)*0.25;
+  };
   return score(b)-score(a);
  }).slice(0,3);
  const cards=candidates.map(({prop,result})=>{
