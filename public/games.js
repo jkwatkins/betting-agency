@@ -308,16 +308,22 @@ function buildFreeResearchPicks(data,game){
 function renderFreeResearchPicks(data,game){
  const primaryPicks=Array.isArray(data.researchPicks)?data.researchPicks:[];
  const fallbackPicks=buildFreeResearchPicks(data,game);
+ const candidates=[...primaryPicks,...fallbackPicks];
  const seenPlayers=new Set();
- const picks=[...primaryPicks,...fallbackPicks].filter(pick=>{
-  const available=pick.availability===undefined||pick.availability==="CLEAR";
-  const projection=Number(pick.projection??pick.average);
-  const strong=pickPolicy&&pickPolicy.isConservativeCandidate({side:pick.side,line:pick.target,projection,hits:pick.hits,total:pick.total});
+ const isStrong=pick=>{const available=pick.availability===undefined||pick.availability==="CLEAR";const projection=Number(pick.projection??pick.average);return Boolean(available&&pickPolicy&&pickPolicy.isConservativeCandidate({side:pick.side,line:pick.target,projection,hits:pick.hits,total:pick.total}));};
+ const picks=candidates.filter(pick=>{
   const playerKey=normalizePlayerName(pick.player);
-  if(!available||!strong||!playerKey||seenPlayers.has(playerKey))return false;
+  if(!isStrong(pick)||!playerKey||seenPlayers.has(playerKey))return false;
   seenPlayers.add(playerKey);return true;
  });
- state.currentPicks=picks.map((pick,index)=>({...pick,initialStatus:index<3?"unverified":"review"})).map(pick=>{
+ const rejectedSeen=new Set(seenPlayers);
+ const rejectedPicks=candidates.filter(pick=>{
+  const playerKey=normalizePlayerName(pick.player);
+  if(isStrong(pick)||!playerKey||rejectedSeen.has(playerKey))return false;
+  rejectedSeen.add(playerKey);return true;
+ }).slice(0,30).map(pick=>({...pick,initialStatus:"rejected",reason:pick.reason||"Filtered out by the conservative research gate: availability, sample size, hit rate or projection did not clear the threshold."}));
+ const candidateQueue=[...picks.map((pick,index)=>({...pick,initialStatus:index<3?"unverified":"review"})),...rejectedPicks];
+ state.currentPicks=candidateQueue.map(pick=>{
   const rosterPlayer=(data.autoRosterPlayers||[]).find(player=>String(player.id)===String(pick.playerId||"")||normalizePlayerName(player.displayName||player.fullName||player.name||"")===normalizePlayerName(pick.player));
   const playerId=String(pick.playerId||(data.resolvedPlayers||[]).find(p=>p.status==="exact_match"&&normalizePlayerName(p.displayName)===normalizePlayerName(pick.player))?.id||rosterPlayer?.id||"");
   const teamId=String(pick.teamId||rosterPlayer?.teamId||"");
