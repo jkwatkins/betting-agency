@@ -368,7 +368,7 @@ function renderFreeResearchPicks(data,game){
   const average=values.length?values.reduce((sum,value)=>sum+value,0)/values.length:NaN;
   const injury=injuryRows.find(item=>normalizePlayerName(item.name)===playerKey);
   const injuryStatus=String(injury?.status||pick.injuryStatus||"");
-  const injuryFlag=/out|doubtful|questionable|day.to.day|inactive|injured|suspended|probable/i.test(injuryStatus);
+  const injuryFlag=/out|doubtful|questionable|day.to.day|inactive|injured|suspended/i.test(injuryStatus);
   const verified=Boolean(completeCoverage&&freshEvidence&&exact&&playerId&&values.length>=4&&Number.isFinite(target)&&target>=0&&(side==="OVER"||side==="UNDER")&&!injuryFlag&&(pick.availability===undefined||pick.availability==="CLEAR"));
   return {...pick,playerId,average,projection:average,hits,total:values.length,values,source:"ESPN player game logs · exact athlete ID "+(playerId||"unmatched"),availability:verified?"CLEAR":"UNVERIFIED",injuryStatus:injuryStatus||"No red-flag status in current ESPN injury report",reason:values.length?("Verified ESPN sample: "+hits+"/"+values.length+" recent games cleared "+side+" "+target+"; average "+average.toFixed(1)+"."):pick.reason,traceableEvidence:verified};
  });
