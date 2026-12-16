@@ -259,7 +259,7 @@ test("Research drawer shows real last-five opponent results and explains pick ri
   await expect(drawer).toContainText("LAST 5 HEAD-TO-HEAD GAMES VS Washington Wizards");
   await expect(drawer).toContainText("WHAT COULD GO WRONG");
   await expect(drawer).toContainText("RESEARCH THRESHOLD — NOT A LIVE BOOK QUOTE");
-  await expect(drawer).toContainText("2 three pointers made");
+  await expect(drawer).toContainText("2 Three Pointers Made");
 });
 
 test("Frontend Bug Hunter: realistic multicolor Christmas bulb strings stay on both screen edges while scrolling", async ({ page }) => {
