@@ -512,7 +512,7 @@ function trackedResearchDetails(x){
  return '<div class="tracked-detail-copy"><p><b>Last '+rows.length+' games</b>'+(hits===null?"":" · "+hits+'/'+rows.length+" cleared the "+safe(x.side||"OVER")+" "+safe(line)+" line")+'</p>'+gameRows+'<p><b>Why it was selected</b><br>'+safe(briefEvidence(x.notes,260)||"No written rationale was saved.")+'</p><p><b>Availability</b>: '+safe(x.injuryStatus||"Not supplied")+' · <b>Data</b>: '+safe(x.source||"ESPN player game logs")+'</p>'+(x.matchupEvidence?'<p><b>Matchup context</b><br>'+safe(briefEvidence(x.matchupEvidence,220))+'</p>':'')+(x.newsEvidence?'<p><b>Team news</b><br>'+safe(briefEvidence(x.newsEvidence,220))+'</p>':'')+(x.searchEvidence?'<p><b>League research evidence</b><br>'+safe(briefEvidence(x.searchEvidence,260))+'</p>':'')+(x.counterargument?'<p><b>What could go wrong</b><br>'+safe(briefEvidence(x.counterargument,200))+'</p>':'')+'</div>';
 }
 function trackedPickCard(x,compact=false){
- const line=x.line!==undefined&&x.line!==""?x.line:(x.researchTarget??x.target??"—");
+ const line=x.line!==undefined&&x.line!==""?x.line:(x.researchTarget??x.target??2);
  const photo=typeof x.playerPhoto==="string"&&x.playerPhoto.startsWith("https://")?safe(x.playerPhoto):"";
  const logo=typeof x.teamLogo==="string"&&x.teamLogo.startsWith("https://")?safe(x.teamLogo):"";
  const rawTarget=Number(x.target??x.line),target=Number.isFinite(rawTarget)&&rawTarget>0?rawTarget:2,current=Number(x.currentStat)||0,pct=Math.max(0,Math.min(100,current/target*100));
