@@ -402,6 +402,29 @@ body[data-theme="christmas"] .panel,body[data-theme="christmas"] .game-card,body
 .research-pick{flex:0 0 min(360px,88vw);scroll-snap-align:start}
 @media(min-width:900px){.game-card{flex-basis:calc((100% - 24px)/3)}.research-pick{flex-basis:calc((100% - 24px)/3)}}
 @media(max-width:700px){.agency-modal{padding:7px}.agency-modal-page{padding:12px;border-radius:13px}.game-card{flex-basis:84vw}.research-pick{flex-basis:88vw}}
+
+/* Final compact home-screen pass: swipeable pick/game rails and modal-only logs. */
+.featured-research-list{display:flex;gap:12px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;padding:4px 2px 14px;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.featured-research-list .tracked-pick-card{flex:0 0 min(360px,88vw);width:auto;min-width:0;scroll-snap-align:start}
+@media(min-width:900px){.featured-research-list .tracked-pick-card{flex-basis:calc((100% - 24px)/3)}}
+@media(max-width:700px){.featured-research-list .tracked-pick-card{flex-basis:88vw}}
+#performance #recommendation-list,#performance #audit-list{display:none!important}
+#performance .panel{padding:13px;margin:8px 0}
+#performance .stats{margin:8px 0}
+#performance .modal-launch{margin-top:8px}
+#ledger .panel:last-child{display:none}
+#ledger .stats{margin-top:10px}
+#agents{padding-top:10px;padding-bottom:10px}
+#agents>h1{font-size:19px;margin:4px 0}
+#agents .agent-room-details{border:1px solid var(--line);border-radius:12px;padding:10px 13px;background:var(--panel)}
+#agents .agent-room-details>summary{font-size:13px}
+#research .featured-research-panel{padding:12px}
+#research>h1{margin-bottom:5px}
+#research-slate-caption{margin:4px 0 8px}
+#research .modal-launch{margin-top:9px}
+#game-status{margin:5px 0 8px;font-size:10px}
+.game-board{padding-bottom:12px}
+@media(max-width:700px){.game-grid{gap:8px}.game-card{flex-basis:84vw}}
 </style></head>
 <body>
 <main><header class="ops-header"><div class="ops-brand"><span class="ops-mark">♛</span><span><b>BETTING <i>AGENCY</i></b><small>TRACK · ANALYZE · WIN</small></span></div><div class="ops-header-right"><span class="verify-header"><span class="verify-icon">✓</span><span>VERIFY FIRST</span><i class="verify-divider"></i><b>BET SECOND</b></span><span class="ops-live"><i></i> ESPN LIVE DATA</span><button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to Winter Village theme">❄ Winter Village Theme</button></div></header>
@@ -479,7 +502,7 @@ data.audit.push({id:"audit-"+item.id,at:item.settledAt,type:"recommendation",rec
 }
 const mobleyCastleWemby=data.recommendations.find(item=>item.id==="legacy-mobley-castle-wemby-2026-12-15");if(mobleyCastleWemby){mobleyCastleWemby.subject="Evan Mobley UNDER 15.5 PTS · Stephon Castle OVER 7.5 AST · Victor Wembanyama 35+ PTS";mobleyCastleWemby.market="3-leg parlay";mobleyCastleWemby.side="WIN";mobleyCastleWemby.line="+616";mobleyCastleWemby.status="won";mobleyCastleWemby.note="User-confirmed winning three-leg parlay.";}
 const mccaffreyRecord=data.recommendations.find(item=>item.id==="legacy-mccaffrey-2026-12-13");if(mccaffreyRecord){mccaffreyRecord.odds="-158";mccaffreyRecord.market="Receptions";mccaffreyRecord.side="Over";mccaffreyRecord.line="3.5";}
-if(!data.audit.some(item=>item.id==="audit-mccaffrey-review-2026-12-14"))data.audit.push({id:"audit-mccaffrey-review-2026-12-14",at:"2026-12-14T12:00:00.000Z",type:"recommendation",recordId:"legacy-mccaffrey-2026-12-13",action:"Post-loss research review",from:"prior recommendation rationale",to:"stricter review required",note:"Earlier write-up leaned on season hit rate and prior head-to-head evidence while also noting two recent 2-catch games and a -158 price. Recent opportunity and price risk must carry more weight; season averages or one prior matchup cannot clear a prop by themselves."});
+
 let featuredEventIds=new Set(),featuredSlateLabel="Loading the next scheduled NBA slate…";const $=id=>document.getElementById(id),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7),money=n=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(Number(n)||0),safe=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])),badge=s=>({unverified:"RECOMMENDED",review:"IN REVIEW",take_selected:"SELECTED",approved:"APPROVED",rejected:"PASSED",tracked:"TRACKED",live:"LIVE",settled:"SETTLED",draft:"DRAFT",placed:"PLACED",won:"WON",lost:"LOST",push:"PUSH",pending:"PENDING",void:"VOID"}[s]||s.toUpperCase()),audit=(type,recordId,action,from,to,note="")=>{data.audit.unshift({id:uid(),at:new Date().toISOString(),type,recordId,action,from,to,note})},save=()=>{localStorage.setItem(KEY,JSON.stringify(data));render()},toast=s=>{const t=$("toast");t.textContent=s;t.classList.add("show");clearTimeout(timer);timer=setTimeout(()=>t.classList.remove("show"),2200)};
 function go(v){const section=$(v);if(section)section.scrollIntoView({behavior:"smooth",block:"start"})}
 function card(x){
@@ -610,11 +633,11 @@ function trackedPickCard(x,compact=false){
 function render(){const r=data.research,settled=data.wagers.filter(w=>["won","lost","push"].includes(w.status)),wins=settled.filter(w=>w.status==="won").length,losses=settled.filter(w=>w.status==="lost").length,pushes=settled.filter(w=>w.status==="push").length,pnl=settled.reduce((n,w)=>n+(w.status==="won"?w.returnAmount-w.stake:w.status==="lost"?-w.stake:0),0);
 $("stat-review").textContent=r.filter(x=>["unverified","review"].includes(x.status)).length;$("stat-approved").textContent=r.filter(x=>x.status==="approved").length;$("stat-active").textContent=data.wagers.filter(w=>w.status==="placed").length;$("stat-pnl").textContent=money(pnl);
 $("recent").innerHTML=r.length?r.slice(0,4).map(x=>'<div class="item"><b>'+safe(x.subject)+' · '+safe(x.side)+' '+safe(x.line)+'</b><span class="badge '+x.status+'">'+badge(x.status)+'</span><p class="meta">'+safe(x.sport)+' · '+safe(x.market)+'</p></div>').join(""):'Your board is clear. Add a research item to begin.';
-const slateRows=(featuredEventIds?r.filter(x=>featuredEventIds.has(String(x.eventId))):r).filter(x=>x.featuredPick);
-const featured=slateRows.filter(x=>x.featuredPick).sort((a,b)=>(Number(b.featuredScore)||0)-(Number(a.featuredScore)||0)).slice(0,3);
-$("featured-research-list").innerHTML=featured.length?featured.map(x=>trackedPickCard(x,true)).join(""):(featuredEventIds&&featuredEventIds.size?"No prop cleared the research filter for tomorrow’s 7:00 PM ET matchups. No weak picks are being forced into the top three.":"Waiting for the next scheduled slate.");
+const slateRows=(featuredEventIds?r.filter(x=>featuredEventIds.has(String(x.eventId))):r).filter(x=>x.featuredPick&&x.status==="unverified");
+const featured=slateRows.sort((a,b)=>(Number(b.featuredScore)||0)-(Number(a.featuredScore)||0)).slice(0,3);
+$("featured-research-list").innerHTML=featured.length?featured.map(x=>trackedPickCard(x,true)).join(""):(featuredEventIds&&featuredEventIds.size?"No prop cleared the conservative research filter for the next scheduled NBA slate. No weak picks are being forced into the top three.":"Waiting for the next scheduled slate.");
 $("research-list").innerHTML=slateRows.length?slateRows.slice().sort((a,b)=>(Number(b.featuredScore)||0)-(Number(a.featuredScore)||0)).map(card).join(""):'No research saved for this slate.';
-const caption=$("research-slate-caption");if(caption)caption.textContent=featuredSlateLabel||"Research is limited to the next eligible 7:00 PM ET NBA slate.";
+const caption=$("research-slate-caption");if(caption)caption.textContent=featuredSlateLabel||"Research updates automatically for the next scheduled NBA slate.";
 const picks=r.filter(x=>filter==="all"||x.status===filter||(filter==="review"&&x.status==="take_selected"));$("pick-list").innerHTML=picks.length?picks.map(x=>'<div class="item"><div class="itemtop"><b>'+safe(x.subject)+'</b><span class="badge '+x.status+'">'+badge(x.status)+'</span></div><p class="meta">'+safe(x.side)+' '+safe(x.line||x.researchTarget||x.target||'line not entered')+(x.line?'':' · research target')+' · '+safe(x.market)+' · '+safe(x.sport)+'</p><div class="actions"><button class="small" data-act="open">Open research desk</button>'+(x.status==="approved"?'<button class="small" data-act="add" data-id="'+x.id+'">Add to slip</button>':'')+'</div></div>').join(""):'No picks in this filter.';
 const livePicks=r.filter(x=>x.status==="tracked"||x.status==="live");
 $("live-tracking-list").innerHTML=livePicks.length?livePicks.map(x=>trackedPickCard(x)):"No active tracked props. Completed games move to Prop History.";
@@ -642,7 +665,7 @@ document.addEventListener("click",event=>{
  if(launcher){
   const type=launcher.dataset.openModal;
   if(type==="research"){
-   const rows=data.research.filter(item=>item.featuredPick&&(!featuredEventIds||featuredEventIds.has(String(item.eventId)))).slice().sort((a,b)=>(Number(b.featuredScore)||0)-(Number(a.featuredScore)||0));
+   const rows=data.research.filter(item=>item.featuredPick&&item.status==="unverified"&&(!featuredEventIds||featuredEventIds.has(String(item.eventId)))).slice().sort((a,b)=>(Number(b.featuredScore)||0)-(Number(a.featuredScore)||0));
    const wrap=document.createElement("div");wrap.className="agency-modal-content";
    wrap.innerHTML=rows.length?rows.map(item=>'<button class="item research-log-row" type="button" data-open-record="'+safe(item.id)+'"><b>'+safe(item.subject)+' — '+safe(item.side)+' '+safe(item.line||item.researchTarget||item.target||"—")+' — '+safe(item.market)+'</b><p class="meta">'+safe(item.matchup||"")+' · '+safe(item.sampleSize||0)+' verified games</p></button>').join(""):'<p class="muted">No saved research for the next upcoming slate.</p>';
    openAgencyModal("Full Research Log",wrap);
