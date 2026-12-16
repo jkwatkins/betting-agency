@@ -492,6 +492,29 @@ body[data-theme="classic"]::after{content:none!important;background-image:none!i
   body[data-theme="christmas"] main{padding-left:30px!important;padding-right:30px!important}
 }
 
+
+/* Evidence-first research drawer under every top pick's TAKE/PASS controls. */
+.pick-research-details{margin-top:11px;border:1px solid var(--line);border-radius:10px;background:rgba(13,9,22,.55);overflow:hidden}
+.pick-research-details>summary{cursor:pointer;list-style:none;padding:11px 12px;color:var(--gold);font-size:10px;font-weight:900;letter-spacing:.09em}
+.pick-research-details>summary::-webkit-details-marker{display:none}
+.pick-research-details>summary:after{content:"＋";float:right;font-size:14px}
+.pick-research-details[open]>summary:after{content:"−"}
+.pick-research-body{padding:0 12px 12px;color:var(--text);font-size:11px;line-height:1.55}
+.pick-research-body p{margin:8px 0;color:var(--muted)}
+.pick-research-body p b{color:var(--gold)}
+.research-evidence{display:grid;gap:6px;margin-top:9px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2)}
+.research-evidence>b{font-size:9px;letter-spacing:.08em;color:var(--gold)}
+.research-evidence>span{font-size:10px;color:var(--text);line-height:1.5}
+.research-coverage-summary{display:grid;gap:3px;padding:10px 12px;margin:9px 0;border:1px solid var(--line);border-radius:9px;background:var(--panel2)}
+.research-coverage-summary b{font-size:12px;color:var(--gold)}
+.research-coverage-summary small{font-size:10px;color:var(--muted)}
+/* Moving light strings: the artwork drifts down the page rather than appearing frozen. */
+@keyframes holiday-light-drift{from{background-position:center 0}to{background-position:center 260px}}
+body[data-theme="christmas"]::before,body[data-theme="christmas"]::after{z-index:60!important;animation:holiday-light-drift 22s linear infinite!important;will-change:background-position}
+body[data-theme="christmas"] .storybook-bottom-nav{position:fixed;isolation:isolate}
+body[data-theme="christmas"] .storybook-bottom-nav::before{content:"";position:absolute;z-index:-1;left:12px;right:12px;top:-13px;height:18px;pointer-events:none;border-top:2px solid #26382a;border-radius:50% 50% 0 0;background:radial-gradient(circle at 5% 70%,#ed263e 0 3px,transparent 4px),radial-gradient(circle at 18% 35%,#36b95a 0 3px,transparent 4px),radial-gradient(circle at 32% 70%,#2d9de8 0 3px,transparent 4px),radial-gradient(circle at 48% 35%,#ffc12e 0 3px,transparent 4px),radial-gradient(circle at 64% 70%,#a94de0 0 3px,transparent 4px),radial-gradient(circle at 80% 35%,#ed263e 0 3px,transparent 4px),radial-gradient(circle at 95% 70%,#36b95a 0 3px,transparent 4px)}
+@media(prefers-reduced-motion:reduce){body[data-theme="christmas"]::before,body[data-theme="christmas"]::after{animation:none!important}}
+
 </style></head>
 <body>
 <main><header class="ops-header"><div class="ops-brand"><span class="ops-mark">♛</span><span><b>BETTING <i>AGENCY</i></b><small>TRACK · ANALYZE · WIN</small></span></div><div class="ops-header-right"><span class="verify-header"><span class="verify-icon">✓</span><span>VERIFY FIRST</span><i class="verify-divider"></i><b>BET SECOND</b></span><span class="ops-live"><i></i> ESPN LIVE DATA</span><button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to Winter Village theme">❄ Winter Village Theme</button></div></header>
