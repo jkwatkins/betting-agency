@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-label="Snowy storybook winter village at night">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#090b35"/><stop offset=".48" stop-color="#25216b"/><stop offset="1" stop-color="#5d4e9d"/></linearGradient>
+ <linearGradient id="snow" x2="0" y2="1"><stop stop-color="#fffdf5"/><stop offset="1" stop-color="#b9c8f4"/></linearGradient>
+ <linearGradient id="wood" x2="0" y2="1"><stop stop-color="#9b4c22"/><stop offset=".55" stop-color="#603019"/><stop offset="1" stop-color="#351c20"/></linearGradient>
+ <linearGradient id="roof" x2="0" y2="1"><stop stop-color="#3c2852"/><stop offset="1" stop-color="#17162e"/></linearGradient>
+ <linearGradient id="glass" x2="0" y2="1"><stop stop-color="#fff4a6"/><stop offset="1" stop-color="#ff9b32"/></linearGradient>
+ <radialGradient id="moon"><stop stop-color="#fff4c9"/><stop offset="1" stop-color="#f7c77d"/></radialGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="12" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <pattern id="planks" width="160" height="32" patternUnits="userSpaceOnUse"><path d="M0 2H160M0 30H160" stroke="#d17a3e" stroke-opacity=".4" stroke-width="3"/><path d="M15 8h30m35 10h45" stroke="#2a1417" stroke-opacity=".3" stroke-width="2"/></pattern>
+</defs>
+<rect width="1600" height="900" fill="url(#sky)"/>
+<g fill="#fff" opacity=".9"><circle cx="90" cy="90" r="3"/><circle cx="220" cy="45" r="2"/><circle cx="390" cy="100" r="3"/><circle cx="580" cy="50" r="2"/><circle cx="770" cy="75" r="3"/><circle cx="950" cy="42" r="2"/><circle cx="1110" cy="100" r="3"/><circle cx="1330" cy="54" r="2"/><circle cx="1510" cy="130" r="3"/><circle cx="70" cy="260" r="2"/><circle cx="430" cy="230" r="2"/><circle cx="820" cy="210" r="2"/><circle cx="1220" cy="250" r="3"/><circle cx="1480" cy="310" r="2"/></g>
+<g fill="none" stroke="#fff3d4" opacity=".8"><path d="M305 80v18m-9-9h18M1050 130v20m-10-10h20M1460 72v20m-10-10h20"/></g>
+<circle cx="790" cy="188" r="98" fill="#f6dca2" opacity=".2" filter="url(#glow)"/><circle cx="790" cy="188" r="76" fill="url(#moon)"/>
+<g fill="#e7c98f" opacity=".3"><circle cx="760" cy="160" r="12"/><circle cx="814" cy="210" r="17"/><circle cx="830" cy="156" r="8"/><circle cx="778" cy="225" r="7"/></g>
+<path d="M0 470L150 330 260 430 420 275 570 440 740 290 900 450 1080 285 1240 440 1410 300 1600 460V900H0Z" fill="#3d3a85"/>
+<path d="M0 515L175 380 310 505 475 350 640 510 800 365 960 520 1120 360 1290 510 1450 370 1600 500V900H0Z" fill="#8991d0" opacity=".8"/>
+<path d="M0 590Q260 510 510 585T1020 570T1600 585V900H0Z" fill="url(#snow)"/>
+<path d="M0 730Q260 650 520 730T1050 700T1600 720V900H0Z" fill="#f6f2ff"/>
+<!-- distant firs -->
+<g stroke="#dfe9ff" stroke-width="9" stroke-linejoin="round">
+ <g fill="#172c50"><path d="M480 600l60-190 60 190z"/><path d="M490 530l50-165 50 165z"/><path d="M570 610l55-170 55 170z"/><path d="M580 545l45-145 45 145z"/><path d="M1210 610l65-205 65 205z"/><path d="M1225 530l50-165 50 165z"/><path d="M1410 630l60-190 60 190z"/><path d="M1425 550l45-145 45 145z"/></g>
+</g>
+<!-- cabin -->
+<g stroke="#e7e7f5" stroke-width="14" stroke-linejoin="round">
+ <path d="M835 625V395L1110 205 1400 410V650Z" fill="url(#wood)"/>
+ <path d="M790 420L1110 175 1450 425L1390 445 1110 260 850 455Z" fill="url(#roof)"/>
+ <path d="M790 420L1110 175 1450 425" fill="none" stroke="#f8f5ff" stroke-width="27"/>
+ <path d="M850 625V445L1110 270 1380 450V650" fill="none" stroke="#4d2a22" stroke-width="9"/>
+</g>
+<g fill="url(#glass)" stroke="#59301e" stroke-width="12" filter="url(#glow)"><rect x="920" y="470" width="75" height="108" rx="5"/><rect x="1050" y="430" width="88" height="122" rx="5"/><rect x="1215" y="470" width="78" height="108" rx="5"/></g>
+<g stroke="#713a20" stroke-width="9"><path d="M957 470v108m-37-54h75M1094 430v122m-44-61h88M1254 470v108m-39-54h78"/></g>
+<path d="M1020 625v-95q90-100 180 0v95" fill="#3a2025" stroke="#d9d8e8" stroke-width="10"/>
+<path d="M1005 530q105-120 210 0" fill="none" stroke="#fff" stroke-width="20"/>
+<!-- string lights -->
+<path d="M830 430Q1110 240 1420 430" fill="none" stroke="#ffd36c" stroke-width="5"/>
+<g fill="#ffd36c" filter="url(#glow)"><circle cx="870" cy="405" r="8"/><circle cx="930" cy="365" r="8"/><circle cx="995" cy="325" r="8"/><circle cx="1060" cy="290" r="8"/><circle cx="1130" cy="290" r="8"/><circle cx="1200" cy="325" r="8"/><circle cx="1270" cy="365" r="8"/><circle cx="1340" cy="405" r="8"/></g>
+<!-- left wooden sign -->
+<g transform="rotate(-3 210 380)"><rect x="22" y="230" width="390" height="280" rx="22" fill="#321b1a" stroke="#e4b65b" stroke-width="9"/><rect x="34" y="242" width="366" height="256" rx="16" fill="url(#wood)" stroke="#a95f30" stroke-width="4"/><rect x="34" y="242" width="366" height="256" rx="16" fill="url(#planks)" opacity=".8"/><path d="M18 250Q200 190 420 250L390 285Q210 240 35 285Z" fill="#fff" stroke="#dce6ff" stroke-width="7"/><path d="M50 235Q90 220 120 240T190 240T260 238T340 240T405 235" fill="none" stroke="#fff" stroke-width="15" stroke-linecap="round"/></g>
+<!-- hanging lantern -->
+<g transform="translate(420 280)" filter="url(#glow)"><path d="M0-95v38" stroke="#49352e" stroke-width="10"/><path d="M-38-50h76l-8 92h-60z" fill="#8b5229" stroke="#e7b75a" stroke-width="7"/><rect x="-25" y="-38" width="50" height="64" rx="9" fill="url(#glass)"/><path d="M-42-52h84" stroke="#e9bd68" stroke-width="12"/></g>
+<!-- barrel -->
+<g transform="translate(1440 710)"><path d="M-100-120Q0-165 100-120L85 115Q0 155-85 115Z" fill="url(#wood)" stroke="#d6a65a" stroke-width="10"/><path d="M-95-65Q0-35 95-65M-90 55Q0 85 90 55" fill="none" stroke="#3c2c31" stroke-width="18"/><path d="M-94-70Q0-40 94-70M-88 55Q0 82 88 55" fill="none" stroke="#c7a16b" stroke-width="7"/><path d="M-90-135Q0-170 90-135" fill="none" stroke="#fff" stroke-width="18" stroke-linecap="round"/></g>
+<!-- foreground firs -->
+<g fill="#17374b" stroke="#dce8ff" stroke-width="10" stroke-linejoin="round"><path d="M-30 820L70 520 170 820Z"/><path d="M-15 700L70 445 155 700Z"/><path d="M300 880L380 640 460 880Z"/><path d="M1320 900L1410 620 1500 900Z"/><path d="M1450 880L1520 660 1590 880Z"/></g>
+<path d="M0 830Q350 745 700 830T1400 820T1600 830V900H0Z" fill="#f8f6ff"/>
+<g fill="#fff" opacity=".9"><circle cx="150" cy="600" r="5"/><circle cx="320" cy="690" r="4"/><circle cx="560" cy="580" r="5"/><circle cx="700" cy="720" r="4"/><circle cx="930" cy="680" r="5"/><circle cx="1120" cy="740" r="4"/><circle cx="1300" cy="620" r="5"/><circle cx="1540" cy="560" r="4"/></g>
+</svg>
