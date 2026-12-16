@@ -203,6 +203,65 @@ test("Frontend Bug Hunter: game cards and top research picks use three-across sw
 });
 
 
+
+test("Research drawer shows real last-five opponent results and explains pick risks", async ({ page }) => {
+  const startTime = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+  const logs = Array.from({ length: 10 }, (_, index) => ({
+    date: new Date(Date.now() - (index + 1) * 3 * 24 * 60 * 60 * 1000).toISOString(),
+    opponent: index % 2 === 0 ? "Washington Wizards" : "Miami Heat",
+    completed: true,
+    stats: { threePointersMade: index % 2 === 0 ? 2 : 1 }
+  }));
+  const researchPacket = {
+    observedAt: new Date().toISOString(),
+    coverage: { gameSummary: true, injuries: true },
+    researchSources: {
+      espn: { available: true },
+      leagueNews: { available: true },
+      teamNews: { available: true }
+    },
+    researchPicks: [{
+      player: "Test Player", playerId: "123", teamId: "home",
+      market: "three pointers made", side: "OVER", target: 0.5,
+      average: 1.5, hits: 5, total: 5, values: [2, 1, 2, 1, 2],
+      availability: "CLEAR", reason: "Five recent verified games cleared the threshold."
+    }],
+    resolvedPlayers: [{ id: "123", status: "exact_match", displayName: "Test Player", teamId: "home" }],
+    autoRosterPlayers: [{ id: "123", displayName: "Test Player", teamId: "home" }],
+    playerGameLogs: { "123": logs },
+    teamSchedules: {
+      home: { teamName: "Boston Celtics", games: [{ completed: true, opponent: "Washington Wizards" }] },
+      away: { teamName: "Washington Wizards", games: [{ completed: true, opponent: "Boston Celtics" }] }
+    },
+    injuries: []
+  };
+  await page.route("**/api/games**", route => route.fulfill({
+    status: 200, contentType: "application/json",
+    body: JSON.stringify({
+      events: [{
+        id: "research-drawer-game", sport: "nba", league: "NBA",
+        status: "upcoming", startTime,
+        away: { id: "away", name: "Washington Wizards", abbreviation: "WAS" },
+        home: { id: "home", name: "Boston Celtics", abbreviation: "BOS" }
+      }],
+      errors: {}, observedAt: new Date().toISOString()
+    })
+  }));
+  await page.route("**/api/research/game**", route => route.fulfill({
+    status: 200, contentType: "application/json", body: JSON.stringify(researchPacket)
+  }));
+  await page.goto("/");
+  await page.locator('[data-game-tab="upcoming"]').click();
+  await page.locator('[data-game-id="research-drawer-game"]').click();
+  const drawer = page.locator(".pick-research-details");
+  await expect(drawer).toBeVisible();
+  await drawer.locator("summary").click();
+  await expect(drawer).toContainText("LAST 5 HEAD-TO-HEAD GAMES VS Washington Wizards");
+  await expect(drawer).toContainText("WHAT COULD GO WRONG");
+  await expect(drawer).toContainText("RESEARCH THRESHOLD — NOT A LIVE BOOK QUOTE");
+  await expect(drawer).toContainText("2 three pointers made");
+});
+
 test("Frontend Bug Hunter: realistic multicolor Christmas bulb strings stay on both screen edges while scrolling", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
