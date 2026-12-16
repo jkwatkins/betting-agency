@@ -202,11 +202,30 @@ async function refreshTrackedLive(){
     if(game){item.gameStatus=game.status;if(game.status==="live")item.status="live";}
     item.currentStatAt=body.observedAt||new Date().toISOString();
     if(item.gameStatus==="completed"&&item.finalStatVerified){
-     item.status="settled";
-     const over=String(item.side).toUpperCase()==="OVER";
-     item.result=Number(item.currentStat)===Number(item.target)?"push":(over?Number(item.currentStat)>Number(item.target):Number(item.currentStat)<Number(item.target))?"won":"lost";
-     const recommendation=(saved.recommendations||[]).find(row=>row.researchId===item.id);
-     if(recommendation&&recommendation.status==="pending"){recommendation.status=item.result;recommendation.settledAt=new Date().toISOString();recommendation.settlementSource="ESPN final boxscore";}
+     const line=Number(item.line??item.target);
+     const actual=Number(item.currentStat);
+     if(Number.isFinite(line)&&Number.isFinite(actual)){
+      item.status="settled";
+      const side=String(item.side||"").toUpperCase();
+      item.result=actual===line?"push":(side==="OVER"?actual>line:actual<line)?"won":"lost";
+      item.settledAt=item.settledAt||new Date().toISOString();
+      item.settlementSource="ESPN final boxscore";
+      saved.recommendations=Array.isArray(saved.recommendations)?saved.recommendations:[];
+      let recommendation=saved.recommendations.find(row=>row.researchId===item.id);
+      if(!recommendation){
+       recommendation={id:"settled-"+item.id,researchId:item.id,subject:item.subject,market:item.market,side:item.side,line:String(item.line??line),createdAt:item.createdAt||item.settledAt};
+       saved.recommendations.push(recommendation);
+      }
+      if(recommendation.status==="pending"||!recommendation.status){
+       recommendation.status=item.result;
+       recommendation.settledAt=item.settledAt;
+       recommendation.settlementSource="ESPN final boxscore";
+      }
+      recommendation.recordingStatus="Recorded";
+      recommendation.book=recommendation.book||"Recorded in Betting Agency";
+      recommendation.odds=recommendation.odds||"Not supplied";
+      recommendation.actualStat=actual;
+     }
     }
    }
   }
