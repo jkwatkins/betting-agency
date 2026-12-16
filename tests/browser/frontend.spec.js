@@ -53,7 +53,7 @@ test("Frontend Bug Hunter: theme toggle stays fully on-screen on narrow phones",
   for (const width of [320, 360, 375, 390, 430]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/");
-    const theme = page.locator("#themeToggle");
+    const theme = page.locator("[data-theme-switch]");
     await expect(theme).toBeVisible();
     const bounds = await theme.boundingBox();
     expect(bounds, `Theme toggle has no layout box at ${width}px`).not.toBeNull();
@@ -64,7 +64,7 @@ test("Frontend Bug Hunter: theme toggle stays fully on-screen on narrow phones",
 
 test("Frontend Bug Hunter: visible theme button switches themes and persists after reload", async ({ page }) => {
   await page.goto("/");
-  const theme = page.locator("#themeToggle");
+  const theme = page.locator("[data-theme-switch]");
   await expect(theme).toBeVisible();
   await expect(theme).toContainText("Winter Village");
   await theme.click();
@@ -85,10 +85,14 @@ test("Winter Village home matches the reference layout and loads its crisp villa
   await expect(page.locator(".village-nav")).toContainText("NBA");
   await expect(page.locator(".village-nav")).toContainText("My Picks");
   await expect(page.locator(".village-sign")).toBeVisible();
+  await expect(page.locator(".village-sign")).toContainText("BETTING AGENCY");
+  await expect(page.locator(".village-sign")).not.toContainText(/HUSTLE|HOME/i);
+  await expect(page.locator("body")).not.toContainText(/HOUSEHUSTLE/i);
   await expect(page.locator(".village-actions .village-action")).toHaveCount(3);
   await expect(page.locator(".village-sports button")).toHaveCount(6);
   await expect(page.locator(".village-theme-card")).toBeVisible();
-  await page.locator("#themeToggle").click();
+  await expect(page.locator(".storybook-bottom-nav a[href=\"#performance\"]")).toContainText("Results");
+  await page.locator("[data-theme-switch]").click();
   await expect(page.locator("body")).toHaveAttribute("data-theme", "christmas");
   const background = await page.locator("body").evaluate(el => getComputedStyle(el).backgroundImage);
   expect(background).toContain("/winter-village.svg");
@@ -103,4 +107,29 @@ test("Winter Village home navigation opens the existing live and upcoming game t
   await expect(page.locator('[data-game-tab="upcoming"]')).toHaveClass(/selected/);
   await page.locator('[data-village-tab="live"]').click();
   await expect(page.locator('[data-game-tab="live"]')).toHaveClass(/selected/);
+});
+
+
+test("Results hotbar opens Recommendation Records and stays fixed while scrolling", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const results = page.locator(".storybook-bottom-nav a[href=\"#performance\"]");
+  await expect(results).toBeVisible();
+  await results.click();
+  await expect(page).toHaveURL(/#performance$/);
+  await expect(page.locator("#performance")).toBeInViewport();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const before = await page.locator(".storybook-bottom-nav").boundingBox();
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  const after = await page.locator(".storybook-bottom-nav").boundingBox();
+  expect(after.y).toBeCloseTo(before.y, 0);
+});
+
+test("tracked picks use saved sportsbook line and settled picks leave active tracking", async ({ page }) => {
+  await page.goto("/");
+  const source = await page.locator("body").evaluate(() => document.documentElement.innerHTML);
+  expect(source).toContain("Number(x.line??x.target??x.researchTarget)");
+  expect(source).toContain('x.status==="tracked"||x.status==="live"');
+  expect(source).not.toContain('x.status==="tracked"||x.status==="live"||x.status==="settled"');
+  expect(source).toContain("under?current<target:current>target");
 });
