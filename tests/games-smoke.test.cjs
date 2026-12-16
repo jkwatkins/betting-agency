@@ -136,9 +136,13 @@ test('selected game loads the free ESPN research packet and FanDuel prop sample 
   });
   await new Promise(resolve => setImmediate(resolve));
   const detail = app.get('game-detail').innerHTML;
-  assert.match(detail, /NO VERIFIED FANDUEL PROPS FOR THIS GAME|RECOMMENDED RESEARCH LEANS/);
+  assert.match(detail, /RECOMMENDED RESEARCH LEANS/);
+  assert.match(detail, /Test Player/);
+  assert.match(detail, /LEAN OVER/);
+  assert.match(detail, /FanDuel/);
   assert.doesNotMatch(detail, /CONSERVATIVE RESEARCH SHORTLIST/);
   assert.ok(app.calls.some(url => url.includes('autoPlayers=1')));
+  assert.ok(app.calls.some(url => url.startsWith('/api/fanduel/events')));
   assert.ok(app.calls.some(url => url.startsWith('/api/fanduel/props')));
 });
 
