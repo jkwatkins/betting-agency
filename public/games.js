@@ -568,10 +568,19 @@ async function openGame(id){
  if(typeof window!=="undefined"&&window.BettingAgency?.setFeaturedSlate)window.BettingAgency.setFeaturedSlate([game.id],game.away.name+" at "+game.home.name+" · "+dateLabel(game.startTime));
  const panel=$("game-detail");panel.classList.add("is-open");document.body.classList.add("game-detail-open");panel.innerHTML='<div class="game-detail-page"><div class="game-detail-top"><button class="small" data-close-game>← Back to today’s games</button></div><div class="panel"><p class="eyebrow">LOADING FREE PLAYER RESEARCH</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2><p class="muted">Finding both team rosters, recent player game logs, injuries and matchup context…</p></div></div>';
  try{
-  // Game research is sourced from free ESPN player logs and team context.
-  // Do not call the sportsbook props/events endpoints from this flow.
-  const researchData=await loadGameResearch(game,[]);
-  panel.innerHTML='<div class="game-detail-page"><div class="game-detail-top"><button class="small" data-close-game>← Back to today’s games</button><span class="badge">'+esc(game.league)+' · '+esc(gameDetail(game))+'</span></div><div class="panel"><div class="itemtop"><div><p class="eyebrow">GAME RESEARCH</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2></div><span class="badge">'+((researchData.autoRosterPlayers||[]).length)+' PLAYERS SCANNED</span></div><p class="muted">Conservative research candidates are calculated from verified recent ESPN game logs. These thresholds are not sportsbook lines or odds. A final recommendation also requires a verified -120 to -150 price.</p><p class="eyebrow">CONSERVATIVE RESEARCH SHORTLIST</p>'+renderFreeResearchPicks(researchData,game)+'</div>'+renderResearch(researchData,game)+'</div>';
+  // The sportsbook board is the source of eligible props. ESPN research may rank
+  // those exact markets, but it must never invent a line or market of its own.
+  const [propBody,researchData]=await Promise.all([loadPropsForGame(game),loadGameResearch(game,[])]);
+  const providerRows=Array.isArray(propBody.data)?propBody.data:Array.isArray(propBody.props)?propBody.props:[];
+  const gameRows=providerRows.filter(prop=>matchPropToGame(prop,game));
+  const meta={...propBody,source:propBody.source||"FanDuel API independent third-party feed"};
+  if(!gameRows.length){
+   const sampleNotice=propBody.sampleMode?" The free public sample is limited to five delayed rows and did not verify any prop for this matchup.":" No player markets were returned for this exact sportsbook event.";
+   panel.innerHTML='<div class="game-detail-page"><div class="game-detail-top"><button class="small" data-close-game>← Back to today’s games</button><span class="badge">'+esc(game.league)+' · '+esc(gameDetail(game))+'</span></div><div class="panel"><p class="eyebrow">NO VERIFIED FANDUEL PROPS FOR THIS GAME</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2><p class="muted">The app will not substitute a research-only threshold or another game’s market.'+esc(sampleNotice)+'</p><p class="muted">Source: '+esc(meta.source)+' · Retrieved '+esc(meta.fetchedAt||"timestamp unavailable")+'</p></div>'+renderResearch(researchData,game)+'</div>';
+   return;
+  }
+  panel.innerHTML=renderProps(gameRows,game,meta,researchData);
+  renderRecommendations(gameRows,game,researchData);
  }catch(error){
   panel.innerHTML='<div class="game-detail-page"><div class="game-detail-top"><button class="small" data-close-game>← Back to today’s games</button></div><div class="panel"><p class="eyebrow">RESEARCH FEED TEMPORARILY UNAVAILABLE</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2><p class="muted">'+esc(error.message)+'</p><p class="muted">No player props or recommendations have been fabricated.</p></div></div>';
  }
