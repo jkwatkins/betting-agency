@@ -516,10 +516,15 @@ function renderRecommendations(rows,game,researchData){
  const target=$("game-detail-recommendations");if(!target)return;
  const reviewed=rows.map(prop=>({prop,result:evaluateProp(prop,researchData)}));
  const candidates=reviewed.filter(({prop,result})=>{
+  const marketStatus=String(prop.status||prop.market_status||"").toLowerCase();
+  if(marketStatus&&marketStatus!=="open")return false;
   if(result.state!=="lean_over"&&result.state!=="lean_under")return false;
   const line=Number(prop.line??prop.point),price=result.side==="OVER"?(prop.over_american??prop.over_odds):(prop.under_american??prop.under_odds);
-  return Boolean(pickPolicy&&pickPolicy.isPreferredPrice(price)&&pickPolicy.isConservativeCandidate({side:result.side,line,projection:result.average,hits:result.hits,total:result.total}));
- });
+  return Boolean(Number.isFinite(line)&&pickPolicy&&pickPolicy.isPreferredPrice(price)&&pickPolicy.isConservativeCandidate({side:result.side,line,projection:result.average,hits:result.hits,total:result.total}));
+ }).sort((a,b)=>{
+  const score=({result})=>(result.hits/result.total)*100+Math.min(result.total,8)*1.5+Math.min(Math.abs(result.average-Number(result.side==="OVER"?a.prop.line??a.prop.point:a.prop.line??a.prop.point)),10)*0.25;
+  return score(b)-score(a);
+ }).slice(0,3);
  const cards=candidates.map(({prop,result})=>{
   const line=prop.line??prop.point,over=prop.over_american??prop.over_odds,under=prop.under_american??prop.under_odds;
   const player=prop.player||prop.player_name||prop.participant||prop.name||"Player not identified";
@@ -528,19 +533,19 @@ function renderRecommendations(rows,game,researchData){
   const sideHits=result.hits,total=result.total;
   const oppHits=result.opposingHits??0;
   const price=side==="OVER"?over:under,oppPrice=side==="OVER"?under:over;
-  const book=prop.sportsbook||prop.book||"Book not identified";
+  const book="FanDuel";
   const priceText=price!==undefined&&price!==null?" · "+esc(price):"";
   const opposingText=oppHits+"/"+total+" recent results finished on the "+opp.toLowerCase()+" side of the line; the recent sample favors "+side.toLowerCase()+", not the alternative.";
   return '<article class="item recommendation-card"><div class="itemtop"><div><p class="eyebrow">TOP RESEARCH LEAN</p><b>'+esc(player)+' · '+esc(market)+'</b><div class="meta">Line '+esc(line)+' · '+esc(book)+priceText+'</div></div><span class="badge approved">LEAN '+side+'</span></div><div class="research-note"><b>WHY '+side+' IS THE BETTER SIDE</b><small>'+esc(result.reason)+'</small><small>Recent sample: '+sideHits+'/'+total+' results cleared the line. '+(result.opportunityAverage!==null&&result.opportunityAverage!==undefined?"Average relevant opportunity volume: "+result.opportunityAverage.toFixed(1)+".":"")+'</small></div><div class="research-note"><b>WHY TO AVOID '+opp+'</b><small>'+esc(opposingText)+'</small><small>Opposite-side price: '+esc(oppPrice??"not supplied")+'. Price and line must still be confirmed at the sportsbook before acting.</small></div><p class="meta">This is a recent-form lean, not a fully cleared wager. Opponent defense by market, confirmed role/practice status, and current sportsbook price still require independent verification.</p></article>';
  }).join("");
  const passCount=reviewed.length-candidates.length;
- target.innerHTML=(cards||'<div class="panel muted"><b>NO PROP CLEARED THE RESEARCH FILTER.</b><p>No prop currently meets the identity, availability, recent-sample, projection, and -110 to -130 price requirements. Missing odds or an unattractive price means PASS — no prop is promoted just to fill the screen.</p></div>')+(passCount?'<p class="muted">'+passCount+' other available prop(s) filtered out — insufficient, mixed, or conflicting evidence. They are intentionally hidden rather than displayed as recommendations.</p>':'');
+ target.innerHTML=(cards||'<div class="panel muted"><b>NO PROP CLEARED THE RESEARCH FILTER.</b><p>No prop currently meets the identity, availability, recent-sample, projection, and -120 to -150 FanDuel price requirements. Missing odds or an unattractive price means PASS — no prop is promoted just to fill the screen.</p></div>')+(passCount?'<p class="muted">'+passCount+' other available prop(s) filtered out — insufficient, mixed, or conflicting evidence. They are intentionally hidden rather than displayed as recommendations.</p>':'');
 }
 function renderProps(rows,game,meta,researchData){
  const grouped=new Map();
  for(const p of rows){const player=p.player||p.player_name||p.participant||p.name||"Player not identified",market=p.stat||p.market||p.market_name||p.prop_type||"Market not identified",key=player+"|"+market+"|"+String(p.line??p.point??"")+"|"+String(p.sportsbook||p.book||"");if(!grouped.has(key))grouped.set(key,p);}
  const items=[...grouped.values()];
- return '<div class="game-detail-page"><div class="game-detail-top"><button class="small" data-close-game>← Back to today’s games</button><span class="badge">'+esc(game.league)+' · '+esc(gameDetail(game))+'</span></div><div class="panel"><div class="itemtop"><div><p class="eyebrow">GAME RESEARCH</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2></div><span class="badge">'+items.length+' MARKETS REVIEWED</span></div><p class="muted">Only researched leans are shown below. Weak, mixed, or unverified props are filtered out. '+(meta.eventLookup?'<b>'+esc(meta.eventLookup)+'</b> · ':'')+'Source: '+esc(meta.source||"FanDuel API independent third party")+' · Retrieved '+esc(meta.fetchedAt||meta.observedAt||"timestamp unavailable")+'. <a href="https://fanduelapi.com/?ref=attribution" target="_blank" rel="noopener">Prop data source</a>.</p>'+(meta.sampleMode?'<p class="muted">Public sample mode is limited to five delayed props.</p>':"")+(meta.feedNotice?'<p class="muted">'+esc(meta.feedNotice)+'</p>':"")+'<p class="eyebrow">RECOMMENDED RESEARCH LEANS</p><div id="game-detail-recommendations" class="list"><p class="muted">Reviewing player logs, line history and availability…</p></div></div>'+renderResearch(researchData,game)+'</div>';
+ return '<div class="game-detail-page"><div class="game-detail-top"><button class="small" data-close-game>← Back to today’s games</button><span class="badge">'+esc(game.league)+' · '+esc(gameDetail(game))+'</span></div><div class="panel"><div class="itemtop"><div><p class="eyebrow">GAME RESEARCH</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2></div><span class="badge">'+items.length+' MARKETS REVIEWED</span></div><p class="muted">Only the top three qualified leans from this exact FanDuel game board are shown. Weak, mixed, suspended, closed, or unverified props are filtered out. '+(meta.eventLookup?'<b>'+esc(meta.eventLookup)+'</b> · ':'')+'Source: '+esc(meta.source||"FanDuel API independent third party")+' · Retrieved '+esc(meta.fetchedAt||meta.observedAt||"timestamp unavailable")+'. <a href="https://fanduelapi.com/?ref=attribution" target="_blank" rel="noopener">Prop data source</a>.</p>'+(meta.sampleMode?'<p class="muted">Public sample mode is limited to five delayed props.</p>':"")+(meta.feedNotice?'<p class="muted">'+esc(meta.feedNotice)+'</p>':"")+'<p class="eyebrow">RECOMMENDED RESEARCH LEANS</p><div id="game-detail-recommendations" class="list"><p class="muted">Reviewing player logs, line history and availability…</p></div></div>'+renderResearch(researchData,game)+'</div>';
 }
 async function loadPropsForGame(game){
  const statusResponse=await fetch("/api/status",{cache:"no-store"});
