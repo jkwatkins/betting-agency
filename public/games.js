@@ -356,7 +356,10 @@ function renderFreeResearchPicks(data,game){
  const candidates=[...primaryPicks,...fallbackPicks];
  const seenPlayers=new Set(),now=Date.now(),observedAt=Date.parse(data.observedAt||data.fetchedAt||"");
  const freshEvidence=Number.isFinite(observedAt)&&observedAt<=now+5*60*1000&&now-observedAt<=12*60*60*1000;
- const completeCoverage=Boolean(data.coverage?.gameSummary&&data.coverage?.injuries&&data.researchSources?.espn?.available);
+ const completedTeamSchedules=Object.values(data.teamSchedules||{}).filter(team=>Array.isArray(team.games)&&team.games.some(row=>row.completed)).length;
+ const matchupContext=completedTeamSchedules>=2||data.headToHead?.available===true;
+ const currentNewsContext=Boolean(data.researchSources?.leagueNews?.available||data.researchSources?.teamNews?.available);
+ const completeCoverage=Boolean(data.coverage?.gameSummary&&data.coverage?.injuries&&data.researchSources?.espn?.available&&matchupContext&&currentNewsContext);
  const injuryRows=collectInjuries(data.injuries);
  const verifiedCandidates=candidates.map(pick=>{
   const playerKey=normalizePlayerName(pick.player);
