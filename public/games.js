@@ -580,7 +580,7 @@ async function openGame(id){
   // those exact markets, but it must never invent a line or market of its own.
   const [propBody,researchData]=await Promise.all([loadPropsForGame(game),loadGameResearch(game,[])]);
   const providerRows=Array.isArray(propBody.data)?propBody.data:Array.isArray(propBody.props)?propBody.props:[];
-  const gameRows=providerRows.filter(prop=>matchPropToGame(prop,game));
+  const gameRows=propBody.providerEventId?providerRows.filter(prop=>String(prop.event_id||prop.eventId||prop.game_id||prop.gameId||"")===String(propBody.providerEventId)):providerRows.filter(prop=>matchPropToGame(prop,game));
   const meta={...propBody,source:propBody.source||"FanDuel API independent third-party feed"};
   if(!gameRows.length){
    const sampleNotice=propBody.sampleMode?" The free public sample is limited to five delayed rows and did not verify any prop for this matchup.":" No player markets were returned for this exact sportsbook event.";
