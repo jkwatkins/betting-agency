@@ -489,7 +489,7 @@ window.BettingAgency={
     existing.teamName=pick.teamName||existing.teamName||"";
     existing.teamLogo=pick.teamLogo||existing.teamLogo||"";
     existing.playerPhoto=pick.playerPhoto||existing.playerPhoto||"";
-    existing.featuredPick=true;
+    existing.featuredPick=pick.initialStatus==="unverified";if(existing.status==="unverified"&&pick.initialStatus)existing.status=pick.initialStatus;
     existing.sampleSize=pick.total||0;
     existing.searchEvidence=searchEvidence;
     existing.newsEvidence=teamNews;
@@ -499,7 +499,7 @@ window.BettingAgency={
     changed=true;
     continue;
    }
-   data.research.unshift({id,subject:pick.player,market:pick.market,side:pick.side,line:"",researchTarget:Number(pick.target),target:Number(pick.target),sport:game.sport,matchup:game.away.name+" at "+game.home.name,stage:"Pregame",status:"unverified",checks:{},eventId:String(game.id),playerId:String(pick.playerId),teamId:String(pick.teamId||""),teamName:pick.teamName||"",teamLogo:pick.teamLogo||"",playerPhoto:pick.playerPhoto||"",playerGameLogs:pick.gameRows||[],recentGames:(pick.gameRows||[]).map(row=>row.value),featuredPick:true,currentStat:0,source:pick.source||(game.sport==="nba"?"ESPN completed-game boxscores":"ESPN public player game logs"),observedAt:researchData.observedAt||new Date().toISOString(),availability:pick.availability||"UNKNOWN",injuryStatus:pick.injuryStatus||"not supplied",playerGameLogs:pick.values||[],recentGames:pick.values||[],sampleSize:pick.total||0,searchEvidence,newsEvidence:teamNews,matchupEvidence,counterargument:pick.counterargument||"The research threshold is not a live sportsbook quote; confirm the exact book line, price and availability before deciding.",notes:pick.reason||"Top research-ranked recommendation.",createdAt:new Date().toISOString()});
+   data.research.unshift({id,subject:pick.player,market:pick.market,side:pick.side,line:"",researchTarget:Number(pick.target),target:Number(pick.target),sport:game.sport,matchup:game.away.name+" at "+game.home.name,stage:"Pregame",status:pick.initialStatus||"unverified",checks:{},eventId:String(game.id),playerId:String(pick.playerId),teamId:String(pick.teamId||""),teamName:pick.teamName||"",teamLogo:pick.teamLogo||"",playerPhoto:pick.playerPhoto||"",playerGameLogs:pick.gameRows||[],recentGames:(pick.gameRows||[]).map(row=>row.value),featuredPick:pick.initialStatus==="unverified",currentStat:0,source:pick.source||(game.sport==="nba"?"ESPN completed-game boxscores":"ESPN public player game logs"),observedAt:researchData.observedAt||new Date().toISOString(),availability:pick.availability||"UNKNOWN",injuryStatus:pick.injuryStatus||"not supplied",playerGameLogs:pick.values||[],recentGames:pick.values||[],sampleSize:pick.total||0,searchEvidence,newsEvidence:teamNews,matchupEvidence,counterargument:pick.counterargument||"The research threshold is not a live sportsbook quote; confirm the exact book line, price and availability before deciding.",notes:pick.reason||"Top research-ranked recommendation.",createdAt:new Date().toISOString()});
    changed=true;
   }
   if(changed){localStorage.setItem(KEY,JSON.stringify(data));render();runSpecialistAgents();}
