@@ -425,6 +425,36 @@ body[data-theme="christmas"] .panel,body[data-theme="christmas"] .game-card,body
 #game-status{margin:5px 0 8px;font-size:10px}
 .game-board{padding-bottom:12px}
 @media(max-width:700px){.game-grid{gap:8px}.game-card{flex-basis:84vw}}
+
+/* Colorful Christmas light strings pinned to both screen edges while scrolling. */
+body[data-theme="christmas"]::before,
+body[data-theme="christmas"]::after{
+  content:"";
+  position:fixed;
+  z-index:49;
+  top:0;
+  bottom:0;
+  width:24px;
+  pointer-events:none;
+  background-repeat:repeat-y;
+  background-size:24px 116px;
+  opacity:1;
+  filter:drop-shadow(0 0 5px rgba(255,220,130,.48));
+}
+body[data-theme="christmas"]::before{
+  left:0;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='116' viewBox='0 0 24 116'%3E%3Cpath d='M13 -4 Q2 12 13 29 T13 61 T13 93 T13 120' fill='none' stroke='%232c302d' stroke-width='2.4'/%3E%3Cg stroke='%23302b28' stroke-width='1'%3E%3Cpath d='M12 8v5m-2 17v5m4 17v5m-2 17v5m2 17v5'/%3E%3C/g%3E%3Cg stroke='%23fff4d4' stroke-width='.8'%3E%3Ccircle cx='10' cy='15' r='4.5' fill='%23ff4058'/%3E%3Ccircle cx='14' cy='39' r='4.5' fill='%23ffd447'/%3E%3Ccircle cx='10' cy='63' r='4.5' fill='%2346d7ff'/%3E%3Ccircle cx='14' cy='87' r='4.5' fill='%2378ed83'/%3E%3Ccircle cx='10' cy='111' r='4.5' fill='%23d58aff'/%3E%3C/g%3E%3C/svg%3E");
+}
+body[data-theme="christmas"]::after{
+  right:0;
+  transform:scaleX(-1);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='116' viewBox='0 0 24 116'%3E%3Cpath d='M13 -4 Q2 12 13 29 T13 61 T13 93 T13 120' fill='none' stroke='%232c302d' stroke-width='2.4'/%3E%3Cg stroke='%23302b28' stroke-width='1'%3E%3Cpath d='M12 8v5m-2 17v5m4 17v5m-2 17v5m2 17v5'/%3E%3C/g%3E%3Cg stroke='%23fff4d4' stroke-width='.8'%3E%3Ccircle cx='10' cy='15' r='4.5' fill='%2346d7ff'/%3E%3Ccircle cx='14' cy='39' r='4.5' fill='%23ff4058'/%3E%3Ccircle cx='10' cy='63' r='4.5' fill='%23ffd447'/%3E%3Ccircle cx='14' cy='87' r='4.5' fill='%23d58aff'/%3E%3Ccircle cx='10' cy='111' r='4.5' fill='%2378ed83'/%3E%3C/g%3E%3C/svg%3E");
+}
+@media(max-width:600px){
+  body[data-theme="christmas"]::before,
+  body[data-theme="christmas"]::after{width:17px;background-size:17px 104px}
+}
+
 </style></head>
 <body>
 <main><header class="ops-header"><div class="ops-brand"><span class="ops-mark">♛</span><span><b>BETTING <i>AGENCY</i></b><small>TRACK · ANALYZE · WIN</small></span></div><div class="ops-header-right"><span class="verify-header"><span class="verify-icon">✓</span><span>VERIFY FIRST</span><i class="verify-divider"></i><b>BET SECOND</b></span><span class="ops-live"><i></i> ESPN LIVE DATA</span><button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to Winter Village theme">❄ Winter Village Theme</button></div></header>
