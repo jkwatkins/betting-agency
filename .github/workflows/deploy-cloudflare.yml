@@ -3,6 +3,9 @@ name: Deploy Betting Agency to Cloudflare
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
+    types: [closed]
   workflow_dispatch:
 
 concurrency:
@@ -11,6 +14,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: github.event_name != 'pull_request' || github.event.pull_request.merged == true
     name: Test and publish Worker plus website
     runs-on: ubuntu-latest
     env:
@@ -30,13 +34,12 @@ jobs:
       - name: Deploy Worker and static website when Cloudflare credentials are authorized
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "Tests passed. Cloudflare deployment safely skipped because CLOUDFLARE_API_TOKEN and/or CLOUDFLARE_ACCOUNT_ID GitHub Actions secrets are not configured."
-            exit 0
+            echo "::error::Cloudflare deployment blocked: CLOUDFLARE_API_TOKEN and/or CLOUDFLARE_ACCOUNT_ID GitHub Actions secrets are missing."
+            exit 1
           fi
           npx wrangler deploy
       - name: Verify deployed API and player-prop key configuration
         if: success()
-        continue-on-error: true
         run: |
           node --input-type=module <<'NODE'
           const base = "https://betting-agency-api.james-4232.workers.dev";
