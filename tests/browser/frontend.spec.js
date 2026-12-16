@@ -206,7 +206,16 @@ test("Frontend Bug Hunter: game cards and top research picks use three-across sw
 
 
 test("Featured research stays expanded while swiping and league evidence shows headlines only", async ({ page }) => {
+  await page.route("**/api/games**", route => route.fulfill({
+    status: 200, contentType: "application/json",
+    body: JSON.stringify({ events: [], errors: {}, observedAt: new Date().toISOString() })
+  }));
+  await page.route("**/api/agents/run", route => route.fulfill({
+    status: 200, contentType: "application/json",
+    body: JSON.stringify({ agents: [], itemCount: 0, modelCalls: 0 })
+  }));
   await page.goto("/");
+  await expect(page.locator("#game-status")).toContainText("0 live");
   await page.evaluate(() => {
     const game = {
       id: "persistent-details-game", sport: "nba",
