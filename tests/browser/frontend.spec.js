@@ -76,3 +76,31 @@ test("Frontend Bug Hunter: visible theme button switches themes and persists aft
   await theme.click();
   await expect(page.locator("body")).toHaveAttribute("data-theme", "classic");
 });
+
+
+test("Winter Village home matches the reference layout and loads its crisp village artwork", async ({ page }) => {
+  await page.setViewportSize({ width: 1536, height: 864 });
+  await page.goto("/");
+  await expect(page.locator(".village-header")).toBeVisible();
+  await expect(page.locator(".village-nav")).toContainText("NBA");
+  await expect(page.locator(".village-nav")).toContainText("My Picks");
+  await expect(page.locator(".village-sign")).toBeVisible();
+  await expect(page.locator(".village-actions .village-action")).toHaveCount(3);
+  await expect(page.locator(".village-sports button")).toHaveCount(6);
+  await expect(page.locator(".village-theme-card")).toBeVisible();
+  await page.locator("#themeToggle").click();
+  await expect(page.locator("body")).toHaveAttribute("data-theme", "christmas");
+  const background = await page.locator("body").evaluate(el => getComputedStyle(el).backgroundImage);
+  expect(background).toContain("/winter-village.svg");
+  const artwork = await page.request.get("/winter-village.svg");
+  expect(artwork.ok()).toBeTruthy();
+  expect(await artwork.text()).toContain("Snowy storybook winter village");
+});
+
+test("Winter Village home navigation opens the existing live and upcoming game tabs", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('[data-village-tab="upcoming"]').click();
+  await expect(page.locator('[data-game-tab="upcoming"]')).toHaveClass(/selected/);
+  await page.locator('[data-village-tab="live"]').click();
+  await expect(page.locator('[data-game-tab="live"]')).toHaveClass(/selected/);
+});
