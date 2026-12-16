@@ -29,7 +29,7 @@ test('projection gate rejects an over line above the projection', () => {
 
 test('under lines must sit above projection and clear at least 80 percent', () => {
   assert.equal(policy.isConservativeCandidate({
-    side: 'UNDER', line: 27.5, projection: 30, hits: 4, total: 5
+    side: 'UNDER', line: 32.5, projection: 30, hits: 4, total: 5
   }), true);
   assert.equal(policy.isConservativeCandidate({
     side: 'UNDER', line: 30, projection: 30, hits: 5, total: 5
