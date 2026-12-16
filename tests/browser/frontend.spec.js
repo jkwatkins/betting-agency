@@ -148,3 +148,39 @@ test("Frontend Bug Hunter: history links open focused screens instead of extendi
   await expect(page.locator("#picks")).toBeHidden();
   await expect(page.locator("#feed")).toBeHidden();
 });
+
+
+test("Frontend Bug Hunter: game cards and top research picks use three-across swipe rows on desktop", async ({ page }) => {
+  await page.setViewportSize({ width: 1365, height: 900 });
+  const start = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  const events = [0, 1, 2, 3].map((offset) => ({
+    id: "swipe-game-" + offset,
+    sport: "nba",
+    league: "NBA",
+    status: "upcoming",
+    startTime: new Date(start.getTime() + offset * 60 * 60 * 1000).toISOString(),
+    away: { id: "away-" + offset, name: "Away Team " + offset, abbreviation: "AWY" + offset },
+    home: { id: "home-" + offset, name: "Home Team " + offset, abbreviation: "HME" + offset }
+  }));
+  await page.route("**/api/games**", route => route.fulfill({
+    status: 200, contentType: "application/json",
+    body: JSON.stringify({ events, errors: {}, observedAt: new Date().toISOString() })
+  }));
+  await page.route("**/api/research/game**", route => route.fulfill({
+    status: 200, contentType: "application/json",
+    body: JSON.stringify({ researchPicks: [], autoRosterPlayers: [], resolvedPlayers: [], playerGameLogs: {}, teamSchedules: {}, injuries: [], coverage: {}, researchSources: {}, observedAt: new Date().toISOString() })
+  }));
+  await page.goto("/");
+  const grid = page.locator("#game-grid");
+  const cards = grid.locator(".game-card");
+  await expect(cards).toHaveCount(4);
+  const boxes = await Promise.all([0, 1, 2].map(index => cards.nth(index).boundingBox()));
+  expect(boxes[0].x).toBeLessThan(boxes[1].x);
+  expect(boxes[1].x).toBeLessThan(boxes[2].x);
+  expect(boxes[2].x + boxes[2].width).toBeLessThanOrEqual(1366);
+  const dimensions = await grid.evaluate(element => ({ scroll: element.scrollWidth, client: element.clientWidth }));
+  expect(dimensions.scroll).toBeGreaterThan(dimensions.client);
+  const featured = page.locator("#featured-research-list");
+  const featuredStyle = await featured.evaluate(element => getComputedStyle(element).display);
+  expect(featuredStyle).toBe("flex");
+});
