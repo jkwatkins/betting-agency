@@ -110,7 +110,7 @@ test('selected game props are not promoted to picks without supporting evidence'
   assert.doesNotMatch(detail, /Jalen Johnson|Atlanta Hawks/);
   assert.match(detail, /Rain/);
   assert.match(detail, /70% precipitation chance/);
-  assert.match(detail, /TOP 3 RESEARCH-RANKED PROPS/);
+  assert.match(detail, /CONSERVATIVE RESEARCH SHORTLIST/);
   assert.match(detail, /research threshold · not a sportsbook line/);
   assert.doesNotMatch(detail, /NO PICK RECOMMENDATION/);
   assert.doesNotMatch(detail, /FORM LEAN · OVER/);
@@ -138,7 +138,7 @@ test('selected game automatically loads free ESPN player research without a spor
   });
   await new Promise(resolve => setImmediate(resolve));
   const detail = app.get('game-detail').innerHTML;
-  assert.match(detail, /TOP 3 RESEARCH-RANKED PROPS/);
+  assert.match(detail, /CONSERVATIVE RESEARCH SHORTLIST/);
   assert.match(detail, /Test Player/);
   assert.ok(app.calls.some(url => url.includes('autoPlayers=1')));
   assert.ok(!app.calls.some(url => url.startsWith('/api/fanduel/events')));
