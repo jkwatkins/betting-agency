@@ -206,8 +206,12 @@ test('settled ESPN picks reconcile into Prop History with the final side-specifi
   assert.match(html, /x\.line\?\?x\.researchTarget\?\?x\.target/);
   assert.match(html, /under\?current<target:current>target/);
   assert.match(html, /No active tracked props\. Completed games move to Prop History/);
-  assert.match(html, /Evan Mobley UNDER 15\.5 PTS · Stephon Castle OVER 7\.5 AST · Victor Wembanyama 35\+ PTS/);
-  assert.match(html, /\+616/);
+  assert.match(html, /legacy-evan-mobley-under-points-2026-12-15/);
+  assert.match(html, /legacy-stephon-castle-over-assists-2026-12-15/);
+  assert.match(html, /legacy-victor-wembanyama-over-points-2026-12-15/);
+  assert.match(html, /const oldParlayId="legacy-mobley-castle-wemby-2026-12-15"/);
+  assert.match(html, /data\.recommendations\.filter\(item=>item\.id!==oldParlayId\)/);
+  assert.doesNotMatch(html, /market:"3-leg parlay"/);
 });
 
 test('tracked prop settlement uses the stored sportsbook line and strict OVER/UNDER direction', () => {
