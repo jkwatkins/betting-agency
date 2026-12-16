@@ -188,6 +188,19 @@ test('top recommendations populate the pick board and command center follows rec
 });
 
 
+test('settled ESPN picks reconcile into Prop History with the final side-specific result and identity assets', () => {
+  assert.match(source, /recommendation\.status=item\.result/);
+  assert.match(source, /recommendation\.recordingStatus="Recorded"/);
+  assert.match(source, /recommendation\.settlementSource="ESPN final boxscore"/);
+  assert.match(source, /recommendation\.playerPhoto=recommendation\.playerPhoto\|\|item\.playerPhoto/);
+  assert.match(source, /recommendation\.teamLogo=recommendation\.teamLogo\|\|item\.teamLogo/);
+  assert.match(html, /x\.line\?\?x\.researchTarget\?\?x\.target/);
+  assert.match(html, /under\?current<target:current>target/);
+  assert.match(html, /No active tracked props\. Completed games move to Prop History/);
+  assert.match(html, /Evan Mobley UNDER 15\.5 PTS · Stephon Castle OVER 7\.5 AST · Victor Wembanyama 35\+ PTS/);
+  assert.match(html, /\+616/);
+});
+
 test('tracked prop settlement uses the stored sportsbook line and strict OVER/UNDER direction', () => {
   assert.match(source, /const line=Number\(item\.line\?\?item\.target\)/);
   assert.match(source, /actual===line\?"push":\(side==="OVER"\?actual>line:actual<line\)/);
