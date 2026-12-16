@@ -9,9 +9,11 @@
   "scripts": {
     "start": "node server/index.mjs",
     "test": "node --test",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "test:browser": "playwright test"
   },
   "devDependencies": {
-    "wrangler": "^4.0.0"
+    "wrangler": "^4.0.0",
+    "@playwright/test": "^1.57.0"
   }
 }

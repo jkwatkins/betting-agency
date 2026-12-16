@@ -1,0 +1,74 @@
+name: Betting Agency preview deployment
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+  push:
+    branches: ["feature/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: betting-agency-preview-${{ github.event.pull_request.number || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    name: Test, deploy isolated preview, and browser-check it
+    runs-on: ubuntu-latest
+    if: ${{ github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository }}
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      PREVIEW_WORKER: ${{ github.event_name == 'pull_request' && format('betting-agency-pr-{0}', github.event.pull_request.number) || 'betting-agency-feature-preview' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install
+      - name: Run application tests
+        run: npm test
+      - name: Validate Worker bundle
+        run: npx wrangler deploy --dry-run --name "$PREVIEW_WORKER"
+      - name: Check preview credentials
+        id: credentials
+        shell: bash
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "Cloudflare preview skipped: repository secrets are not configured." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Deploy isolated Cloudflare preview
+        if: ${{ steps.credentials.outputs.available == 'true' }}
+        id: deploy
+        run: |
+          npx wrangler deploy --name "$PREVIEW_WORKER" 2>&1 | tee /tmp/preview-deploy.log
+          PREVIEW_URL="$(grep -Eo 'https://[A-Za-z0-9.-]+\.workers\.dev' /tmp/preview-deploy.log | head -n 1)"
+          if [ -z "$PREVIEW_URL" ]; then
+            echo "Could not determine the isolated preview URL from Wrangler output."
+            exit 1
+          fi
+          echo "url=$PREVIEW_URL" >> "$GITHUB_OUTPUT"
+          echo "Preview URL: $PREVIEW_URL" >> "$GITHUB_STEP_SUMMARY"
+      - name: Install Chromium
+        if: ${{ steps.credentials.outputs.available == 'true' }}
+        run: npx playwright install --with-deps chromium
+      - name: Run five browser QA tracks against preview
+        if: ${{ steps.credentials.outputs.available == 'true' }}
+        env:
+          BETTING_AGENCY_BASE_URL: ${{ steps.deploy.outputs.url }}
+        run: npm run test:browser
+      - name: Upload preview browser report
+        if: always() && steps.credentials.outputs.available == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: betting-agency-preview-${{ github.event.pull_request.number || github.run_number }}-qa
+          path: playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14

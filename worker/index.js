@@ -613,7 +613,7 @@ function buildNFLVerseResearchPicks(players,logs,injuries,teamSchedules,gameSumm
       const availability=injury?(/questionable|doubtful|day.to.day|limited|probable/i.test(injury.status)?"CAUTION":"CHECK"): "CLEAR";
       const score=consistency*4+stability+trendStrength-(availability==="CAUTION"?1.5:0);
       candidates.push({
-        player:player.displayName,market,side,target,average,values,hits,total:values.length,score,trend,
+        player:player.displayName,playerId:String(player.id),teamId:String(player.teamId||""),position:String(player.position||""),market,side,target,average,values,hits,total:values.length,score,trend,
         source:"NFLverse weekly player statistics",availability,injuryStatus:injury?.status||null,
         opponents:sample.map(item=>item.row.opponent).filter(Boolean),
         reason:"NFLverse independent weekly logs: "+hits+"/"+values.length+" recent games cleared the research target; last 3 average "+recentAverage.toFixed(1)+" vs prior sample "+baselineAverage.toFixed(1)+"."+[researchTeamForm(teamSchedules?.[player.teamId]),researchTeamForm(Object.values(teamSchedules||{}).find(team=>String(team.teamId)!==String(player.teamId))),researchWeatherNote(gameSummary)].filter(Boolean).join(" · ")
@@ -773,7 +773,7 @@ function buildESPNResearchPicks(players, playerGameLogs, injuries, teamSchedules
       const availability = injury ? (/questionable|doubtful|day.to.day|limited|probable/i.test(injury.status)?"CAUTION":"CHECK") : "CLEAR";
       const teamForm = researchTeamForm(teamSchedules?.[player.teamId]);
       candidates.push({
-        player:player.displayName,market,side,target,average,values,hits,total:values.length,averageMinutes:sport==="nba"?averageMinutes:null,
+        player:player.displayName,playerId:String(player.id),teamId:String(player.teamId||""),position:String(player.position||""),market,side,target,average,values,hits,total:values.length,averageMinutes:sport==="nba"?averageMinutes:null,
         score:consistency*4+stability+trendStrength+(sport==="nba"?Math.min(averageMinutes,40)/100:0)-(availability==="CAUTION"?1.5:0),
         trend,source:sport==="nba"?"ESPN completed-game boxscores":"ESPN public athlete game logs",availability,injuryStatus:injury?.status||null,
         opponents:sample.map(item=>item.row.opponent).filter(Boolean),
@@ -1124,29 +1124,40 @@ export default {
         if (raw.length > 256000) return json({ error: "Request body is too large." }, 413);
         const payload = raw ? JSON.parse(raw) : {};
         const runId = crypto.randomUUID();
-        const checks = getAgentStatus().agents || [];
+        const checks = runAgentChecks({ items: [] }).agents;
         const bridgeUrl = (env.OPS_BRIDGE_URL || 'https://operations-room-bridge-production.up.railway.app').replace(/\/$/, '');
         const bridgeToken = env.OPS_BRIDGE_TOKEN || '';
+        const bridgeRequest = async (path, body) => {
+          const controller = new AbortController();
+          const timeout = setTimeout(() => controller.abort(), 5000);
+          try {
+            const response = await fetch(bridgeUrl + path, {
+              method: 'POST',
+              headers: { 'content-type': 'application/json', authorization: 'Bearer ' + bridgeToken },
+              body: JSON.stringify(body),
+              signal: controller.signal
+            });
+            const responseBody = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(responseBody.error || 'Operations Room request failed (' + response.status + ').');
+            return responseBody;
+          } finally { clearTimeout(timeout); }
+        };
         let bridge = { connected: false, reason: bridgeToken ? 'Bridge start request has not succeeded.' : 'OPS_BRIDGE_TOKEN is not configured in Cloudflare.' };
         if (bridgeToken && checks.length) {
           try {
-            const started = await fetch(bridgeUrl + '/api/integrations/betting/runs/start', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + bridgeToken }, body: JSON.stringify({ runId, agents: checks.map(agent => ({ id: 'BETTING_CHECK_' + agent.id.replace(/[^a-z0-9]+/gi, '_').toUpperCase(), name: agent.name + ' — on-demand validator', description: agent.description })) }) });
-            const startBody = await started.json().catch(() => ({}));
-            if (!started.ok) throw new Error(startBody.error || 'Operations Room rejected the run start (' + started.status + ').');
+            const startBody = await bridgeRequest('/api/integrations/betting/runs/start', { runId, agents: checks.map(agent => ({ id: 'BETTING_CHECK_' + agent.id.replace(/[^a-z0-9]+/gi, '_').toUpperCase(), name: agent.name + ' — on-demand validator', description: agent.description })) });
             bridge = { connected: true, runId, registered: startBody.agents?.length || 0, completed: 0 };
           } catch (error) { bridge = { connected: false, reason: String(error.message || error).slice(0, 300) }; }
         }
         let result;
         try { result = runAgentChecks(payload); }
         catch (error) {
-          if (bridge.connected) await fetch(bridgeUrl + '/api/integrations/betting/runs/complete', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + bridgeToken }, body: JSON.stringify({ runId, results: checks.map(agent => ({ id: 'BETTING_CHECK_' + agent.id.replace(/[^a-z0-9]+/gi, '_').toUpperCase(), status: 'failed', summary: String(error.message || error) })) }) }).catch(() => {});
+          if (bridge.connected) await bridgeRequest('/api/integrations/betting/runs/complete', { runId, results: checks.map(agent => ({ id: 'BETTING_CHECK_' + agent.id.replace(/[^a-z0-9]+/gi, '_').toUpperCase(), status: 'failed', summary: String(error.message || error) })) }).catch(() => {});
           throw error;
         }
         if (bridge.connected) {
           try {
-            const finished = await fetch(bridgeUrl + '/api/integrations/betting/runs/complete', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + bridgeToken }, body: JSON.stringify({ runId, results: result.agents.map(agent => ({ id: 'BETTING_CHECK_' + agent.id.replace(/[^a-z0-9]+/gi, '_').toUpperCase(), status: agent.status, summary: agent.summary, missing: agent.missing, evidence: agent.evidence })) }) });
-            const finishBody = await finished.json().catch(() => ({}));
-            if (!finished.ok) throw new Error(finishBody.error || 'Operations Room rejected completion (' + finished.status + ').');
+            const finishBody = await bridgeRequest('/api/integrations/betting/runs/complete', { runId, results: result.agents.map(agent => ({ id: 'BETTING_CHECK_' + agent.id.replace(/[^a-z0-9]+/gi, '_').toUpperCase(), status: agent.status, summary: agent.summary, missing: agent.missing, evidence: agent.evidence })) });
             bridge.completed = finishBody.completed || 0;
           } catch (error) { bridge.completionError = String(error.message || error).slice(0, 300); }
         }
@@ -1162,6 +1173,15 @@ export default {
     if (request.method === "GET" && url.pathname === "/api/fanduel/props") return props(request, env);
     if (request.method === "GET" && url.pathname === "/api/fanduel/events") return providerEvents(request, env);
     if (!env.ASSETS) return json({ error: "Static website asset binding is missing. Check the Cloudflare deployment configuration." }, 503);
-    return env.ASSETS.fetch(request);
+    const assetResponse = await env.ASSETS.fetch(request);
+    const headers = new Headers(assetResponse.headers);
+    headers.set("x-content-type-options", "nosniff");
+    headers.set("referrer-policy", "strict-origin-when-cross-origin");
+    headers.set("permissions-policy", "camera=(), microphone=(), geolocation=()");
+    return new Response(assetResponse.body, {
+      status: assetResponse.status,
+      statusText: assetResponse.statusText,
+      headers
+    });
   }
 };
