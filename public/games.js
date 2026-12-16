@@ -17,21 +17,19 @@ function tomorrowEasternKey(){
  const tomorrow=new Date();tomorrow.setDate(tomorrow.getDate()+1);
  return easternParts(tomorrow).dateKey;
 }
-function tomorrowSevenPmGames(){
- const target=tomorrowEasternKey();
- return state.events.filter(game=>{
-  if(game.sport!=="nba"||game.status!=="upcoming"||!game.startTime)return false;
-  const start=easternParts(game.startTime);
-  return start.dateKey===target&&start.hour===19;
- }).sort((a,b)=>Date.parse(a.startTime)-Date.parse(b.startTime));
+function nextUpcomingNBAGames(){
+ const now=Date.now();
+ const upcoming=state.events.filter(game=>game.sport==="nba"&&game.status==="upcoming"&&game.startTime&&Date.parse(game.startTime)>now).sort((a,b)=>Date.parse(a.startTime)-Date.parse(b.startTime));
+ if(!upcoming.length)return [];
+ const nextDay=easternParts(upcoming[0].startTime).dateKey;
+ return upcoming.filter(game=>easternParts(game.startTime).dateKey===nextDay);
 }
 async function refreshFeaturedSlateResearch(){
- const targetKey=tomorrowEasternKey();
+ const games=nextUpcomingNBAGames();
+ const targetKey=games.map(game=>String(game.id)).sort().join("|")||"no-upcoming-nba";
  if(state.researchedSlate===targetKey||state.researchingSlate===targetKey)return;
- const games=tomorrowSevenPmGames();
- const date=new Date(Date.UTC(Number(targetKey.slice(0,4)),Number(targetKey.slice(4,6))-1,Number(targetKey.slice(6,8)),17));
- const dateLabel=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",weekday:"short",month:"short",day:"numeric"}).format(date);
- const label=games.length?dateLabel+" · 7:00 PM ET NBA MATCHUPS":"Tomorrow · 7:00 PM ET NBA MATCHUPS";
+ const dateLabel=games.length?new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",weekday:"short",month:"short",day:"numeric"}).format(new Date(games[0].startTime)):"";
+ const label=games.length?dateLabel+" · NEXT NBA SLATE":"NO UPCOMING NBA GAMES";
  if(typeof window!=="undefined"&&window.BettingAgency?.setFeaturedSlate)window.BettingAgency.setFeaturedSlate(games.map(game=>game.id),label);
  const target=document.getElementById("featured-research-list");
  if(!games.length){
@@ -49,7 +47,7 @@ async function refreshFeaturedSlateResearch(){
   }catch(error){errors.push(game.away.name+" at "+game.home.name+": "+String(error.message||error));}
  }
  if(target&&!document.querySelector("#featured-research-list .tracked-pick-card")){
-  target.innerHTML=errors.length?'<div class="panel muted">The upcoming slate is selected, but ESPN player research did not finish: '+esc(errors.join(" · "))+'</div>':'<div class="panel muted">Research completed for tomorrow’s 7:00 PM ET games. No player prop cleared the conservative filter, so no pick was invented or carried over from an older matchup.</div>';
+  target.innerHTML=errors.length?'<div class="panel muted">The upcoming slate is selected, but ESPN player research did not finish: '+esc(errors.join(" · "))+'</div>':'<div class="panel muted">Research completed for the next scheduled NBA games. No player prop cleared the conservative filter, so no pick was invented or carried over from an older matchup.</div>';
  }
  state.researchedSlate=errors.length===games.length?null:targetKey;
  state.researchingSlate=null;
@@ -362,13 +360,9 @@ function renderFreeResearchPicks(data,game){
   if(!isStrong(pick)||!playerKey||seenPlayers.has(playerKey))return false;
   seenPlayers.add(playerKey);return true;
  });
- const rejectedSeen=new Set(seenPlayers);
- const rejectedPicks=candidates.filter(pick=>{
-  const playerKey=normalizePlayerName(pick.player);
-  if(isStrong(pick)||!playerKey||rejectedSeen.has(playerKey))return false;
-  rejectedSeen.add(playerKey);return true;
- }).slice(0,30).map(pick=>({...pick,initialStatus:"rejected",reason:pick.reason||"Filtered out by the conservative research gate: availability, sample size, hit rate or projection did not clear the threshold."}));
- const candidateQueue=[...picks.map((pick,index)=>({...pick,initialStatus:index<3?"unverified":"review"})),...rejectedPicks];
+ // Only fully qualified candidates enter the recommendation board.
+ // Failed, incomplete, or unverified candidates are excluded rather than queued for manual review.
+ const candidateQueue=picks.slice(0,3).map(pick=>({...pick,initialStatus:"unverified"}));
  state.currentPicks=candidateQueue.map(pick=>{
   const rosterPlayer=(data.autoRosterPlayers||[]).find(player=>String(player.id)===String(pick.playerId||"")||normalizePlayerName(player.displayName||player.fullName||player.name||"")===normalizePlayerName(pick.player));
   const playerId=String(pick.playerId||(data.resolvedPlayers||[]).find(p=>p.status==="exact_match"&&normalizePlayerName(p.displayName)===normalizePlayerName(pick.player))?.id||rosterPlayer?.id||"");
