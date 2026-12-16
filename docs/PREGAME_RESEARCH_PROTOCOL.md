@@ -68,3 +68,13 @@ The parlay summary must state the combined price only when all leg prices are ve
 - Specialist roles are coordinated research workstreams; do not claim autonomous background agents are running unless an actual execution system proves that.
 - Do not claim a check, source, test, or data feed was used unless it was actually run and reviewed.
 - If a critical input is unavailable, state the limitation and downgrade or pass the pick.
+
+
+## Conservative selection standard — 2026-12-15
+
+- Preferred American odds are **-110 through -130**, with **-120** the target. Prices outside this band, missing prices, and unverified prices are not promoted as qualifying recommendations.
+- The selected line must be on the favorable side of the evidence-based projection: an OVER line must be below the projection; an UNDER line must be above it. A line above the projection is not rescued by a narrative about upside.
+- Require at least an 80% clear rate in the available recent sample, with at least four usable games. Show the sample size and actual results; do not describe this as a guaranteed future hit rate.
+- The exact market, side-specific price, book, event, and observation time must be present. A research threshold without a verified sportsbook quote is a research candidate, not a recommended wager.
+- Return fewer than three picks when fewer than three candidates pass. Never relax the gates to fill a card.
+- A projection is an estimate, not a promise. Matchup, role, minutes/opportunity, availability, sample quality, and the strongest counterargument remain required review inputs.
