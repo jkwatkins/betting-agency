@@ -77,3 +77,55 @@ test("Frontend Bug Hunter: Christmas theme is the default and theme choice persi
   await theme.click();
   await expect(page.locator("body")).toHaveAttribute("data-theme", "christmas");
 });
+
+
+test("Frontend Bug Hunter: featured research uses only tomorrow's 7 PM ET NBA games", async ({ page }) => {
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit"
+  }).formatToParts(tomorrow);
+  const dateParts = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  const day = dateParts.year + "-" + dateParts.month + "-" + dateParts.day;
+  const startAt = hour => new Date(day + "T" + String(hour).padStart(2, "0") + ":00:00-05:00").toISOString();
+  let researchRequests = 0;
+
+  await page.addInitScript(() => {
+    localStorage.setItem("betting-agency-data-v1", JSON.stringify({
+      research: [
+        { id: "old-scoot", subject: "Scoot Henderson", market: "Assists", side: "OVER", line: "1.5", researchTarget: 1.5, target: 1.5, sport: "nba", matchup: "Yesterday's game", status: "unverified", checks: {}, eventId: "yesterday-game", playerId: "1", featuredPick: true },
+        { id: "selected-current", subject: "Selected Test Player", market: "Assists", side: "OVER", line: "2.5", researchTarget: 2.5, target: 2.5, sport: "nba", matchup: "Portland Trail Blazers at Indiana Pacers", status: "take_selected", checks: {}, eventId: "tomorrow-7pm", playerId: "2", featuredPick: false }
+      ],
+      wagers: [], recommendations: [], audit: []
+    }));
+  });
+
+  await page.route("**/api/games**", route => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({
+      events: [
+        { id: "tomorrow-7pm", sport: "nba", league: "NBA", startTime: startAt(19), status: "upcoming", away: { id: "por", name: "Portland Trail Blazers", abbreviation: "POR" }, home: { id: "ind", name: "Indiana Pacers", abbreviation: "IND" } },
+        { id: "tomorrow-9pm", sport: "nba", league: "NBA", startTime: startAt(21), status: "upcoming", away: { id: "atl", name: "Atlanta Hawks", abbreviation: "ATL" }, home: { id: "den", name: "Denver Nuggets", abbreviation: "DEN" } }
+      ],
+      errors: {}, observedAt: new Date().toISOString()
+    })
+  }));
+  await page.route("**/api/research/game**", route => {
+    researchRequests += 1;
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ researchPicks: [], autoRosterPlayers: [], resolvedPlayers: [], playerGameLogs: {}, teamSchedules: {}, injuries: [], coverage: {}, researchSources: {}, observedAt: new Date().toISOString() })
+    });
+  });
+
+  await page.goto("/");
+  await expect(page.locator("#research-slate-caption")).toContainText("7:00 PM ET NBA MATCHUPS");
+  await expect(page.locator("#research-list")).toContainText("Selected Test Player");
+  await expect(page.locator("#research-list")).not.toContainText("Scoot Henderson");
+  await expect(page.locator("#featured-research-list")).not.toContainText("Scoot Henderson");
+  expect(researchRequests).toBe(1);
+  const radius = await page.locator("#research-list .badge.take_selected").evaluate(element => getComputedStyle(element).borderRadius);
+  expect(parseFloat(radius)).toBeLessThanOrEqual(12);
+});
