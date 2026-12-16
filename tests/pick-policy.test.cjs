@@ -9,13 +9,23 @@ const window = {};
 vm.runInNewContext(source, { window, Number, String, Object, Math, globalThis: window });
 const policy = window.BettingAgencyPickPolicy;
 
-test('preferred odds are limited to -110 through -130', () => {
+test('preferred odds are limited to -120 through -150', () => {
   assert.equal(policy.isPreferredPrice('-120'), true);
-  assert.equal(policy.isPreferredPrice('−110'), true);
+  assert.equal(policy.isPreferredPrice('−110'), false);
   assert.equal(policy.isPreferredPrice(-130), true);
-  assert.equal(policy.isPreferredPrice('-105'), false);
+  assert.equal(policy.isPreferredPrice(-150), true);
+  assert.equal(policy.isPreferredPrice('-119'), false);
+  assert.equal(policy.isPreferredPrice(-151), false);
   assert.equal(policy.isPreferredPrice('+120'), false);
   assert.equal(policy.isPreferredPrice(null), false);
+});
+
+
+test('American odds parser handles Unicode minus signs and rejects invalid prices', () => {
+  assert.equal(policy.parseAmericanOdds('−150'), -150);
+  assert.equal(policy.parseAmericanOdds('-120'), -120);
+  assert.equal(policy.parseAmericanOdds('even'), null);
+  assert.equal(policy.parseAmericanOdds('0'), null);
 });
 
 test('projection gate rejects an over line above the projection', () => {

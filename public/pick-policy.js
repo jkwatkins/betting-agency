@@ -13,7 +13,7 @@
 
   function isPreferredPrice(value) {
     const odds = parseAmericanOdds(value);
-    return odds !== null && odds >= -130 && odds <= -110;
+    return odds !== null && odds >= -150 && odds <= -120;
   }
 
   function isConservativeCandidate(candidate) {

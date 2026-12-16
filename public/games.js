@@ -1,6 +1,6 @@
 (()=> {
 const $=id=>document.getElementById(id);
-const state={sport:"all",tab:"live",events:[],selected:null,loading:false,todayKey:null,currentPicks:[],pickDecisions:{},livePolling:false};
+const state={sport:"all",tab:"live",events:[],selected:null,loading:false,todayKey:null,currentPicks:[],pickDecisions:{},livePolling:false,researchingSlate:null,researchedSlate:null,scheduleErrors:{}};
 const pickPolicy=typeof window!=="undefined"?window.BettingAgencyPickPolicy:null;
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const dateLabel=value=>value?new Date(value).toLocaleString([], {weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"Start time unavailable";
@@ -8,6 +8,51 @@ function statusLabel(game){return game.status==="live"?"● LIVE":game.status===
 function gameDetail(game){if(game.status==="live"){const parts=[];if(game.period)parts.push("Period "+game.period);if(game.displayClock)parts.push(game.displayClock);if(game.statusDetail)parts.push(game.statusDetail);return parts.join(" · ")||"In progress"}return game.statusDetail||dateLabel(game.startTime)}
 function localDateKey(value){const d=value?new Date(value):new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("");}
 function gameDayKey(game){return game.startTime?localDateKey(game.startTime):"99999999";}
+function easternParts(value){
+ const parts=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date(value));
+ const out=Object.fromEntries(parts.map(part=>[part.type,part.value]));
+ return {dateKey:out.year+out.month+out.day,hour:Number(out.hour),minute:Number(out.minute)};
+}
+function tomorrowEasternKey(){
+ const tomorrow=new Date();tomorrow.setDate(tomorrow.getDate()+1);
+ return easternParts(tomorrow).dateKey;
+}
+function nextUpcomingNBAGames(){
+ const now=Date.now();
+ const upcoming=state.events.filter(game=>game.sport==="nba"&&game.status==="upcoming"&&game.startTime&&Date.parse(game.startTime)>now).sort((a,b)=>Date.parse(a.startTime)-Date.parse(b.startTime));
+ if(!upcoming.length)return [];
+ const nextStart=Date.parse(upcoming[0].startTime);
+ // Research only the next tip-off window. Games scheduled later that day wait their turn.
+ return upcoming.filter(game=>Date.parse(game.startTime)===nextStart);
+}
+async function refreshFeaturedSlateResearch(){
+ const games=nextUpcomingNBAGames();
+ const targetKey=games.map(game=>String(game.id)).sort().join("|")||"no-upcoming-nba";
+ if(state.researchedSlate===targetKey||state.researchingSlate===targetKey)return;
+ const dateLabel=games.length?new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",weekday:"short",month:"short",day:"numeric"}).format(new Date(games[0].startTime)):"";
+ const label=games.length?dateLabel+" · NEXT NBA SLATE":"NO UPCOMING NBA GAMES";
+ if(typeof window!=="undefined"&&window.BettingAgency?.setFeaturedSlate)window.BettingAgency.setFeaturedSlate(games.map(game=>game.id),label);
+ const target=document.getElementById("featured-research-list");
+ if(!games.length){
+  if(target)target.innerHTML='<div class="panel muted">'+(state.scheduleErrors.nba?"ESPN’s NBA schedule is temporarily unavailable. The research board is cleared rather than showing yesterday’s picks.":"No upcoming NBA games are currently scheduled.")+'</div>';
+  state.researchedSlate=state.scheduleErrors.nba?null:targetKey;
+  return;
+ }
+ state.researchingSlate=targetKey;
+ if(target)target.innerHTML='<div class="panel muted">Researching '+games.length+' games in the next scheduled NBA slate. Old-game picks are hidden while the new slate is analyzed.</div>';
+ const errors=[];
+ for(const game of games){
+  try{
+   const packet=await loadGameResearch(game,[]);
+   renderFreeResearchPicks(packet,game);
+  }catch(error){errors.push(game.away.name+" at "+game.home.name+": "+String(error.message||error));}
+ }
+ if(target&&!document.querySelector("#featured-research-list .tracked-pick-card")){
+  target.innerHTML=errors.length?'<div class="panel muted">The upcoming slate is selected, but ESPN player research did not finish: '+esc(errors.join(" · "))+'</div>':'<div class="panel muted">Research completed for the next scheduled NBA games. No player prop cleared the conservative filter, so no weak or stale pick was carried over.</div>';
+ }
+ state.researchedSlate=errors.length===games.length?null:targetKey;
+ state.researchingSlate=null;
+}
 function renderGames(){
  const eligible=state.events.filter(g=>(g.status==="live"||g.status==="upcoming")&&(state.sport==="all"||g.sport===state.sport)&&(state.tab==="live"?g.status==="live":state.tab==="upcoming"?g.status==="upcoming":true));
  const today=state.todayKey||localDateKey();
@@ -24,7 +69,7 @@ async function loadGames(){
  if(state.loading)return;state.loading=true;state.todayKey=localDateKey();$("game-status").textContent="Loading today’s games and the next scheduled game day…";$("game-refresh").disabled=true;
  try{
   const response=await fetch("/api/games?sport=all&date="+state.todayKey+"&days=7",{cache:"no-store"});const body=await response.json();if(!response.ok)throw new Error(body.error||"Schedule request failed.");
-  state.events=Array.isArray(body.events)?body.events:[];renderGames();refreshTrackedLive();
+  state.events=Array.isArray(body.events)?body.events:[];state.scheduleErrors=body.errors||{};renderGames();await refreshFeaturedSlateResearch();refreshTrackedLive();
   const visible=state.events.filter(g=>(g.status==="live"||g.status==="upcoming")&&(state.sport==="all"||g.sport===state.sport));
   const live=visible.filter(g=>g.status==="live").length,upcoming=visible.filter(g=>g.status==="upcoming").length;
   const feedErrors=Object.entries(body.errors||{}).map(([league,message])=>league.toUpperCase()+": "+message).join(" · ");
@@ -107,7 +152,9 @@ function renderResearch(data,game){
  const weatherText=weather?(weatherParts.join(" · ")||"Weather data returned, but condition and temperature details were not supplied"):(venue.indoor===true?"Indoor venue — outdoor weather is not a game factor.":"No verified game-time weather forecast returned. Weather remains unchecked.");
  const venueText=[venue.fullName,venue.indoor===true?"Indoor":venue.indoor===false?"Outdoor":null].filter(Boolean).join(" · ")||"Venue conditions not confirmed";
  const weatherHtml='<div class="split"><span>Venue</span><b>'+esc(venueText)+'</b></div><div class="split"><span>Game-time weather</span><b>'+esc(weatherText)+'</b></div>';
- const logHtml=logs.length?logs.map(([key,rows])=>{const player=data.resolvedPlayers?.find(item=>String(item.id)===String(key));const games=(rows||[]).slice(0,3).map(row=>(row.date?new Date(row.date).toLocaleDateString():"Recent game")+(row.opponent?" vs "+row.opponent:"")).join(" · ");return '<div class="prop-row"><div><b>'+esc(player?.name||key)+'</b><small>'+(rows||[]).length+' verified player-game rows'+(games?" · "+esc(games):"")+'</small></div></div>';}).join(""):'<p class="muted">No recent player game logs were returned from the free ESPN roster scan.</p>';
+ const logRowCount=logs.reduce((sum,[,rows])=>sum+(Array.isArray(rows)?rows.length:0),0);
+ const logNames=logs.map(([key])=>data.resolvedPlayers?.find(item=>String(item.id)===String(key))?.displayName||data.autoRosterPlayers?.find(item=>String(item.id)===String(key))?.displayName||"Matched player");
+ const logHtml=logs.length?'<div class="research-coverage-summary"><b>'+logRowCount+' player-game records across '+logs.length+' matched players</b><small>'+esc([...new Set(logNames)].join(" · "))+'</small></div>'+logs.map(([key,rows])=>{const player=data.resolvedPlayers?.find(item=>String(item.id)===String(key));const games=(rows||[]).slice(0,3).map(row=>(row.date?new Date(row.date).toLocaleDateString():"Recent game")+(row.opponent?" vs "+row.opponent:"")).join(" · ");return '<div class="prop-row"><div><b>'+esc(player?.name||key)+'</b><small>'+(rows||[]).length+' verified game records'+(games?" · "+esc(games):"")+'</small></div></div>';}).join(""):'<p class="muted">No recent player game logs were returned from the free ESPN roster scan.</p>';
  const resolutionHtml=(data.resolvedPlayers||[]).map(player=>'<div class="prop-row"><div><b>'+esc(player.query)+'</b><small>'+esc(player.status==="exact_match"?"Exact ESPN player match · "+player.displayName+" · ID "+player.id:player.status==="ambiguous_exact_matches"?"Multiple exact matches · manual review required":"No exact ESPN player match · game log not attached")+(player.matchCount?" · "+player.matchCount+" matches":"")+'</small></div></div>').join("");
  const errors=Object.entries(data.errors||{}).map(([key,value])=>key+": "+value).join(" · ");
  const schedules=Object.values(data.teamSchedules||{});
@@ -202,11 +249,34 @@ async function refreshTrackedLive(){
     if(game){item.gameStatus=game.status;if(game.status==="live")item.status="live";}
     item.currentStatAt=body.observedAt||new Date().toISOString();
     if(item.gameStatus==="completed"&&item.finalStatVerified){
-     item.status="settled";
-     const over=String(item.side).toUpperCase()==="OVER";
-     item.result=Number(item.currentStat)===Number(item.target)?"push":(over?Number(item.currentStat)>Number(item.target):Number(item.currentStat)<Number(item.target))?"won":"lost";
-     const recommendation=(saved.recommendations||[]).find(row=>row.researchId===item.id);
-     if(recommendation&&recommendation.status==="pending"){recommendation.status=item.result;recommendation.settledAt=new Date().toISOString();recommendation.settlementSource="ESPN final boxscore";}
+     const line=Number(item.line??item.target);
+     const actual=Number(item.currentStat);
+     if(Number.isFinite(line)&&Number.isFinite(actual)){
+      item.status="settled";
+      const side=String(item.side||"").toUpperCase();
+      item.result=actual===line?"push":(side==="OVER"?actual>line:actual<line)?"won":"lost";
+      item.settledAt=item.settledAt||new Date().toISOString();
+      item.settlementSource="ESPN final boxscore";
+      saved.recommendations=Array.isArray(saved.recommendations)?saved.recommendations:[];
+      let recommendation=saved.recommendations.find(row=>row.researchId===item.id);
+      if(!recommendation){
+       recommendation={id:"settled-"+item.id,researchId:item.id,subject:item.subject,market:item.market,side:item.side,line:String(item.line??line),createdAt:item.createdAt||item.settledAt};
+       saved.recommendations.push(recommendation);
+      }
+      recommendation.status=item.result;
+      recommendation.settledAt=item.settledAt;
+      recommendation.settlementSource="ESPN final boxscore";
+      recommendation.subject=recommendation.subject||item.subject;
+      recommendation.market=recommendation.market||item.market;
+      recommendation.side=item.side;
+      recommendation.line=String(item.line??line);
+      recommendation.playerPhoto=recommendation.playerPhoto||item.playerPhoto;
+      recommendation.teamLogo=recommendation.teamLogo||item.teamLogo;
+      recommendation.recordingStatus="Recorded";
+      recommendation.book=recommendation.book||"Recorded in Betting Agency";
+      recommendation.odds=recommendation.odds||"Not supplied";
+      recommendation.actualStat=actual;
+     }
     }
    }
   }
@@ -273,28 +343,60 @@ function buildFreeResearchPicks(data,game){
    const stability=1/(1+Math.sqrt(variance));
    const trend=Math.abs(recentAverage-olderAverage);
    const score=(hits/values.length)*3+stability+Math.min(trend/Math.max(average,1),1);
-   if(pickPolicy&&!pickPolicy.isConservativeCandidate({side,line:target,projection:average,hits,total:values.length}))continue;
-   candidates.push({player:player.displayName,market,side,target,average,projection:average,values,hits,total:values.length,score,trend});
+   const clearsConservativeGate=Boolean(pickPolicy&&pickPolicy.isConservativeCandidate({side,line:target,projection:average,hits,total:values.length}));
+   candidates.push({player:player.displayName,market,side,target,average,projection:average,hits,total:values.length,score,trend,clearsConservativeGate});
   }
  }
  candidates.sort((a,b)=>b.score-a.score);
  const chosen=[],seen=new Set();
- for(const item of candidates){if(seen.has(item.player))continue;chosen.push(item);seen.add(item.player);if(chosen.length===3)break;}
+ for(const item of candidates){if(seen.has(item.player))continue;chosen.push(item);seen.add(item.player);if(chosen.length===30)break;}
  return chosen;
 }
 function renderFreeResearchPicks(data,game){
  const primaryPicks=Array.isArray(data.researchPicks)?data.researchPicks:[];
  const fallbackPicks=buildFreeResearchPicks(data,game);
- const seenPlayers=new Set();
- const picks=[...primaryPicks,...fallbackPicks].filter(pick=>{
-  const available=pick.availability===undefined||pick.availability==="CLEAR";
-  const projection=Number(pick.projection??pick.average);
-  const strong=pickPolicy&&pickPolicy.isConservativeCandidate({side:pick.side,line:pick.target,projection,hits:pick.hits,total:pick.total});
+ const candidates=[...primaryPicks,...fallbackPicks];
+ const seenPlayers=new Set(),now=Date.now(),observedAt=Date.parse(data.observedAt||data.fetchedAt||"");
+ const freshEvidence=Number.isFinite(observedAt)&&observedAt<=now+5*60*1000&&now-observedAt<=12*60*60*1000;
+ const completedTeamSchedules=Object.values(data.teamSchedules||{}).filter(team=>Array.isArray(team.games)&&team.games.some(row=>row.completed)).length;
+ const matchupContext=completedTeamSchedules>=2||data.headToHead?.available===true;
+ const currentNewsContext=Boolean(data.researchSources?.leagueNews?.available||data.researchSources?.teamNews?.available);
+ const completeCoverage=Boolean(data.coverage?.gameSummary&&data.coverage?.injuries&&data.researchSources?.espn?.available&&matchupContext&&currentNewsContext);
+ const injuryRows=collectInjuries(data.injuries);
+ const verifiedCandidates=candidates.map(pick=>{
   const playerKey=normalizePlayerName(pick.player);
-  if(!available||!strong||!playerKey||seenPlayers.has(playerKey))return false;
+  const exact=(data.resolvedPlayers||[]).find(player=>player.status==="exact_match"&&normalizePlayerName(player.displayName||player.name)===playerKey);
+  const playerId=String(pick.playerId||exact?.id||"");
+  const allRows=playerId?(Array.isArray(data.playerGameLogs?.[playerId])?data.playerGameLogs[playerId]:[]).filter(row=>{const stamp=Date.parse(row.date||"");return Number.isFinite(stamp)&&stamp<=Date.now()+24*60*60*1000;}).sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)):[];
+  const rows=allRows.slice(0,8);
+  const values=rows.map(row=>marketMetric(row.stats||{},pick.market,game.sport)).filter(value=>value!==null&&Number.isFinite(value));
+  const target=Number(pick.target),side=String(pick.side||"").toUpperCase();
+  const hits=values.filter(value=>side==="OVER"?value>target:value<target).length;
+  const average=values.length?values.reduce((sum,value)=>sum+value,0)/values.length:NaN;
+  const injury=injuryRows.find(item=>normalizePlayerName(item.name)===playerKey);
+  const injuryStatus=String(injury?.status||pick.injuryStatus||"");
+  const injuryFlag=/out|doubtful|questionable|day.to.day|inactive|injured|suspended/i.test(injuryStatus);
+  const verified=Boolean(completeCoverage&&freshEvidence&&exact&&playerId&&values.length>=4&&Number.isFinite(target)&&target>=0&&(side==="OVER"||side==="UNDER")&&!injuryFlag&&(pick.availability===undefined||pick.availability==="CLEAR"));
+  const rosterMatch=(data.autoRosterPlayers||[]).find(player=>String(player.id)===playerId);
+  const matchedTeamId=String(pick.teamId||exact?.teamId||rosterMatch?.teamId||"");
+  const playerIsHome=matchedTeamId?String(game.home?.id)===matchedTeamId:null;
+  const opposingTeam=matchedTeamId?String(playerIsHome?game.away?.name:game.home?.name||""):"";
+  const opposingAbbreviation=matchedTeamId?String(playerIsHome?game.away?.abbreviation:game.home?.abbreviation||""):"";
+  const opponent=opposingTeam;
+  const opponentAliases=[opposingTeam,opposingAbbreviation].filter(Boolean).map(normalizePlayerName);
+  const matchupRows=allRows.map(row=>({...row,marketValue:marketMetric(row.stats||{},pick.market,game.sport)})).filter(row=>row.completed!==false&&row.marketValue!==null&&Number.isFinite(row.marketValue)&&opponentAliases.some(alias=>{const candidate=normalizePlayerName(row.opponent||row.opponentAbbreviation||"");return alias&&candidate&&(candidate.includes(alias)||alias.includes(candidate));})).slice(0,5);
+  return {...pick,playerId,average,projection:average,hits,total:values.length,values,gameRows:rows.map(row=>({...row,marketValue:marketMetric(row.stats||{},pick.market,game.sport)})).filter(row=>row.marketValue!==null&&Number.isFinite(row.marketValue)),headToHeadRows:matchupRows,opponent,source:"ESPN player game logs · exact athlete ID "+(playerId||"unmatched"),availability:verified?"CLEAR":"UNVERIFIED",injuryStatus:injuryStatus||"No red-flag status in current ESPN injury report",reason:values.length?("Verified ESPN sample: "+hits+"/"+values.length+" recent games cleared "+side+" "+target+"; average "+average.toFixed(1)+"."):pick.reason,traceableEvidence:verified};
+ });
+ const picks=verifiedCandidates.filter(pick=>{
+  const playerKey=normalizePlayerName(pick.player);
+  const strong=pick.traceableEvidence&&pickPolicy&&pickPolicy.isConservativeCandidate({side:pick.side,line:pick.target,projection:pick.average,hits:pick.hits,total:pick.total});
+  if(!strong||!playerKey||seenPlayers.has(playerKey))return false;
   seenPlayers.add(playerKey);return true;
- }).slice(0,3);
- state.currentPicks=picks.map(pick=>{
+ });
+ // Only fully qualified candidates enter the recommendation board.
+ // Failed, incomplete, or unverified candidates are excluded rather than queued for manual review.
+ const candidateQueue=picks.slice(0,3).map(pick=>({...pick,initialStatus:"unverified"}));
+ state.currentPicks=candidateQueue.map(pick=>{
   const rosterPlayer=(data.autoRosterPlayers||[]).find(player=>String(player.id)===String(pick.playerId||"")||normalizePlayerName(player.displayName||player.fullName||player.name||"")===normalizePlayerName(pick.player));
   const playerId=String(pick.playerId||(data.resolvedPlayers||[]).find(p=>p.status==="exact_match"&&normalizePlayerName(p.displayName)===normalizePlayerName(pick.player))?.id||rosterPlayer?.id||"");
   const teamId=String(pick.teamId||rosterPlayer?.teamId||"");
@@ -331,9 +433,20 @@ function renderFreeResearchPicks(data,game){
   const targetRule=pick.side==="OVER"?"Only take if the sportsbook line is at or below "+pick.target+".":"Only take if the sportsbook line is at or above "+pick.target+".";
   const opponents=Array.isArray(pick.opponents)&&pick.opponents.length?" · Opponents: "+pick.opponents.join(", "):"";
   const availability=pick.injuryStatus?" · Injury status: "+pick.injuryStatus:"";
-  return '<article class="research-pick" data-pick-card="'+index+'"><div class="pick-player-hero" style="--team-logo:url(&quot;'+esc(teamLogo)+'&quot;)">'+(playerPhoto?'<img class="pick-player-photo" src="'+esc(playerPhoto)+'" alt="'+esc(pick.player)+'" loading="lazy" onerror="this.style.display=\'none\'">':'<div class="pick-player-photo-fallback">🏀</div>')+'<div class="pick-player-meta"><span class="pick-number">PICK '+(index+1)+'</span><h3>'+esc(pick.player)+'</h3><span class="pick-player-team">'+esc(playerTeam)+'</span></div></div><div class="pick-heading"><span class="pick-market">'+esc(marketLabel(pick.market))+'</span></div><div class="pick-target">'+esc(pick.side)+' '+esc(pick.target)+' <small>research threshold · not a sportsbook line</small></div><div class="pick-stats"><span><b>'+Number(pick.average).toFixed(1)+'</b><small>Recent avg</small></span><span><b>'+pick.hits+'/'+pick.total+'</b><small>Cleared threshold</small></span><span><b>'+esc((pick.values||[]).join(" · "))+'</b><small>Recent game logs</small></span></div><p class="pick-reason">'+esc(pick.reason||("Recent trend: "+(pick.trend>=0?"up":"down")+"; sample average "+Number(pick.average).toFixed(1)+"."))+'</p><p class="pick-caution">'+esc(targetRule)+esc(availability)+esc(opponents)+'</p><p class="muted">Source: '+esc(source)+'</p><label class="track-line-label" data-track-line-wrap="'+index+'" hidden>Actual sportsbook line<input type="number" step="0.5" data-pick-line="'+index+'" placeholder="Enter exact book line" value=""></label><div class="pick-actions"><button class="take-action" data-pick-action="take" data-pick-index="'+index+'">TAKE</button><button class="pass-action" data-pick-action="pass" data-pick-index="'+index+'">PASS</button><button class="track-action" data-pick-action="track" data-pick-index="'+index+'" hidden>KEEP TRACK</button></div></article>';
+  const matchupRows=Array.isArray(pick.headToHeadRows)?pick.headToHeadRows:[];
+  const matchupHtml=matchupRows.length?'<div class="research-evidence"><b>LAST '+matchupRows.length+' HEAD-TO-HEAD GAMES VS '+esc(pick.opponent||"OPPONENT")+'</b>'+matchupRows.map(row=>'<span>'+esc(row.date?new Date(row.date).toLocaleDateString():"Date unavailable")+' · '+esc(row.marketValue)+' '+esc(marketLabel(pick.market))+' · '+esc(row.opponent||row.opponentAbbreviation||pick.opponent)+'</span>').join("")+'</div>':'<div class="research-evidence"><b>HEAD-TO-HEAD HISTORY</b><span>ESPN did not return verified player boxscores against '+esc(pick.opponent||"this opponent")+'. No historical values are guessed.</span></div>';
+  const recentRows=(pick.gameRows||[]).slice(0,5);
+  const recentHtml=recentRows.length?'<div class="research-evidence"><b>LAST '+recentRows.length+' GAMES · '+esc(marketLabel(pick.market))+'</b>'+recentRows.map(row=>'<span>'+esc(row.date?new Date(row.date).toLocaleDateString():"Date unavailable")+' · '+esc(row.marketValue)+' · '+esc(row.opponent||"Opponent unavailable")+'</span>').join("")+'</div>':'<div class="research-evidence"><b>RECENT FORM</b><span>No usable game-by-game results were returned.</span></div>';
+  const misses=recentRows.filter(row=>pick.side==="OVER"?row.marketValue<=pick.target:row.marketValue>=pick.target);
+  const matchupMisses=matchupRows.filter(row=>pick.side==="OVER"?row.marketValue<=pick.target:row.marketValue>=pick.target);
+  const recentRisk=misses.length?misses.length+' of the last '+recentRows.length+' displayed games did not clear this research threshold.':'All displayed recent games cleared this research threshold.';
+  const matchupRisk=matchupRows.length?' In the last '+matchupRows.length+' verified games against this opponent, '+matchupMisses.length+' did not clear it.':' No verified player-versus-opponent sample was returned.';
+  const riskText=recentRisk+matchupRisk+' Watch for reduced minutes or role, foul trouble, fewer opportunities, blowout game script and late availability news.';
+  const lineText=pick.side==="OVER"?"For an OVER, the book line must be at or below "+pick.target+".":"For an UNDER, the book line must be at or above "+pick.target+".";
+  const evidenceHtml='<details class="pick-research-details"><summary>RESEARCH · WHY THIS PICK?</summary><div class="pick-research-body"><p><b>Why it qualifies</b><br>'+esc(pick.reason||"No written explanation was returned.")+'</p>'+recentHtml+matchupHtml+'<div class="research-evidence"><b>GAME CONTEXT & AVAILABILITY</b><span>'+esc(game.away.name+" at "+game.home.name)+' · '+esc(gameDetail(game))+'</span><span>Game summary: '+(data.coverage?.gameSummary?"received":"unavailable")+' · Injury feed: '+(data.coverage?.injuries?"received":"unavailable")+' · Player status: '+esc(pick.injuryStatus||"not confirmed")+'</span></div><div class="research-evidence"><b>WHAT COULD GO WRONG</b><span>'+esc(riskText)+'</span><span>'+esc(availability||"Current player availability was not independently confirmed.")+'</span></div><div class="research-evidence"><b>RESEARCH THRESHOLD — NOT A LIVE BOOK QUOTE</b><span>'+esc(lineText)+' Confirm the exact player, market, line, price and sportsbook in the book before taking it.</span></div><div class="research-evidence"><b>RESEARCH FEED COVERAGE</b><span>ESPN league news: '+(data.researchSources?.leagueNews?.available?"connected":"unavailable")+' · ESPN team news: '+(data.researchSources?.teamNews?.available?"connected":"unavailable")+' · These are feed-availability checks, not proof of a particular news report.</span></div><div class="research-evidence"><b>DATA SOURCE</b><span>'+esc(source)+' · Retrieved '+esc(data.observedAt||"timestamp unavailable")+'</span></div></div></details>';
+  return '<article class="research-pick" data-pick-card="'+index+'"><div class="pick-player-hero" style="--team-logo:url(&quot;'+esc(teamLogo)+'&quot;)">'+(playerPhoto?'<img class="pick-player-photo" src="'+esc(playerPhoto)+'" alt="'+esc(pick.player)+'" loading="lazy" onerror="this.style.display=\'none\'">':'<div class="pick-player-photo-fallback">🏀</div>')+'<div class="pick-player-meta"><span class="pick-number">PICK '+(index+1)+'</span><h3>'+esc(pick.player)+'</h3><span class="pick-player-team">'+esc(playerTeam)+'</span></div></div><div class="pick-heading"><span class="pick-market">'+esc(marketLabel(pick.market))+'</span></div><div class="pick-target">'+esc(pick.side)+' '+esc(pick.target)+' <small>research threshold · not a sportsbook line</small></div><div class="pick-stats"><span><b>'+Number(pick.average).toFixed(1)+'</b><small>Recent avg</small></span><span><b>'+pick.hits+'/'+pick.total+'</b><small>Cleared threshold</small></span><span><b>'+esc((pick.values||[]).join(" · "))+'</b><small>Recent game logs</small></span></div><p class="pick-reason">'+esc(pick.reason||("Recent trend: "+(pick.trend>=0?"up":"down")+"; sample average "+Number(pick.average).toFixed(1)+"."))+'</p><p class="pick-caution">'+esc(targetRule)+esc(availability)+esc(opponents)+'</p><p class="muted">Source: '+esc(source)+'</p><label class="track-line-label" data-track-line-wrap="'+index+'" hidden>Actual sportsbook line<input type="number" step="0.5" data-pick-line="'+index+'" placeholder="Enter exact book line" value=""></label><div class="pick-actions"><button class="take-action" data-pick-action="take" data-pick-index="'+index+'">TAKE</button><button class="pass-action" data-pick-action="pass" data-pick-index="'+index+'">PASS</button><button class="track-action" data-pick-action="track" data-pick-index="'+index+'" hidden>KEEP TRACK</button></div>'+evidenceHtml+'</article>';
  }).join("");
- return '<div class="pick-intro"><b>CONSERVATIVE RESEARCH SHORTLIST</b><p>These are research candidates, not final bets. Scroll horizontally through picks 1, 2 and 3 (or fewer when fewer qualify). The exact sportsbook price must also be verified between -110 and -130 (preferably -120) before a prop can clear the recommendation board. Lines must stay on the favorable side of the player projection and clear at least 80% of the recent sample. No forced third pick.</p><p class="muted">Research engines: '+esc(sourceNames.join(" + ")||"ESPN public data")+'. No paid props feed or invented odds.</p></div><div class="research-picks">'+cards+'</div>';
+ return '<div class="pick-intro"><b>CONSERVATIVE RESEARCH SHORTLIST</b><p>These are research candidates, not final bets. Scroll horizontally through picks 1, 2 and 3 (or fewer when fewer qualify). The exact sportsbook price must also be verified between -120 and -150 before a prop can clear the recommendation board. Lines must stay on the favorable side of the player projection and clear at least 80% of the recent sample. No forced third pick.</p><p class="muted">Research engines: '+esc(sourceNames.join(" + ")||"ESPN public data")+'. No paid props feed or invented odds.</p></div><div class="research-picks">'+cards+'</div>';
 }
 function playerFormHtml(prop,researchData){
  if(!researchData)return '<small>Recent form unavailable: ESPN research feed did not return.</small>';
@@ -392,8 +505,8 @@ function evaluateProp(prop,researchData){
  const sampleText=values.map(value=>String(value)).join(", ");
  const opportunityLabel=/reception|receiving/i.test(market)?"targets":/rushing/i.test(market)?"rushing attempts":/passing/i.test(market)?"passing attempts":"opportunities";
  const opportunityText=opportunityAverage===null?"":" Average "+opportunityLabel+": "+opportunityAverage.toFixed(1)+".";
- if(overHits>=4&&average>line)return {state:"lean_over",side:"OVER",average,hits:overHits,opposingHits:underHits,total:values.length,opportunityAverage,reason:"OVER CASE: above "+line+" in "+overHits+"/"+values.length+" recent games; average "+average.toFixed(1)+". Results: "+sampleText+"."+opportunityText+" This is a recent-form lean only."};
- if(underHits>=4&&average<line)return {state:"lean_under",side:"UNDER",average,hits:underHits,opposingHits:overHits,total:values.length,opportunityAverage,reason:"UNDER CASE: below "+line+" in "+underHits+"/"+values.length+" recent games; average "+average.toFixed(1)+". Results: "+sampleText+"."+opportunityText+" This is a recent-form lean only."};
+ if(overHits>=4&&average>line)return {state:"lean_over",side:"OVER",average,hits:overHits,opposingHits:underHits,total:values.length,values,sampleRows:sample.map(item=>({date:item.row.date,opponent:item.row.opponent||item.row.opponentAbbreviation||"Opponent unavailable",value:item.value,opportunity:item.opportunity})),opportunityAverage,opportunityValues,reason:"OVER CASE: above "+line+" in "+overHits+"/"+values.length+" recent games; average "+average.toFixed(1)+". Results: "+sampleText+"."+opportunityText+" This is a recent-form lean only."};
+ if(underHits>=4&&average<line)return {state:"lean_under",side:"UNDER",average,hits:underHits,opposingHits:overHits,total:values.length,values,sampleRows:sample.map(item=>({date:item.row.date,opponent:item.row.opponent||item.row.opponentAbbreviation||"Opponent unavailable",value:item.value,opportunity:item.opportunity})),opportunityAverage,opportunityValues,reason:"UNDER CASE: below "+line+" in "+underHits+"/"+values.length+" recent games; average "+average.toFixed(1)+". Results: "+sampleText+"."+opportunityText+" This is a recent-form lean only."};
  return {state:"mixed",average,hits:Math.max(overHits,underHits),total:values.length,opportunityAverage,reason:"NO STRONG SIDE: over "+overHits+"/"+values.length+" and under "+underHits+"/"+values.length+" against "+line+"; recent average "+average.toFixed(1)+". Results: "+sampleText+"."+opportunityText};
 }
 function marketLabel(value){
@@ -403,10 +516,18 @@ function renderRecommendations(rows,game,researchData){
  const target=$("game-detail-recommendations");if(!target)return;
  const reviewed=rows.map(prop=>({prop,result:evaluateProp(prop,researchData)}));
  const candidates=reviewed.filter(({prop,result})=>{
+  const marketStatus=String(prop.status||prop.market_status||"").toLowerCase();
+  if(marketStatus&&marketStatus!=="open")return false;
   if(result.state!=="lean_over"&&result.state!=="lean_under")return false;
   const line=Number(prop.line??prop.point),price=result.side==="OVER"?(prop.over_american??prop.over_odds):(prop.under_american??prop.under_odds);
-  return Boolean(pickPolicy&&pickPolicy.isPreferredPrice(price)&&pickPolicy.isConservativeCandidate({side:result.side,line,projection:result.average,hits:result.hits,total:result.total}));
- });
+  return Boolean(Number.isFinite(line)&&pickPolicy&&pickPolicy.isPreferredPrice(price)&&pickPolicy.isConservativeCandidate({side:result.side,line,projection:result.average,hits:result.hits,total:result.total}));
+ }).sort((a,b)=>{
+  const score=entry=>{
+   const line=Number(entry.prop.line??entry.prop.point);
+   return (entry.result.hits/entry.result.total)*100+Math.min(entry.result.total,8)*1.5+Math.min(Math.abs(entry.result.average-line),10)*0.25;
+  };
+  return score(b)-score(a);
+ }).slice(0,3);
  const cards=candidates.map(({prop,result})=>{
   const line=prop.line??prop.point,over=prop.over_american??prop.over_odds,under=prop.under_american??prop.under_odds;
   const player=prop.player||prop.player_name||prop.participant||prop.name||"Player not identified";
@@ -415,19 +536,24 @@ function renderRecommendations(rows,game,researchData){
   const sideHits=result.hits,total=result.total;
   const oppHits=result.opposingHits??0;
   const price=side==="OVER"?over:under,oppPrice=side==="OVER"?under:over;
-  const book=prop.sportsbook||prop.book||"Book not identified";
+  const book="Third-party FanDuel-market feed";
   const priceText=price!==undefined&&price!==null?" · "+esc(price):"";
   const opposingText=oppHits+"/"+total+" recent results finished on the "+opp.toLowerCase()+" side of the line; the recent sample favors "+side.toLowerCase()+", not the alternative.";
-  return '<article class="item recommendation-card"><div class="itemtop"><div><p class="eyebrow">TOP RESEARCH LEAN</p><b>'+esc(player)+' · '+esc(market)+'</b><div class="meta">Line '+esc(line)+' · '+esc(book)+priceText+'</div></div><span class="badge approved">LEAN '+side+'</span></div><div class="research-note"><b>WHY '+side+' IS THE BETTER SIDE</b><small>'+esc(result.reason)+'</small><small>Recent sample: '+sideHits+'/'+total+' results cleared the line. '+(result.opportunityAverage!==null&&result.opportunityAverage!==undefined?"Average relevant opportunity volume: "+result.opportunityAverage.toFixed(1)+".":"")+'</small></div><div class="research-note"><b>WHY TO AVOID '+opp+'</b><small>'+esc(opposingText)+'</small><small>Opposite-side price: '+esc(oppPrice??"not supplied")+'. Price and line must still be confirmed at the sportsbook before acting.</small></div><p class="meta">This is a recent-form lean, not a fully cleared wager. Opponent defense by market, confirmed role/practice status, and current sportsbook price still require independent verification.</p></article>';
+  const riskRows=Array.isArray(result.sampleRows)?result.sampleRows:[];
+  const riskMisses=riskRows.filter(row=>side==="OVER"?row.value<=Number(line):row.value>=Number(line));
+  const riskEvidence=riskMisses.length?riskMisses.map(row=>(row.opponent||"Opponent unavailable")+" ("+row.value+")").join(", "):"No misses in the displayed sample; a small sample still leaves normal game-to-game variance.";
+  const riskInjury=collectInjuries(researchData?.injuries).find(row=>normalizePlayerName(row.name)===normalizePlayerName(player));
+  const riskText="The "+side.toLowerCase()+" failed in "+riskMisses.length+"/"+riskRows.length+" sampled games"+(riskMisses.length?": "+riskEvidence:".")+" "+(riskInjury?"ESPN injury status: "+riskInjury.status+".":"No player-specific injury entry was returned by ESPN.")+(result.opportunityAverage!==null&&result.opportunityAverage!==undefined?" Recent relevant opportunity average: "+Number(result.opportunityAverage).toFixed(1)+". A drop in role-related opportunities can reduce the chance of reaching this line.":"");
+  return '<article class="item recommendation-card"><div class="itemtop"><div><p class="eyebrow">TOP RESEARCH LEAN</p><b>'+esc(player)+' · '+esc(market)+'</b><div class="meta">Line '+esc(line)+' · '+esc(book)+priceText+'</div></div><span class="badge approved">LEAN '+side+'</span></div><div class="research-note"><b>WHY '+side+' IS THE BETTER SIDE</b><small>'+esc(result.reason)+'</small><small>Recent sample: '+sideHits+'/'+total+' results cleared the line. '+(result.opportunityAverage!==null&&result.opportunityAverage!==undefined?"Average relevant opportunity volume: "+result.opportunityAverage.toFixed(1)+".":"")+'</small></div><div class="research-note"><b>WHY TO AVOID '+opp+'</b><small>'+esc(opposingText)+'</small><small>Opposite-side price: '+esc(oppPrice??"not supplied")+'.</small></div><div class="research-note"><b>WHAT COULD GO WRONG</b><small>'+esc(riskText)+'</small></div><p class="meta">This is a recent-form lean, not a fully cleared wager. Opponent defense by market, confirmed role/practice status, and current sportsbook price still require independent verification.</p></article>';
  }).join("");
  const passCount=reviewed.length-candidates.length;
- target.innerHTML=(cards||'<div class="panel muted"><b>NO PROP CLEARED THE RESEARCH FILTER.</b><p>No prop currently meets the identity, availability, recent-sample, projection, and -110 to -130 price requirements. Missing odds or an unattractive price means PASS — no prop is promoted just to fill the screen.</p></div>')+(passCount?'<p class="muted">'+passCount+' other available prop(s) filtered out — insufficient, mixed, or conflicting evidence. They are intentionally hidden rather than displayed as recommendations.</p>':'');
+ target.innerHTML=(cards||'<div class="panel muted"><b>NO PROP CLEARED THE RESEARCH FILTER.</b><p>No prop currently meets the identity, availability, recent-sample, projection, and -120 to -150 FanDuel price requirements. Missing odds or an unattractive price means PASS — no prop is promoted just to fill the screen.</p></div>')+(passCount?'<p class="muted">'+passCount+' other available prop(s) filtered out — insufficient, mixed, or conflicting evidence. They are intentionally hidden rather than displayed as recommendations.</p>':'');
 }
 function renderProps(rows,game,meta,researchData){
  const grouped=new Map();
  for(const p of rows){const player=p.player||p.player_name||p.participant||p.name||"Player not identified",market=p.stat||p.market||p.market_name||p.prop_type||"Market not identified",key=player+"|"+market+"|"+String(p.line??p.point??"")+"|"+String(p.sportsbook||p.book||"");if(!grouped.has(key))grouped.set(key,p);}
  const items=[...grouped.values()];
- return '<div class="game-detail-page"><div class="game-detail-top"><button class="small" data-close-game>← Back to today’s games</button><span class="badge">'+esc(game.league)+' · '+esc(gameDetail(game))+'</span></div><div class="panel"><div class="itemtop"><div><p class="eyebrow">GAME RESEARCH</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2></div><span class="badge">'+items.length+' MARKETS REVIEWED</span></div><p class="muted">Only researched leans are shown below. Weak, mixed, or unverified props are filtered out. '+(meta.eventLookup?'<b>'+esc(meta.eventLookup)+'</b> · ':'')+'Source: '+esc(meta.source||"FanDuel API independent third party")+' · Retrieved '+esc(meta.fetchedAt||meta.observedAt||"timestamp unavailable")+'. <a href="https://fanduelapi.com/?ref=attribution" target="_blank" rel="noopener">Prop data source</a>.</p>'+(meta.sampleMode?'<p class="muted">Public sample mode is limited to five delayed props.</p>':"")+(meta.feedNotice?'<p class="muted">'+esc(meta.feedNotice)+'</p>':"")+'<p class="eyebrow">RECOMMENDED RESEARCH LEANS</p><div id="game-detail-recommendations" class="list"><p class="muted">Reviewing player logs, line history and availability…</p></div></div>'+renderResearch(researchData,game)+'</div>';
+ return '<div class="game-detail-page"><div class="game-detail-top"><button class="small" data-close-game>← Back to today’s games</button><span class="badge">'+esc(game.league)+' · '+esc(gameDetail(game))+'</span></div><div class="panel"><div class="itemtop"><div><p class="eyebrow">GAME RESEARCH</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2></div><span class="badge">'+items.length+' MARKETS REVIEWED</span></div><p class="muted">Only the top three qualified leans from this exact provider event are shown. This is an independent third-party feed, not direct FanDuel confirmation. Weak, mixed, suspended, closed, or unverified props are filtered out. '+(meta.eventLookup?'<b>'+esc(meta.eventLookup)+'</b> · ':'')+'Source: '+esc(meta.source||"FanDuel API independent third party")+' · Retrieved '+esc(meta.fetchedAt||meta.observedAt||"timestamp unavailable")+'. <a href="https://fanduelapi.com/?ref=attribution" target="_blank" rel="noopener">Prop data source</a>.</p>'+(meta.sampleMode?'<p class="muted">Independent third-party public sample: up to five delayed props. This is not a complete FanDuel board or direct FanDuel confirmation.</p>':"")+(meta.feedNotice?'<p class="muted">'+esc(meta.feedNotice)+'</p>':"")+'<p class="eyebrow">RECOMMENDED RESEARCH LEANS</p><div id="game-detail-recommendations" class="list"><p class="muted">Reviewing player logs, line history and availability…</p></div></div>'+renderResearch(researchData,game)+'</div>';
 }
 async function loadPropsForGame(game){
  const statusResponse=await fetch("/api/status",{cache:"no-store"});
@@ -452,12 +578,22 @@ async function loadPropsForGame(game){
 }
 async function openGame(id){
  const game=state.events.find(g=>String(g.id)===String(id));if(!game)return;state.selected=game;
+ if(typeof window!=="undefined"&&window.BettingAgency?.setFeaturedSlate)window.BettingAgency.setFeaturedSlate([game.id],game.away.name+" at "+game.home.name+" · "+dateLabel(game.startTime));
  const panel=$("game-detail");panel.classList.add("is-open");document.body.classList.add("game-detail-open");panel.innerHTML='<div class="game-detail-page"><div class="game-detail-top"><button class="small" data-close-game>← Back to today’s games</button></div><div class="panel"><p class="eyebrow">LOADING FREE PLAYER RESEARCH</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2><p class="muted">Finding both team rosters, recent player game logs, injuries and matchup context…</p></div></div>';
  try{
-  // Game research is sourced from free ESPN player logs and team context.
-  // Do not call the sportsbook props/events endpoints from this flow.
-  const researchData=await loadGameResearch(game,[]);
-  panel.innerHTML='<div class="game-detail-page"><div class="game-detail-top"><button class="small" data-close-game>← Back to today’s games</button><span class="badge">'+esc(game.league)+' · '+esc(gameDetail(game))+'</span></div><div class="panel"><div class="itemtop"><div><p class="eyebrow">GAME RESEARCH</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2></div><span class="badge">'+((researchData.autoRosterPlayers||[]).length)+' PLAYERS SCANNED</span></div><p class="muted">Conservative research candidates are calculated from verified recent ESPN game logs. These thresholds are not sportsbook lines or odds. A final recommendation also requires a verified -110 to -130 price, preferably -120.</p><p class="eyebrow">CONSERVATIVE RESEARCH SHORTLIST</p>'+renderFreeResearchPicks(researchData,game)+'</div>'+renderResearch(researchData,game)+'</div>';
+  // The sportsbook board is the source of eligible props. ESPN research may rank
+  // those exact markets, but it must never invent a line or market of its own.
+  const [propBody,researchData]=await Promise.all([loadPropsForGame(game),loadGameResearch(game,[])]);
+  const providerRows=Array.isArray(propBody.data)?propBody.data:Array.isArray(propBody.props)?propBody.props:[];
+  const gameRows=propBody.providerEventId?providerRows.filter(prop=>String(prop.event_id||prop.eventId||prop.game_id||prop.gameId||"")===String(propBody.providerEventId)):providerRows.filter(prop=>matchPropToGame(prop,game));
+  const meta={...propBody,source:propBody.source||"FanDuel API independent third-party feed"};
+  if(!gameRows.length){
+   const sampleNotice=propBody.sampleMode?" The free public sample is limited to five delayed rows and did not verify any prop for this matchup.":" No player markets were returned for this exact sportsbook event.";
+   panel.innerHTML='<div class="game-detail-page"><div class="game-detail-top"><button class="small" data-close-game>← Back to today’s games</button><span class="badge">'+esc(game.league)+' · '+esc(gameDetail(game))+'</span></div><div class="panel"><p class="eyebrow">NO VERIFIED FANDUEL PROPS FOR THIS GAME</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2><p class="muted">The app will not substitute a research-only threshold or another game’s market.'+esc(sampleNotice)+'</p><p class="muted">Source: '+esc(meta.source)+' · Retrieved '+esc(meta.fetchedAt||"timestamp unavailable")+'</p></div>'+renderResearch(researchData,game)+'</div>';
+   return;
+  }
+  panel.innerHTML=renderProps(gameRows,game,meta,researchData);
+  renderRecommendations(gameRows,game,researchData);
  }catch(error){
   panel.innerHTML='<div class="game-detail-page"><div class="game-detail-top"><button class="small" data-close-game>← Back to today’s games</button></div><div class="panel"><p class="eyebrow">RESEARCH FEED TEMPORARILY UNAVAILABLE</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2><p class="muted">'+esc(error.message)+'</p><p class="muted">No player props or recommendations have been fabricated.</p></div></div>';
  }

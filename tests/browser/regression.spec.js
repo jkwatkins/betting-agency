@@ -7,6 +7,8 @@ test("Regression Bug Hunter: core product areas are present", async ({ page }) =
   }
   await expect(page.locator("#backup")).toBeVisible();
   await expect(page.locator("#restore")).toBeVisible();
+  await page.locator("#agents > .agent-room-details > summary").click();
+  await page.locator(".specialist-roles summary").click();
   await expect(page.locator("#agent-list")).toBeVisible();
   await expect(page.locator("#agent-list")).toContainText("Competitor Prop Researcher");
   await expect(page.locator("#agent-list")).toContainText("Frontend Bug Hunter");
@@ -15,7 +17,9 @@ test("Regression Bug Hunter: core product areas are present", async ({ page }) =
 
 test("Regression Bug Hunter: refresh control stays enabled after the initial load", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator("#game-refresh")).toBeEnabled();
+  // The initial ESPN schedule can be slow; wait for the first request to finish
+  // before checking that the control is enabled and exercising a second refresh.
+  await expect(page.locator("#game-refresh")).toBeEnabled({ timeout: 30_000 });
   await page.locator("#game-refresh").click();
   await expect(page.locator("#game-refresh")).toBeEnabled({ timeout: 30_000 });
 });

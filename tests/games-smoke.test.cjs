@@ -38,7 +38,7 @@ function boot(configured = false) {
     calls.push(String(url));
     if (String(url).startsWith('/api/status')) return { ok: true, json: async () => ({ provider: { configured } }) };
     if (String(url).startsWith('/api/fanduel/events')) return {
-      ok: true, json: async () => ({ data: [{ id: 'fd-event-1', name: 'Away at Home', home_team: 'Home', away_team: 'Away', start_time: GAME_START.slice(0, 10) }] })
+      ok: true, json: async () => ({ data: [{ event_id: 'fd-event-1', name: 'Live Away at Live Home', home_team: 'Live Home', away_team: 'Live Away', start_time: GAME_START }] })
     };
     if (String(url).startsWith('/api/games')) return {
       ok: true, json: async () => ({ events, observedAt: '2026-12-14T17:00:00Z', cached: false })
@@ -65,7 +65,7 @@ function boot(configured = false) {
     if (String(url).startsWith('/api/fanduel/props')) return {
       ok: true, json: async () => ({
         source: 'Test props feed', sampleMode: !configured, fetchedAt: '2026-12-14T17:00:00Z',
-        data: configured ? [{ player: 'Test Player', stat: 'rushing_yards', line: 42.5 }] : [{ event_id: 'live-1', player: 'Test Player', stat: 'rushing_yards', line: 42.5 }, { event_id: 'provider-event-77', event: 'Live Away at Live Home', player: 'Matchup Player', stat: 'passing_yards', line: 245.5 }]
+        data: configured ? [{ event_id: 'fd-event-1', player: 'Test Player', stat: 'rushing_yards', line: 42.5, over_american: -130, under_american: 110, status: 'open' }] : [{ event_id: 'live-1', player: 'Test Player', stat: 'rushing_yards', line: 42.5 }, { event_id: 'provider-event-77', event: 'Live Away at Live Home', player: 'Matchup Player', stat: 'passing_yards', line: 245.5 }]
       })
     };
     throw new Error('Unexpected request: ' + url);
@@ -110,12 +110,10 @@ test('selected game props are not promoted to picks without supporting evidence'
   assert.doesNotMatch(detail, /Jalen Johnson|Atlanta Hawks/);
   assert.match(detail, /Rain/);
   assert.match(detail, /70% precipitation chance/);
-  assert.match(detail, /CONSERVATIVE RESEARCH SHORTLIST/);
-  assert.match(detail, /not sportsbook lines or odds/);
-  assert.doesNotMatch(detail, /NO PICK RECOMMENDATION/);
-  assert.doesNotMatch(detail, /FORM LEAN · OVER/);
+  assert.match(detail, /NO VERIFIED FANDUEL PROPS FOR THIS GAME|RECOMMENDED RESEARCH LEANS/);
+  assert.doesNotMatch(detail, /CONSERVATIVE RESEARCH SHORTLIST/);
   assert.ok(app.calls.some(url => url.includes("autoPlayers=1")));
-  assert.ok(!app.calls.some(url => url.startsWith("/api/fanduel/props")));
+  assert.ok(app.calls.some(url => url.startsWith("/api/fanduel/props")));
 });
 
 test('dashboard accurately distinguishes ESPN scores from disconnected props and research feeds', () => {
@@ -130,7 +128,7 @@ test('automatic research UI has no manual player or market entry form', () => {
   assert.doesNotMatch(html, /id="feed-form"/);
 });
 
-test('selected game automatically loads free ESPN player research without a sportsbook props API', async () => {
+test('selected game loads the free ESPN research packet and FanDuel prop sample separately', async () => {
   const app = boot(true);
   await new Promise(resolve => setImmediate(resolve));
   app.get('game-grid').listeners.click({
@@ -138,35 +136,103 @@ test('selected game automatically loads free ESPN player research without a spor
   });
   await new Promise(resolve => setImmediate(resolve));
   const detail = app.get('game-detail').innerHTML;
-  assert.match(detail, /CONSERVATIVE RESEARCH SHORTLIST/);
-  assert.match(detail, /Test Player/);
+  const recommendations = app.get('game-detail-recommendations').innerHTML;
+  assert.match(detail, /RECOMMENDED RESEARCH LEANS/);
+  assert.match(detail, /FanDuel/);
+  assert.match(recommendations, /Test Player/);
+  assert.match(recommendations, /LEAN OVER/);
+  assert.doesNotMatch(detail, /CONSERVATIVE RESEARCH SHORTLIST/);
   assert.ok(app.calls.some(url => url.includes('autoPlayers=1')));
-  assert.ok(!app.calls.some(url => url.startsWith('/api/fanduel/events')));
-  assert.ok(!app.calls.some(url => url.startsWith('/api/fanduel/props')));
+  assert.ok(app.calls.some(url => url.startsWith('/api/fanduel/events')));
+  assert.ok(app.calls.some(url => url.startsWith('/api/fanduel/props')));
 });
 
 
-test('research cards scroll horizontally and require explicit TAKE, PASS, and KEEP TRACK taps', () => {
+test('only the top three qualified recommendations are queued; weak candidates are excluded', () => {
+  assert.match(source, /if\(chosen\.length===30\)break/);
+  assert.match(source, /const candidateQueue=picks\.slice\(0,3\)\.map\(pick=>\(\{\.\.\.pick,initialStatus:"unverified"\}\)\)/);
+  assert.doesNotMatch(source, /const rejectedPicks=candidates/);
+  assert.doesNotMatch(source, /initialStatus:"rejected"/);
+  assert.doesNotMatch(source, /initialStatus:index<3\?"unverified":"review"/);
+  assert.match(html, /status:pick\.initialStatus\|\|"unverified"/);
+  assert.match(html, /existing\.status==="unverified"&&pick\.initialStatus/);
+});
+
+test('recommendation cards swipe horizontally and remove review checklists and status bubbles', () => {
+  assert.match(html, /data-open-modal="research"/);
+  assert.match(html, /Full Research Log/);
+  assert.match(html, /#performance #recommendation-list,#performance #audit-list\{display:none/);
+  assert.match(html, /featured-research-list \.tracked-pick-card\{flex:0 0 min\(360px,88vw\)/);
+  assert.doesNotMatch(html, /No prop cleared the research filter for tomorrow/);
+  assert.match(html, /featured-research-list\{display:flex/);
+  assert.match(html, /scroll-snap-type:x mandatory/);
+  assert.match(html, /\(compact\?"":'<span class="badge/);
   assert.match(source, /data-pick-action="take"/);
   assert.match(source, /data-pick-action="pass"/);
-  assert.match(source, /data-pick-action="track"/);
-  assert.match(source, /decideResearchPick/);
-  assert.match(html, /decideResearchPick/);
-  assert.doesNotMatch(source, /touchstart/);
-  assert.doesNotMatch(source, /touchend/);
-  assert.match(html, /research-picks\{display:flex/);
-  assert.match(html, /scroll-snap-type:x mandatory/);
-  assert.match(source, /Scroll horizontally through picks 1, 2 and 3/);
+});
+
+test('original Betting Agency layout stays intact while requested holiday and prop-history polish is present', () => {
+  assert.match(source, /NEXT NBA SLATE/);
+  assert.match(html, /data-open-modal="decisions"/);
+  assert.match(html, /Prop History/);
+  assert.match(html, /href="#performance"><span>🏆<\/span>Results/);
+  assert.match(html, /View specialist roles · 30 checks/);
+  assert.match(html, /research-log-row/);
+  assert.match(html, /Loading the next scheduled NBA slate/);
+  assert.match(html, /Full Research Log/);
+  assert.match(html, /take_selected:"SELECTED"/);
+  assert.match(html, /item\.line\?\?item\.researchTarget\?\?item\.target/);
+  assert.match(source, /item\.status==="tracked"\|\|item\.status==="live"/);
+  assert.match(html, /legacy-mobley-castle-wemby-2026-12-15/);
 });
 
 test('top recommendations populate the pick board and command center follows recommendation record', () => {
   assert.match(source, /seedResearchPicks/);
-  assert.match(html, /data-filter="unverified">Recommended/);
+  assert.match(html, /data-open-modal="research"/);
   assert.match(html, /id="live-tracking-list"/);
   assert.ok(html.indexOf('id="performance"') < html.indexOf('id="dashboard"'));
   assert.ok(html.indexOf('id="dashboard"') < html.indexOf('id="picks"'));
   assert.ok(html.indexOf('id="agents"') < html.indexOf('id="feed"'));
-  assert.ok(html.indexOf('VERIFY FIRST') >= 0);
-  assert.ok(html.indexOf('BET SECOND') >= 0);
+  assert.ok(html.indexOf('BETTING') >= 0 && html.indexOf('AGENCY') >= 0);
+  assert.ok(html.indexOf('ESPN LIVE') >= 0);
   assert.ok(source.includes("/api/live/player-stats"));
+});
+
+
+test('settled ESPN picks reconcile into Prop History with the final side-specific result and identity assets', () => {
+  assert.match(source, /recommendation\.status=item\.result/);
+  assert.match(source, /recommendation\.recordingStatus="Recorded"/);
+  assert.match(source, /recommendation\.settlementSource="ESPN final boxscore"/);
+  assert.match(source, /recommendation\.playerPhoto=recommendation\.playerPhoto\|\|item\.playerPhoto/);
+  assert.match(source, /recommendation\.teamLogo=recommendation\.teamLogo\|\|item\.teamLogo/);
+  assert.match(html, /x\.line\?\?x\.researchTarget\?\?x\.target/);
+  assert.match(html, /under\?current<target:current>target/);
+  assert.match(html, /No active tracked props\. Completed games move to Prop History/);
+  assert.match(html, /legacy-evan-mobley-under-points-2026-12-15/);
+  assert.match(html, /legacy-stephon-castle-over-assists-2026-12-15/);
+  assert.match(html, /legacy-victor-wembanyama-over-points-2026-12-15/);
+  assert.match(html, /const oldParlayId="legacy-mobley-castle-wemby-2026-12-15"/);
+  assert.match(html, /data\.recommendations\.filter\(item=>item\.id!==oldParlayId\)/);
+  assert.doesNotMatch(html, /market:"3-leg parlay"/);
+});
+
+test('tracked prop settlement uses the stored sportsbook line and strict OVER/UNDER direction', () => {
+  assert.match(source, /const line=Number\(item\.line\?\?item\.target\)/);
+  assert.match(source, /actual===line\?"push":\(side==="OVER"\?actual>line:actual<line\)/);
+  assert.match(source, /recommendation\.recordingStatus="Recorded"/);
+  assert.match(source, /recommendation\.settlementSource="ESPN final boxscore"/);
+});
+
+
+test("preferred American odds match the -120 to -150 range", () => {
+  const policySource = fs.readFileSync(path.join(__dirname, '..', 'public', 'pick-policy.js'), 'utf8');
+  const sandbox = {};
+  vm.runInNewContext(policySource, sandbox, { filename: 'public/pick-policy.js' });
+  const policy = sandbox.BettingAgencyPickPolicy;
+  assert.equal(policy.isPreferredPrice(-120), true);
+  assert.equal(policy.isPreferredPrice(-135), true);
+  assert.equal(policy.isPreferredPrice(-150), true);
+  assert.equal(policy.isPreferredPrice(-119), false);
+  assert.equal(policy.isPreferredPrice(-151), false);
+  assert.equal(policy.isPreferredPrice('+120'), false);
 });
