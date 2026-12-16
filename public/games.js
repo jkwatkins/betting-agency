@@ -1,6 +1,7 @@
 (()=> {
 const $=id=>document.getElementById(id);
 const state={sport:"all",tab:"live",events:[],selected:null,loading:false,todayKey:null,currentPicks:[],pickDecisions:{},livePolling:false};
+const pickPolicy=typeof window!=="undefined"?window.BettingAgencyPickPolicy:null;
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const dateLabel=value=>value?new Date(value).toLocaleString([], {weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"Start time unavailable";
 function statusLabel(game){return game.status==="live"?"● LIVE":game.status==="completed"?"FINAL":dateLabel(game.startTime).toUpperCase()}
@@ -259,7 +260,7 @@ function buildFreeResearchPicks(data,game){
   if(rows.length<3)continue;
   for(const market of markets){
    const sample=rows.map(row=>({row,value:marketMetric(row.stats||{},market,game.sport)})).filter(item=>item.value!==null);
-   if(sample.length<3)continue;
+   if(sample.length<4)continue;
    const values=sample.map(item=>item.value),average=values.reduce((sum,value)=>sum+value,0)/values.length;
    const recent=values.slice(0,Math.min(3,values.length)),older=values.slice(3);
    const recentAverage=recent.reduce((sum,value)=>sum+value,0)/recent.length;
@@ -272,7 +273,8 @@ function buildFreeResearchPicks(data,game){
    const stability=1/(1+Math.sqrt(variance));
    const trend=Math.abs(recentAverage-olderAverage);
    const score=(hits/values.length)*3+stability+Math.min(trend/Math.max(average,1),1);
-   candidates.push({player:player.displayName,market,side,target,average,values,hits,total:values.length,score,trend});
+   if(pickPolicy&&!pickPolicy.isConservativeCandidate({side,line:target,projection:average,hits,total:values.length}))continue;
+   candidates.push({player:player.displayName,market,side,target,average,projection:average,values,hits,total:values.length,score,trend});
   }
  }
  candidates.sort((a,b)=>b.score-a.score);
@@ -286,7 +288,8 @@ function renderFreeResearchPicks(data,game){
  const seenPlayers=new Set();
  const picks=[...primaryPicks,...fallbackPicks].filter(pick=>{
   const available=pick.availability===undefined||pick.availability==="CLEAR";
-  const strong=Number(pick.total)>0&&Number(pick.hits)>=Math.ceil(Number(pick.total)*.6);
+  const projection=Number(pick.projection??pick.average);
+  const strong=pickPolicy&&pickPolicy.isConservativeCandidate({side:pick.side,line:pick.target,projection,hits:pick.hits,total:pick.total});
   const playerKey=normalizePlayerName(pick.player);
   if(!available||!strong||!playerKey||seenPlayers.has(playerKey))return false;
   seenPlayers.add(playerKey);return true;
@@ -309,7 +312,7 @@ function renderFreeResearchPicks(data,game){
   const search=sources.leagueNews?.available?"ESPN league news connected":"ESPN league news unavailable";
   const news=sources.teamNews?.available?"Team news connected":"Team news unavailable";
   const nflverse=sources.nflverse?.available?"NFLverse connected":(sources.nflverse?.error||"NFLverse unavailable");
-  return '<div class="notice"><b>NOT ENOUGH VERIFIED PLAYER DATA</b><p>The research engines ran, but no player/market combination cleared the minimum sample and consistency rules. The page will not fill the top-three board with weak recommendations. '+esc(espn)+' · '+esc(search)+' · '+esc(news)+' · '+esc(nflverse)+'. The page will not invent players, stats, or sportsbook lines.</p></div>';
+  return '<div class="notice"><b>NOT ENOUGH VERIFIED PLAYER DATA</b><p>The research engines ran, but no player/market combination cleared the conservative minimum sample, 80% hit-rate, and projection rules. The page will not fill the top-three board with weak recommendations. '+esc(espn)+' · '+esc(search)+' · '+esc(news)+' · '+esc(nflverse)+'. The page will not invent players, stats, or sportsbook lines.</p></div>';
  }
  const sourceNames=[sources.espn?.available?"ESPN game, injury and player-stat feed":null,sources.leagueNews?.available?"ESPN league news":null,sources.teamNews?.available?"ESPN team news":null,sources.nflverse?.available?"NFLverse independent weekly player-stat feed":null].filter(Boolean);
  const cards=picks.slice(0,3).map((pick,index)=>{
@@ -330,7 +333,7 @@ function renderFreeResearchPicks(data,game){
   const availability=pick.injuryStatus?" · Injury status: "+pick.injuryStatus:"";
   return '<article class="research-pick" data-pick-card="'+index+'"><div class="pick-player-hero" style="--team-logo:url(&quot;'+esc(teamLogo)+'&quot;)">'+(playerPhoto?'<img class="pick-player-photo" src="'+esc(playerPhoto)+'" alt="'+esc(pick.player)+'" loading="lazy" onerror="this.style.display=\'none\'">':'<div class="pick-player-photo-fallback">🏀</div>')+'<div class="pick-player-meta"><span class="pick-number">PICK '+(index+1)+'</span><h3>'+esc(pick.player)+'</h3><span class="pick-player-team">'+esc(playerTeam)+'</span></div></div><div class="pick-heading"><span class="pick-market">'+esc(marketLabel(pick.market))+'</span></div><div class="pick-target">'+esc(pick.side)+' '+esc(pick.target)+' <small>research threshold · not a sportsbook line</small></div><div class="pick-stats"><span><b>'+Number(pick.average).toFixed(1)+'</b><small>Recent avg</small></span><span><b>'+pick.hits+'/'+pick.total+'</b><small>Cleared threshold</small></span><span><b>'+esc((pick.values||[]).join(" · "))+'</b><small>Recent game logs</small></span></div><p class="pick-reason">'+esc(pick.reason||("Recent trend: "+(pick.trend>=0?"up":"down")+"; sample average "+Number(pick.average).toFixed(1)+"."))+'</p><p class="pick-caution">'+esc(targetRule)+esc(availability)+esc(opponents)+'</p><p class="muted">Source: '+esc(source)+'</p><label class="track-line-label" data-track-line-wrap="'+index+'" hidden>Actual sportsbook line<input type="number" step="0.5" data-pick-line="'+index+'" placeholder="Enter exact book line" value=""></label><div class="pick-actions"><button class="take-action" data-pick-action="take" data-pick-index="'+index+'">TAKE</button><button class="pass-action" data-pick-action="pass" data-pick-index="'+index+'">PASS</button><button class="track-action" data-pick-action="track" data-pick-index="'+index+'" hidden>KEEP TRACK</button></div></article>';
  }).join("");
- return '<div class="pick-intro"><b>TOP 3 RESEARCH-RANKED PROPS</b><p>These are the strongest verified recommendations that cleared the research filter. Scroll horizontally through picks 1, 2 and 3. TAKE or PASS each pick explicitly; KEEP TRACK follows a pick during the game.</p><p class="muted">Research engines: '+esc(sourceNames.join(" + ")||"ESPN public data")+'. No paid props feed or invented odds.</p></div><div class="research-picks">'+cards+'</div>';
+ return '<div class="pick-intro"><b>CONSERVATIVE RESEARCH SHORTLIST</b><p>These are research candidates, not final bets. The exact sportsbook price must also be verified between -110 and -130 (preferably -120) before a prop can clear the recommendation board. Lines must stay on the favorable side of the player projection and clear at least 80% of the recent sample. No forced third pick.</p><p class="muted">Research engines: '+esc(sourceNames.join(" + ")||"ESPN public data")+'. No paid props feed or invented odds.</p></div><div class="research-picks">'+cards+'</div>';
 }
 function playerFormHtml(prop,researchData){
  if(!researchData)return '<small>Recent form unavailable: ESPN research feed did not return.</small>';
@@ -399,7 +402,11 @@ function marketLabel(value){
 function renderRecommendations(rows,game,researchData){
  const target=$("game-detail-recommendations");if(!target)return;
  const reviewed=rows.map(prop=>({prop,result:evaluateProp(prop,researchData)}));
- const candidates=reviewed.filter(item=>item.result.state==="lean_over"||item.result.state==="lean_under");
+ const candidates=reviewed.filter(({prop,result})=>{
+  if(result.state!=="lean_over"&&result.state!=="lean_under")return false;
+  const line=Number(prop.line??prop.point),price=result.side==="OVER"?(prop.over_american??prop.over_odds):(prop.under_american??prop.under_odds);
+  return Boolean(pickPolicy&&pickPolicy.isPreferredPrice(price)&&pickPolicy.isConservativeCandidate({side:result.side,line,projection:result.average,hits:result.hits,total:result.total}));
+ });
  const cards=candidates.map(({prop,result})=>{
   const line=prop.line??prop.point,over=prop.over_american??prop.over_odds,under=prop.under_american??prop.under_odds;
   const player=prop.player||prop.player_name||prop.participant||prop.name||"Player not identified";
@@ -414,7 +421,7 @@ function renderRecommendations(rows,game,researchData){
   return '<article class="item recommendation-card"><div class="itemtop"><div><p class="eyebrow">TOP RESEARCH LEAN</p><b>'+esc(player)+' · '+esc(market)+'</b><div class="meta">Line '+esc(line)+' · '+esc(book)+priceText+'</div></div><span class="badge approved">LEAN '+side+'</span></div><div class="research-note"><b>WHY '+side+' IS THE BETTER SIDE</b><small>'+esc(result.reason)+'</small><small>Recent sample: '+sideHits+'/'+total+' results cleared the line. '+(result.opportunityAverage!==null&&result.opportunityAverage!==undefined?"Average relevant opportunity volume: "+result.opportunityAverage.toFixed(1)+".":"")+'</small></div><div class="research-note"><b>WHY TO AVOID '+opp+'</b><small>'+esc(opposingText)+'</small><small>Opposite-side price: '+esc(oppPrice??"not supplied")+'. Price and line must still be confirmed at the sportsbook before acting.</small></div><p class="meta">This is a recent-form lean, not a fully cleared wager. Opponent defense by market, confirmed role/practice status, and current sportsbook price still require independent verification.</p></article>';
  }).join("");
  const passCount=reviewed.length-candidates.length;
- target.innerHTML=(cards||'<div class="panel muted"><b>NO PROP CLEARED THE RESEARCH FILTER.</b><p>Nothing met the minimum player-identity, availability, line, and recent-sample checks. No props are being promoted just to fill the screen.</p></div>')+(passCount?'<p class="muted">'+passCount+' other available prop(s) filtered out — insufficient, mixed, or conflicting evidence. They are intentionally hidden rather than displayed as recommendations.</p>':'');
+ target.innerHTML=(cards||'<div class="panel muted"><b>NO PROP CLEARED THE RESEARCH FILTER.</b><p>No prop currently meets the identity, availability, recent-sample, projection, and -110 to -130 price requirements. Missing odds or an unattractive price means PASS — no prop is promoted just to fill the screen.</p></div>')+(passCount?'<p class="muted">'+passCount+' other available prop(s) filtered out — insufficient, mixed, or conflicting evidence. They are intentionally hidden rather than displayed as recommendations.</p>':'');
 }
 function renderProps(rows,game,meta,researchData){
  const grouped=new Map();
