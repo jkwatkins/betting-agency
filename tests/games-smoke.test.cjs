@@ -111,7 +111,7 @@ test('selected game props are not promoted to picks without supporting evidence'
   assert.match(detail, /Rain/);
   assert.match(detail, /70% precipitation chance/);
   assert.match(detail, /CONSERVATIVE RESEARCH SHORTLIST/);
-  assert.match(detail, /research threshold · not a sportsbook line/);
+  assert.match(detail, /not sportsbook lines or odds/);
   assert.doesNotMatch(detail, /NO PICK RECOMMENDATION/);
   assert.doesNotMatch(detail, /FORM LEAN · OVER/);
   assert.ok(app.calls.some(url => url.includes("autoPlayers=1")));
