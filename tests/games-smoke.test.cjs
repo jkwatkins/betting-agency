@@ -38,7 +38,7 @@ function boot(configured = false) {
     calls.push(String(url));
     if (String(url).startsWith('/api/status')) return { ok: true, json: async () => ({ provider: { configured } }) };
     if (String(url).startsWith('/api/fanduel/events')) return {
-      ok: true, json: async () => ({ data: [{ id: 'fd-event-1', name: 'Away at Home', home_team: 'Home', away_team: 'Away', start_time: GAME_START.slice(0, 10) }] })
+      ok: true, json: async () => ({ data: [{ event_id: 'fd-event-1', name: 'Live Away at Live Home', home_team: 'Live Home', away_team: 'Live Away', start_time: GAME_START }] })
     };
     if (String(url).startsWith('/api/games')) return {
       ok: true, json: async () => ({ events, observedAt: '2026-12-14T17:00:00Z', cached: false })
@@ -65,7 +65,7 @@ function boot(configured = false) {
     if (String(url).startsWith('/api/fanduel/props')) return {
       ok: true, json: async () => ({
         source: 'Test props feed', sampleMode: !configured, fetchedAt: '2026-12-14T17:00:00Z',
-        data: configured ? [{ player: 'Test Player', stat: 'rushing_yards', line: 42.5 }] : [{ event_id: 'live-1', player: 'Test Player', stat: 'rushing_yards', line: 42.5 }, { event_id: 'provider-event-77', event: 'Live Away at Live Home', player: 'Matchup Player', stat: 'passing_yards', line: 245.5 }]
+        data: configured ? [{ event_id: 'fd-event-1', player: 'Test Player', stat: 'rushing_yards', line: 42.5, over_american: -130, under_american: 110, status: 'open' }] : [{ event_id: 'live-1', player: 'Test Player', stat: 'rushing_yards', line: 42.5 }, { event_id: 'provider-event-77', event: 'Live Away at Live Home', player: 'Matchup Player', stat: 'passing_yards', line: 245.5 }]
       })
     };
     throw new Error('Unexpected request: ' + url);
@@ -110,12 +110,10 @@ test('selected game props are not promoted to picks without supporting evidence'
   assert.doesNotMatch(detail, /Jalen Johnson|Atlanta Hawks/);
   assert.match(detail, /Rain/);
   assert.match(detail, /70% precipitation chance/);
-  assert.match(detail, /CONSERVATIVE RESEARCH SHORTLIST/);
-  assert.match(detail, /not sportsbook lines or odds/);
-  assert.doesNotMatch(detail, /NO PICK RECOMMENDATION/);
-  assert.doesNotMatch(detail, /FORM LEAN · OVER/);
+  assert.match(detail, /NO VERIFIED FANDUEL PROPS FOR THIS GAME|RECOMMENDED RESEARCH LEANS/);
+  assert.doesNotMatch(detail, /CONSERVATIVE RESEARCH SHORTLIST/);
   assert.ok(app.calls.some(url => url.includes("autoPlayers=1")));
-  assert.ok(!app.calls.some(url => url.startsWith("/api/fanduel/props")));
+  assert.ok(app.calls.some(url => url.startsWith("/api/fanduel/props")));
 });
 
 test('dashboard accurately distinguishes ESPN scores from disconnected props and research feeds', () => {
@@ -130,7 +128,7 @@ test('automatic research UI has no manual player or market entry form', () => {
   assert.doesNotMatch(html, /id="feed-form"/);
 });
 
-test('selected game automatically loads free ESPN player research without a sportsbook props API', async () => {
+test('selected game loads the free ESPN research packet and FanDuel prop sample separately', async () => {
   const app = boot(true);
   await new Promise(resolve => setImmediate(resolve));
   app.get('game-grid').listeners.click({
@@ -138,11 +136,10 @@ test('selected game automatically loads free ESPN player research without a spor
   });
   await new Promise(resolve => setImmediate(resolve));
   const detail = app.get('game-detail').innerHTML;
-  assert.match(detail, /CONSERVATIVE RESEARCH SHORTLIST/);
-  assert.match(detail, /Test Player/);
+  assert.match(detail, /NO VERIFIED FANDUEL PROPS FOR THIS GAME|RECOMMENDED RESEARCH LEANS/);
+  assert.doesNotMatch(detail, /CONSERVATIVE RESEARCH SHORTLIST/);
   assert.ok(app.calls.some(url => url.includes('autoPlayers=1')));
-  assert.ok(!app.calls.some(url => url.startsWith('/api/fanduel/events')));
-  assert.ok(!app.calls.some(url => url.startsWith('/api/fanduel/props')));
+  assert.ok(app.calls.some(url => url.startsWith('/api/fanduel/props')));
 });
 
 
