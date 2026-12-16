@@ -354,6 +354,7 @@ body[data-theme="christmas"] .panel,body[data-theme="christmas"] .game-card,body
 @media(max-width:520px){.tracked-detail-copy{font-size:11px}.tracked-detail-copy p{margin:7px 0}.tracked-game-cell b{font-size:17px}}
 
 /* Screenshot-matched Winter Village home: crisp artwork, glass-free controls */
+html,body{overflow-x:clip}
 body[data-theme="christmas"]{background:#15143b!important;background-image:url('/winter-village.svg')!important;background-position:center top!important;background-size:cover!important;background-attachment:fixed!important;background-repeat:no-repeat!important}
 body[data-theme="christmas"]:before{display:none!important}
 .village-header{height:112px;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:12px 18px;margin:0 -25px 0;background:linear-gradient(180deg,rgba(14,8,34,.96),rgba(19,10,44,.86));border-bottom:2px solid #9b58ff;box-shadow:0 5px 24px #08051eaa;position:relative;z-index:5}
@@ -607,6 +608,6 @@ document.querySelectorAll(".storybook-bottom-nav a").forEach(link=>link.addEvent
 document.querySelectorAll('[data-village-go]').forEach(button=>button.addEventListener('click',()=>{const target=document.getElementById(button.dataset.villageGo);if(target)target.scrollIntoView({behavior:'smooth',block:'start'});}));
 document.querySelectorAll('[data-village-sport]').forEach(button=>button.addEventListener('click',()=>{const sport=document.querySelector('[data-game-sport="'+button.dataset.villageSport+'"]');if(sport)sport.click();const board=document.getElementById('game-board');if(board)board.scrollIntoView({behavior:'smooth',block:'start'});}));
 document.querySelectorAll('[data-village-tab]').forEach(button=>button.addEventListener('click',()=>{const tab=document.querySelector('[data-game-tab="'+button.dataset.villageTab+'"]');if(tab)tab.click();const board=document.getElementById('game-board');if(board)board.scrollIntoView({behavior:'smooth',block:'start'});}));
-const themeToggle=document.getElementById('themeToggle');if(themeToggle){const updateThemeCard=()=>{const winter=document.body.dataset.theme==='christmas';themeToggle.setAttribute('aria-label',winter?'Switch to Purple and Gold theme':'Switch to Winter Village theme');themeToggle.innerHTML=winter?'👑<b>Purple &amp;<br/>Gold</b> ✓':'🎄<b>Winter<br/>Village</b>';};themeToggle.addEventListener('click',()=>setTimeout(updateThemeCard,0));updateThemeCard();}
+const themeToggle=document.getElementById('themeToggle');if(themeToggle){const updateThemeCard=()=>{const winter=document.body.dataset.theme==='christmas';themeToggle.setAttribute('aria-label',winter?'Switch to Purple and Gold theme':'Switch to Winter Village theme');themeToggle.innerHTML=winter?'👑<b>Purple &amp;<br/> Gold</b> ✓':'🎄<b>Winter<br/> Village</b>';};themeToggle.addEventListener('click',()=>setTimeout(updateThemeCard,0));updateThemeCard();}
 </script></body></html>
 
