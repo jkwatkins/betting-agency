@@ -136,10 +136,11 @@ test('selected game loads the free ESPN research packet and FanDuel prop sample 
   });
   await new Promise(resolve => setImmediate(resolve));
   const detail = app.get('game-detail').innerHTML;
+  const recommendations = app.get('game-detail-recommendations').innerHTML;
   assert.match(detail, /RECOMMENDED RESEARCH LEANS/);
-  assert.match(detail, /Test Player/);
-  assert.match(detail, /LEAN OVER/);
   assert.match(detail, /FanDuel/);
+  assert.match(recommendations, /Test Player/);
+  assert.match(recommendations, /LEAN OVER/);
   assert.doesNotMatch(detail, /CONSERVATIVE RESEARCH SHORTLIST/);
   assert.ok(app.calls.some(url => url.includes('autoPlayers=1')));
   assert.ok(app.calls.some(url => url.startsWith('/api/fanduel/events')));
