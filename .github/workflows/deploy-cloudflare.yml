@@ -7,14 +7,48 @@ on:
     branches: [main]
     types: [closed]
   workflow_dispatch:
+  schedule:
+    - cron: '*/5 * * * *'
 
 concurrency:
   group: betting-agency-cloudflare-production
   cancel-in-progress: false
 
+permissions:
+  contents: read
+  actions: read
+
 jobs:
+  check:
+    if: github.event_name == 'schedule'
+    name: Check whether main has an undeployed commit
+    runs-on: ubuntu-latest
+    outputs:
+      should_deploy: ${{ steps.check.outputs.should_deploy }}
+    steps:
+      - name: Compare latest main commit with the last successful deployment
+        id: check
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { data } = await github.rest.actions.listWorkflowRuns({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              workflow_id: 'deploy-cloudflare.yml',
+              branch: 'main',
+              status: 'success',
+              per_page: 20
+            });
+            const previous = data.workflow_runs.find(run => run.id !== context.runId);
+            const shouldDeploy = !previous || previous.head_sha !== context.sha;
+            core.setOutput('should_deploy', String(shouldDeploy));
+            core.info(shouldDeploy
+              ? 'main has a commit newer than the last successful deployment; deployment required.'
+              : 'main is already deployed; skipping the expensive build and browser checks.');
+
   deploy:
-    if: github.event_name != 'pull_request' || github.event.pull_request.merged == true
+    needs: check
+    if: always() && (needs.check.result == 'skipped' || (needs.check.result == 'success' && needs.check.outputs.should_deploy == 'true')) && (github.event_name != 'pull_request' || github.event.pull_request.merged == true)
     name: Test and publish Worker plus website
     runs-on: ubuntu-latest
     env:
