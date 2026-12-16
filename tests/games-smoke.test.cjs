@@ -146,26 +146,24 @@ test('selected game automatically loads free ESPN player research without a spor
 });
 
 
-test('ranked research retains more than three candidates and routes filtered candidates into Rejected', () => {
+test('only the top three qualified recommendations are queued; weak candidates are excluded', () => {
   assert.match(source, /if\(chosen\.length===30\)break/);
-  assert.match(source, /const rejectedPicks=candidates\.filter/);
-  assert.match(source, /initialStatus:index<3\?"unverified":"review"/);
-  assert.match(source, /initialStatus:"rejected"/);
+  assert.match(source, /const candidateQueue=picks\.slice\(0,3\)\.map\(pick=>\(\{\.\.\.pick,initialStatus:"unverified"\}\)\)/);
+  assert.doesNotMatch(source, /const rejectedPicks=candidates/);
+  assert.doesNotMatch(source, /initialStatus:"rejected"/);
+  assert.doesNotMatch(source, /initialStatus:index<3\?"unverified":"review"/);
   assert.match(html, /status:pick\.initialStatus\|\|"unverified"/);
   assert.match(html, /existing\.status==="unverified"&&pick\.initialStatus/);
 });
 
-test('research cards scroll horizontally and require explicit TAKE, PASS, and KEEP TRACK taps', () => {
-  assert.match(source, /data-pick-action="take"/);
-  assert.match(source, /data-pick-action="pass"/);
-  assert.match(source, /data-pick-action="track"/);
-  assert.match(source, /decideResearchPick/);
-  assert.match(html, /decideResearchPick/);
-  assert.doesNotMatch(source, /touchstart/);
-  assert.doesNotMatch(source, /touchend/);
+test('recommendation cards swipe horizontally and remove review checklists and status bubbles', () => {
+  assert.match(html, /data-open-modal="research"/);
+  assert.match(html, /Full Research Log/);
   assert.match(html, /research-picks\{display:flex/);
   assert.match(html, /scroll-snap-type:x mandatory/);
-  assert.match(source, /Scroll horizontally through picks 1, 2 and 3/);
+  assert.match(html, /\(compact\?"":'<span class="badge/);
+  assert.match(source, /data-pick-action="take"/);
+  assert.match(source, /data-pick-action="pass"/);
 });
 
 test('original Betting Agency layout stays intact while requested holiday and prop-history polish is present', () => {
@@ -184,7 +182,7 @@ test('original Betting Agency layout stays intact while requested holiday and pr
 
 test('top recommendations populate the pick board and command center follows recommendation record', () => {
   assert.match(source, /seedResearchPicks/);
-  assert.match(html, /data-filter="unverified">Recommended/);
+  assert.match(html, /data-open-modal="research"/);
   assert.match(html, /id="live-tracking-list"/);
   assert.ok(html.indexOf('id="performance"') < html.indexOf('id="dashboard"'));
   assert.ok(html.indexOf('id="dashboard"') < html.indexOf('id="picks"'));
