@@ -152,7 +152,12 @@ test("Frontend Bug Hunter: history links open focused screens instead of extendi
 
 test("Frontend Bug Hunter: game cards and top research picks use three-across swipe rows on desktop", async ({ page }) => {
   await page.setViewportSize({ width: 1365, height: 900 });
-  const start = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(tomorrow);
+  const date = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  const day = date.year + "-" + date.month + "-" + date.day;
+  const start = new Date(day + "T19:00:00-05:00");
   const events = [0, 1, 2, 3].map((offset) => ({
     id: "swipe-game-" + offset,
     sport: "nba",
@@ -171,6 +176,7 @@ test("Frontend Bug Hunter: game cards and top research picks use three-across sw
     body: JSON.stringify({ researchPicks: [], autoRosterPlayers: [], resolvedPlayers: [], playerGameLogs: {}, teamSchedules: {}, injuries: [], coverage: {}, researchSources: {}, observedAt: new Date().toISOString() })
   }));
   await page.goto("/");
+  await page.locator('[data-game-tab="upcoming"]').click();
   const grid = page.locator("#game-grid");
   const cards = grid.locator(".game-card");
   await expect(cards).toHaveCount(4);
