@@ -302,7 +302,7 @@ function buildFreeResearchPicks(data,game){
  }
  candidates.sort((a,b)=>b.score-a.score);
  const chosen=[],seen=new Set();
- for(const item of candidates){if(seen.has(item.player))continue;chosen.push(item);seen.add(item.player);if(chosen.length===3)break;}
+ for(const item of candidates){if(seen.has(item.player))continue;chosen.push(item);seen.add(item.player);if(chosen.length===30)break;}
  return chosen;
 }
 function renderFreeResearchPicks(data,game){
@@ -316,8 +316,8 @@ function renderFreeResearchPicks(data,game){
   const playerKey=normalizePlayerName(pick.player);
   if(!available||!strong||!playerKey||seenPlayers.has(playerKey))return false;
   seenPlayers.add(playerKey);return true;
- }).slice(0,3);
- state.currentPicks=picks.map(pick=>{
+ });
+ state.currentPicks=picks.map((pick,index)=>({...pick,initialStatus:index<3?"unverified":"review"})).map(pick=>{
   const rosterPlayer=(data.autoRosterPlayers||[]).find(player=>String(player.id)===String(pick.playerId||"")||normalizePlayerName(player.displayName||player.fullName||player.name||"")===normalizePlayerName(pick.player));
   const playerId=String(pick.playerId||(data.resolvedPlayers||[]).find(p=>p.status==="exact_match"&&normalizePlayerName(p.displayName)===normalizePlayerName(pick.player))?.id||rosterPlayer?.id||"");
   const teamId=String(pick.teamId||rosterPlayer?.teamId||"");
