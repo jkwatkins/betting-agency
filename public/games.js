@@ -1,6 +1,6 @@
 (()=> {
 const $=id=>document.getElementById(id);
-const state={sport:"all",tab:"live",events:[],selected:null,loading:false,todayKey:null,currentPicks:[],pickDecisions:{},livePolling:false};
+const state={sport:"all",tab:"live",events:[],selected:null,loading:false,todayKey:null,currentPicks:[],pickDecisions:{},livePolling:false,researchingSlate:null,researchedSlate:null,scheduleErrors:{}};
 const pickPolicy=typeof window!=="undefined"?window.BettingAgencyPickPolicy:null;
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const dateLabel=value=>value?new Date(value).toLocaleString([], {weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"Start time unavailable";
@@ -8,6 +8,52 @@ function statusLabel(game){return game.status==="live"?"● LIVE":game.status===
 function gameDetail(game){if(game.status==="live"){const parts=[];if(game.period)parts.push("Period "+game.period);if(game.displayClock)parts.push(game.displayClock);if(game.statusDetail)parts.push(game.statusDetail);return parts.join(" · ")||"In progress"}return game.statusDetail||dateLabel(game.startTime)}
 function localDateKey(value){const d=value?new Date(value):new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("");}
 function gameDayKey(game){return game.startTime?localDateKey(game.startTime):"99999999";}
+function easternParts(value){
+ const parts=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date(value));
+ const out=Object.fromEntries(parts.map(part=>[part.type,part.value]));
+ return {dateKey:out.year+out.month+out.day,hour:Number(out.hour),minute:Number(out.minute)};
+}
+function tomorrowEasternKey(){
+ const tomorrow=new Date();tomorrow.setDate(tomorrow.getDate()+1);
+ return easternParts(tomorrow).dateKey;
+}
+function tomorrowSevenPmGames(){
+ const target=tomorrowEasternKey();
+ return state.events.filter(game=>{
+  if(game.sport!=="nba"||game.status!=="upcoming"||!game.startTime)return false;
+  const start=easternParts(game.startTime);
+  return start.dateKey===target&&start.hour===19;
+ }).sort((a,b)=>Date.parse(a.startTime)-Date.parse(b.startTime));
+}
+async function refreshFeaturedSlateResearch(){
+ const targetKey=tomorrowEasternKey();
+ if(state.researchedSlate===targetKey||state.researchingSlate===targetKey)return;
+ const games=tomorrowSevenPmGames();
+ const date=new Date(Date.UTC(Number(targetKey.slice(0,4)),Number(targetKey.slice(4,6))-1,Number(targetKey.slice(6,8)),17));
+ const dateLabel=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",weekday:"short",month:"short",day:"numeric"}).format(date);
+ const label=games.length?dateLabel+" · 7:00 PM ET NBA MATCHUPS":"Tomorrow · 7:00 PM ET NBA MATCHUPS";
+ if(typeof window!=="undefined"&&window.BettingAgency?.setFeaturedSlate)window.BettingAgency.setFeaturedSlate(games.map(game=>game.id),label);
+ const target=document.getElementById("featured-research-list");
+ if(!games.length){
+  if(target)target.innerHTML='<div class="panel muted">'+(state.scheduleErrors.nba?"ESPN’s NBA schedule is temporarily unavailable. The research board is cleared rather than showing yesterday’s picks.":"No NBA games are scheduled for 7:00 PM ET tomorrow.")+'</div>';
+  state.researchedSlate=state.scheduleErrors.nba?null:targetKey;
+  return;
+ }
+ state.researchingSlate=targetKey;
+ if(target)target.innerHTML='<div class="panel muted">Researching '+games.length+' verified 7:00 PM ET NBA matchups. Old-game picks are hidden while the new slate is analyzed.</div>';
+ const errors=[];
+ for(const game of games){
+  try{
+   const packet=await loadGameResearch(game,[]);
+   renderFreeResearchPicks(packet,game);
+  }catch(error){errors.push(game.away.name+" at "+game.home.name+": "+String(error.message||error));}
+ }
+ if(errors.length&&target&&!document.querySelector("#featured-research-list .tracked-pick-card")){
+  target.innerHTML='<div class="panel muted">The upcoming slate is selected, but ESPN player research did not finish: '+esc(errors.join(" · "))+'</div>';
+ }
+ state.researchedSlate=errors.length===games.length?null:targetKey;
+ state.researchingSlate=null;
+}
 function renderGames(){
  const eligible=state.events.filter(g=>(g.status==="live"||g.status==="upcoming")&&(state.sport==="all"||g.sport===state.sport)&&(state.tab==="live"?g.status==="live":state.tab==="upcoming"?g.status==="upcoming":true));
  const today=state.todayKey||localDateKey();
@@ -24,7 +70,7 @@ async function loadGames(){
  if(state.loading)return;state.loading=true;state.todayKey=localDateKey();$("game-status").textContent="Loading today’s games and the next scheduled game day…";$("game-refresh").disabled=true;
  try{
   const response=await fetch("/api/games?sport=all&date="+state.todayKey+"&days=7",{cache:"no-store"});const body=await response.json();if(!response.ok)throw new Error(body.error||"Schedule request failed.");
-  state.events=Array.isArray(body.events)?body.events:[];renderGames();refreshTrackedLive();
+  state.events=Array.isArray(body.events)?body.events:[];state.scheduleErrors=body.errors||{};renderGames();await refreshFeaturedSlateResearch();refreshTrackedLive();
   const visible=state.events.filter(g=>(g.status==="live"||g.status==="upcoming")&&(state.sport==="all"||g.sport===state.sport));
   const live=visible.filter(g=>g.status==="live").length,upcoming=visible.filter(g=>g.status==="upcoming").length;
   const feedErrors=Object.entries(body.errors||{}).map(([league,message])=>league.toUpperCase()+": "+message).join(" · ");
@@ -481,6 +527,7 @@ async function loadPropsForGame(game){
 }
 async function openGame(id){
  const game=state.events.find(g=>String(g.id)===String(id));if(!game)return;state.selected=game;
+ if(typeof window!=="undefined"&&window.BettingAgency?.setFeaturedSlate)window.BettingAgency.setFeaturedSlate([game.id],game.away.name+" at "+game.home.name+" · "+dateLabel(game.startTime));
  const panel=$("game-detail");panel.classList.add("is-open");document.body.classList.add("game-detail-open");panel.innerHTML='<div class="game-detail-page"><div class="game-detail-top"><button class="small" data-close-game>← Back to today’s games</button></div><div class="panel"><p class="eyebrow">LOADING FREE PLAYER RESEARCH</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2><p class="muted">Finding both team rosters, recent player game logs, injuries and matchup context…</p></div></div>';
  try{
   // Game research is sourced from free ESPN player logs and team context.
