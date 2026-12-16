@@ -548,7 +548,7 @@ function trackedPickCard(x,compact=false){
  const line=x.line!==undefined&&x.line!==""?x.line:(x.researchTarget??x.target??2);
  const photo=typeof x.playerPhoto==="string"&&x.playerPhoto.startsWith("https://")?safe(x.playerPhoto):"";
  const logo=typeof x.teamLogo==="string"&&x.teamLogo.startsWith("https://")?safe(x.teamLogo):"";
- const rawTarget=Number(x.line??x.target??x.researchTarget),target=Number.isFinite(rawTarget)&&rawTarget>0?rawTarget:2,current=Number(x.currentStat)||0,pct=Math.max(0,Math.min(100,current/target*100));
+ const rawTarget=Number(x.line??x.researchTarget??x.target),target=Number.isFinite(rawTarget)&&rawTarget>0?rawTarget:2,current=Number(x.currentStat)||0,pct=Math.max(0,Math.min(100,current/target*100));
  const finished=x.gameStatus==="completed"||x.gameStatus==="post";
  const verified=finished&&Boolean(x.finalStatVerified);
  const under=String(x.side||"").toLowerCase()==="under";
