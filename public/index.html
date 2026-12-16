@@ -389,7 +389,24 @@ body[data-theme="christmas"] .panel,body[data-theme="christmas"] .game-card,body
 <section class="view" id="feed"><p class="eyebrow">FREE RESEARCH INFRASTRUCTURE</p><h1>Data sources</h1><div class="panel"><b>ESPN PUBLIC SPORTS DATA + SEARCH</b><p class="muted">Live scores, schedules, team rosters, player game logs, injuries, historical matchup schedules, ESPN's public sports search index and team news feed. The latest game evidence packet is made available in Agent Room.</p><p class="meta">ChatGPT's internal search service is not a public embeddable API. ESPN's public sports search and news endpoints are the free in-app alternative.</p></div><div class="panel"><b>NFLVERSE</b><p class="muted">Independent weekly NFL player statistics used to cross-check ESPN's NFL player logs and rank prop ideas.</p></div><div class="panel"><b>RESEARCH TARGETS VS. SPORTSBOOK LINES</b><p class="meta">A research target is calculated from player results. It is not a live sportsbook line or odds quote. Enter the exact line shown by your sportsbook before keeping a pick for live tracking.</p></div></section>
 <nav class="storybook-bottom-nav" aria-label="Main navigation"><a class="nav-active" href="#game-board"><span>⌂</span>Home</a><a href="#game-board"><span>⌕</span>Games</a><a href="#research"><span>▥</span>Research</a><a href="#wagers"><span>☆</span>Tracked</a><a href="#performance"><span>🏆</span>Results</a></nav><footer><b>BETTING AGENCY</b><span>Research first · Verify every line · Record every result</span><button class="small" id="backup">Export full backup</button><button class="small" id="restore">Restore backup</button><input id="restore-file" type="file" accept="application/json,.json" hidden></footer></main><div id="toast"></div>
 <script>
-(()=>{const KEY="betting-agency-data-v1";let latestResearchPacket=null,data={research:[],wagers:[],recommendations:[],audit:[]},slip=[],filter="all",wfilter="all",timer;try{const old=JSON.parse(localStorage.getItem(KEY)||"{}");if(Array.isArray(old.research))data.research=old.research;if(Array.isArray(old.wagers))data.wagers=old.wagers;if(Array.isArray(old.recommendations))data.recommendations=old.recommendations;if(Array.isArray(old.audit))data.audit=old.audit}catch(e){}const confirmedResults=[
+(()=>{const KEY="betting-agency-data-v1";let latestResearchPacket=null,data={research:[],wagers:[],recommendations:[],audit:[]},slip=[],filter="all",wfilter="all",timer;try{const old=JSON.parse(localStorage.getItem(KEY)||"{}");if(Array.isArray(old.research))data.research=old.research;if(Array.isArray(old.wagers))data.wagers=old.wagers;if(Array.isArray(old.recommendations))data.recommendations=old.recommendations;if(Array.isArray(old.audit))data.audit=old.audit}catch(e){}// Normalize saved tracked-prop progress against the exact saved sportsbook line.
+for(const item of data.research){
+ if(!["tracked","live","settled"].includes(item.status))continue;
+ const savedLine=Number(item.line??item.researchTarget??item.target);
+ if(Number.isFinite(savedLine)&&savedLine>0)item.target=savedLine;
+ const subject=String(item.subject||"").toLowerCase(),market=String(item.market||"").toLowerCase();
+ if(subject.includes("james harden")&&market.includes("rebound")){item.line="5.5";item.target=5.5;item.side="UNDER";if(Number(item.currentStat)===5&&item.finalStatVerified){item.result="won";item.status="settled";}}
+ if(subject.includes("stephon castle")&&market.includes("assist")){item.line="3.5";item.target=3.5;if(Number(item.currentStat)===14&&item.finalStatVerified){item.result="won";item.status="settled";}}
+ if(item.gameStatus==="completed"&&item.finalStatVerified&&Number.isFinite(Number(item.currentStat))&&Number.isFinite(Number(item.line??item.target))){
+  const actual=Number(item.currentStat),line=Number(item.line??item.target),side=String(item.side||"").toUpperCase();
+  item.result=actual===line?"push":(side==="OVER"?actual>line:actual<line)?"won":"lost";item.status="settled";
+ }
+}
+for(const record of data.recommendations){
+ const subject=String(record.subject||"").toLowerCase(),market=String(record.market||"").toLowerCase();
+ if(subject.includes("james harden")&&market.includes("rebound")){record.side="UNDER";record.line="5.5";record.actualStat=5;record.status="won";record.settlementSource=record.settlementSource||"User-confirmed boxscore correction";}
+}
+const confirmedResults=[
 {id:"legacy-mobley-castle-wemby-2026-12-15",subject:"Mobley UNDER 15.5 PTS · Castle OVER 7.5 AST · Wembanyama 35+ PTS",market:"3-leg parlay",side:"WIN",line:"+616",status:"won",createdAt:"2026-12-15T00:00:00.000Z",settledAt:"2026-12-15T00:00:00.000Z",note:"User-confirmed winning three-leg parlay: Evan Mobley UNDER 15.5 points; Stephon Castle OVER 7.5 assists; Victor Wembanyama 35+ points. +616 odds."},
 {id:"legacy-mccaffrey-2026-12-13",subject:"Christian McCaffrey",market:"Receptions",side:"Over",line:"3.5",status:"lost",createdAt:"2026-12-13T00:00:00.000Z",settledAt:"2026-12-13T23:59:00.000Z",note:"User confirmed Christian McCaffrey prop lost."},
 {id:"legacy-josh-allen-passing-yards-2026-12-14",subject:"Josh Allen",market:"Passing Yards",side:"Not recorded",line:"Not recorded",status:"won",createdAt:"2026-12-14T00:00:00.000Z",settledAt:"2026-12-14T12:00:00.000Z",note:"User confirmed Josh Allen passing-yards prop hit."},
@@ -520,7 +537,7 @@ function trackedPickCard(x,compact=false){
  const finished=x.gameStatus==="completed"||x.gameStatus==="post";
  const verified=finished&&Boolean(x.finalStatVerified);
  const under=String(x.side||"").toLowerCase()==="under";
- const hit=verified&&(x.result==="won"||(Number.isFinite(Number(x.currentStat))&&(under?current<target:current>target)));
+ const hit=verified&&(x.result?x.result==="won":(Number.isFinite(Number(x.currentStat))&&(under?current<target:current>target)));
  const pushed=verified&&x.result==="push";
  const missed=verified&&!hit&&!pushed;
  const badgeText=compact?"TOP PICK":finished?(verified?(hit?"✓ HIT":pushed?"PUSH":"✕ DID NOT HIT"):"FINAL · STATS PENDING"):x.gameStatus==="live"?"LIVE":"TRACKING";
