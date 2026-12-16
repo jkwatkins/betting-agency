@@ -195,7 +195,7 @@ test("Frontend Bug Hunter: game cards and top research picks use three-across sw
 });
 
 
-test("Frontend Bug Hunter: colorful Christmas lights stay pinned to both screen edges while scrolling", async ({ page }) => {
+test("Frontend Bug Hunter: realistic multicolor Christmas bulb strings stay on both screen edges while scrolling", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await expect(page.locator("body")).toHaveAttribute("data-theme", "christmas");
@@ -204,8 +204,8 @@ test("Frontend Bug Hunter: colorful Christmas lights stay pinned to both screen 
     const before = getComputedStyle(document.body, "::before");
     const after = getComputedStyle(document.body, "::after");
     return {
-      left: { content: before.content, position: before.position, top: before.top, bottom: before.bottom, left: before.left, width: before.width, image: before.backgroundImage },
-      right: { content: after.content, position: after.position, top: after.top, bottom: after.bottom, right: after.right, width: after.width, image: after.backgroundImage }
+      left: { content: before.content, position: before.position, top: before.top, bottom: before.bottom, left: before.left, width: before.width, image: before.backgroundImage, size: before.backgroundSize },
+      right: { content: after.content, position: after.position, top: after.top, bottom: after.bottom, right: after.right, width: after.width, image: after.backgroundImage, size: after.backgroundSize }
     };
   });
 
@@ -215,14 +215,18 @@ test("Frontend Bug Hunter: colorful Christmas lights stay pinned to both screen 
     expect(light.position, side + " edge lights must stay fixed").toBe("fixed");
     expect(light.top).toBe("0px");
     expect(light.bottom).toBe("0px");
-    expect(light.width).toBe("17px");
+    expect(light.width).toBe("24px");
+    expect(light.size).toBe("24px 260px");
     expect(light.image).toContain("data:image/svg+xml");
+    expect(light.image).toContain("%3ClinearGradient");
+    expect(light.image).toContain("%3Cpath");
+    expect(light.image).toContain("%3Cellipse");
+    for (const color of ["%23ed263e", "%2336b95a", "%23ffc12e", "%232d9de8", "%23a94de0"]) {
+      expect(light.image, side + " string is missing a colored glass bulb").toContain(color);
+    }
   }
   expect(initial.left.left).toBe("0px");
   expect(initial.right.right).toBe("0px");
-  for (const color of ["%23ff4058", "%23ffd447", "%2346d7ff", "%2378ed83", "%23d58aff"]) {
-    expect(initial.left.image).toContain(color);
-  }
 
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   const scrolled = await inspectLights();
