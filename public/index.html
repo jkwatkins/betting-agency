@@ -455,6 +455,9 @@ body[data-theme="christmas"]::after{
   body[data-theme="christmas"]::after{width:24px;background-size:24px 156px}
 }
 
+/* Prevent oversized decorative/background layers from expanding the mobile document canvas. */
+html,body{max-width:100%;overflow-x:clip}
+
 /* Realistic fixed C9 holiday light strings on both viewport edges. */
 body[data-theme="christmas"]::before,
 body[data-theme="christmas"]::after{
