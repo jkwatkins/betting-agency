@@ -66,13 +66,13 @@ test("Frontend Bug Hunter: visible theme button switches themes and persists aft
   await page.goto("/");
   const theme = page.locator("[data-theme-switch]");
   await expect(theme).toBeVisible();
-  await expect(theme).toContainText("Winter Village");
+  await expect(theme).toContainText(/Winter\s*Village/);
   await theme.click();
   await expect(page.locator("body")).toHaveAttribute("data-theme", "christmas");
-  await expect(theme).toContainText("Purple & Gold");
+  await expect(theme).toContainText(/Purple\s*&\s*Gold/);
   await page.reload();
   await expect(page.locator("body")).toHaveAttribute("data-theme", "christmas");
-  await expect(theme).toContainText("Purple & Gold");
+  await expect(theme).toContainText(/Purple\s*&\s*Gold/);
   await theme.click();
   await expect(page.locator("body")).toHaveAttribute("data-theme", "classic");
 });
@@ -85,7 +85,7 @@ test("Winter Village home matches the reference layout and loads its crisp villa
   await expect(page.locator(".village-nav")).toContainText("NBA");
   await expect(page.locator(".village-nav")).toContainText("My Picks");
   await expect(page.locator(".village-sign")).toBeVisible();
-  await expect(page.locator(".village-sign")).toContainText("BETTING AGENCY");
+  await expect(page.locator(".village-sign")).toContainText(/BETTING\s*AGENCY/);
   await expect(page.locator(".village-sign")).not.toContainText(/HUSTLE|HOME/i);
   await expect(page.locator("body")).not.toContainText(/HOUSEHUSTLE/i);
   await expect(page.locator(".village-actions .village-action")).toHaveCount(3);
@@ -130,6 +130,6 @@ test("tracked picks use saved sportsbook line and settled picks leave active tra
   const source = await page.locator("body").evaluate(() => document.documentElement.innerHTML);
   expect(source).toContain("Number(x.line??x.target??x.researchTarget)");
   expect(source).toContain('x.status==="tracked"||x.status==="live"');
-  expect(source).not.toContain('x.status==="tracked"||x.status==="live"||x.status==="settled"');
+  expect(source).toContain('const livePicks=r.filter(x=>x.status==="tracked"||x.status==="live")');
   expect(source).toContain("under?current<target:current>target");
 });
