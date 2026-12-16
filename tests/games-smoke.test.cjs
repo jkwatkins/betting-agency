@@ -216,3 +216,17 @@ test('tracked prop settlement uses the stored sportsbook line and strict OVER/UN
   assert.match(source, /recommendation\.recordingStatus="Recorded"/);
   assert.match(source, /recommendation\.settlementSource="ESPN final boxscore"/);
 });
+
+
+test('preferred American odds match the user's -120 to -150 range', () => {
+  const policySource = fs.readFileSync(path.join(__dirname, '..', 'public', 'pick-policy.js'), 'utf8');
+  const sandbox = {};
+  vm.runInNewContext(policySource, sandbox, { filename: 'public/pick-policy.js' });
+  const policy = sandbox.BettingAgencyPickPolicy;
+  assert.equal(policy.isPreferredPrice(-120), true);
+  assert.equal(policy.isPreferredPrice(-135), true);
+  assert.equal(policy.isPreferredPrice(-150), true);
+  assert.equal(policy.isPreferredPrice(-119), false);
+  assert.equal(policy.isPreferredPrice(-151), false);
+  assert.equal(policy.isPreferredPrice('+120'), false);
+});
