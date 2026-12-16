@@ -159,6 +159,22 @@ test('research cards scroll horizontally and require explicit TAKE, PASS, and KE
   assert.match(source, /Scroll horizontally through picks 1, 2 and 3/);
 });
 
+test('original Betting Agency layout stays intact while requested holiday and prop-history polish is present', () => {
+  assert.match(html, /class="holiday-side-lights"/);
+  assert.match(html, /\.holiday-side-lights:before/);
+  assert.match(html, /LATEST MATCHUPS/);
+  assert.match(html, /class="latest-matchup-badge"/);
+  assert.match(html, /Prop History/);
+  assert.match(html, /href="#performance"><span>🏆<\/span>Results/);
+  assert.match(html, /View specialist roles · 30 checks/);
+  assert.match(html, /research-prop-title/);
+  assert.match(html, /— .* — /);
+  assert.match(html, /take_selected:"SELECTED"/);
+  assert.match(html, /item\.line\?\?item\.researchTarget\?\?item\.target/);
+  assert.match(html, /item\.status==="tracked"\|\|item\.status==="live"/);
+  assert.match(html, /legacy-mobley-castle-wemby-2026-12-15/);
+});
+
 test('top recommendations populate the pick board and command center follows recommendation record', () => {
   assert.match(source, /seedResearchPicks/);
   assert.match(html, /data-filter="unverified">Recommended/);
