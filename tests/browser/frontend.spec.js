@@ -79,7 +79,7 @@ test("Frontend Bug Hunter: Christmas theme is the default and theme choice persi
 });
 
 
-test("Frontend Bug Hunter: featured research uses only tomorrow's 7 PM ET NBA games", async ({ page }) => {
+test("Frontend Bug Hunter: next upcoming NBA slate replaces stale research and only qualified picks remain", async ({ page }) => {
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -94,7 +94,7 @@ test("Frontend Bug Hunter: featured research uses only tomorrow's 7 PM ET NBA ga
     localStorage.setItem("betting-agency-data-v1", JSON.stringify({
       research: [
         { id: "old-scoot", subject: "Scoot Henderson", market: "Assists", side: "OVER", line: "1.5", researchTarget: 1.5, target: 1.5, sport: "nba", matchup: "Yesterday's game", status: "unverified", checks: {}, eventId: "yesterday-game", playerId: "1", featuredPick: true },
-        { id: "selected-current", subject: "Selected Test Player", market: "Assists", side: "OVER", line: "2.5", researchTarget: 2.5, target: 2.5, sport: "nba", matchup: "Portland Trail Blazers at Indiana Pacers", status: "take_selected", checks: {}, eventId: "tomorrow-7pm", playerId: "2", featuredPick: false }
+        { id: "selected-current", subject: "Unqualified Test Player", market: "Assists", side: "OVER", line: "2.5", researchTarget: 2.5, target: 2.5, sport: "nba", matchup: "Tomorrow's game", status: "take_selected", checks: {}, eventId: "tomorrow-7pm", playerId: "2", featuredPick: false }
       ],
       wagers: [], recommendations: [], audit: []
     }));
@@ -121,11 +121,30 @@ test("Frontend Bug Hunter: featured research uses only tomorrow's 7 PM ET NBA ga
   });
 
   await page.goto("/");
-  await expect(page.locator("#research-slate-caption")).toContainText("7:00 PM ET NBA MATCHUPS");
-  await expect(page.locator("#research-list")).toContainText("Selected Test Player");
+  await expect(page.locator("#research-slate-caption")).toContainText("NEXT NBA SLATE");
   await expect(page.locator("#research-list")).not.toContainText("Scoot Henderson");
   await expect(page.locator("#featured-research-list")).not.toContainText("Scoot Henderson");
-  expect(researchRequests).toBe(1);
-  const radius = await page.locator("#research-list .badge.take_selected").evaluate(element => getComputedStyle(element).borderRadius);
-  expect(parseFloat(radius)).toBeLessThanOrEqual(12);
+  await expect(page.locator("#research-list")).not.toContainText("Unqualified Test Player");
+  await expect(page.locator("#featured-research-list .badge")).toHaveCount(0);
+  expect(researchRequests).toBe(2);
+  await page.locator('[data-open-modal="research"]').click();
+  await expect(page.locator("#agency-modal")).toHaveClass(/is-open/);
+  await expect(page.locator("#agency-modal-title")).toHaveText("Full Research Log");
+  await expect(page.locator("#agency-modal-content")).not.toContainText("Scoot Henderson");
+});
+
+test("Frontend Bug Hunter: history links open focused screens instead of extending the homepage", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#ledger")).toBeVisible();
+  await expect(page.locator("#performance")).toBeVisible();
+  await expect(page.locator("#wagers")).toBeVisible();
+  await expect(page.locator("#builder")).toBeVisible();
+  await page.locator('[data-open-modal="history"]').click();
+  await expect(page.locator("#agency-modal-title")).toHaveText("Prop History");
+  await page.locator("[data-close-agency-modal]").click();
+  await page.locator('[data-open-modal="decisions"]').click();
+  await expect(page.locator("#agency-modal-title")).toHaveText("Decision Log");
+  await expect(page.locator("#dashboard")).toBeHidden();
+  await expect(page.locator("#picks")).toBeHidden();
+  await expect(page.locator("#feed")).toBeHidden();
 });
