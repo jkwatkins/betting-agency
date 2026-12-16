@@ -47,4 +47,19 @@
 <path d="M0 830Q350 745 700 830T1400 820T1600 830V900H0Z" fill="#f8f6ff"/>
 <g fill="#fff" opacity=".9"><circle cx="150" cy="600" r="5"/><circle cx="320" cy="690" r="4"/><circle cx="560" cy="580" r="5"/><circle cx="700" cy="720" r="4"/><circle cx="930" cy="680" r="5"/><circle cx="1120" cy="740" r="4"/><circle cx="1300" cy="620" r="5"/><circle cx="1540" cy="560" r="4"/></g>
 <g text-anchor="middle" font-family="Georgia,serif" font-weight="bold" fill="#ffe09a" stroke="#492217" stroke-width="2" paint-order="stroke"><text x="1440" y="680" font-size="35">♛</text><text x="1440" y="720" font-size="25" font-style="italic">BETTING</text><text x="1440" y="750" font-size="25" font-style="italic">AGENCY</text></g>
+
+<!-- unmistakable Christmas dressing: wreath, holly, ornaments, gifts and tree lights -->
+<g filter="url(#glow)" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M1098 548c-58-22-62 72-3 78 57 7 76-66 24-88-18-8-39-4-51 9" fill="none" stroke="#1f7b45" stroke-width="15"/>
+ <g fill="#d92f52" stroke="#ffd77a" stroke-width="4"><circle cx="1070" cy="552" r="9"/><circle cx="1132" cy="553" r="9"/><circle cx="1099" cy="612" r="9"/></g>
+ <path d="M1095 533l15-15 15 15-15 15z" fill="#d92f52" stroke="#ffd77a" stroke-width="4"/>
+ <path d="M860 430Q1110 230 1410 430" fill="none" stroke="#1c8a4c" stroke-width="12" stroke-dasharray="4 18"/>
+ <g fill="#e83252" stroke="#ffd978" stroke-width="4"><circle cx="900" cy="400" r="10"/><circle cx="1010" cy="330" r="10"/><circle cx="1120" cy="292" r="10"/><circle cx="1230" cy="330" r="10"/><circle cx="1340" cy="390" r="10"/></g>
+ <g fill="#ffcf43" stroke="#fff0a6" stroke-width="3"><circle cx="950" cy="365" r="8"/><circle cx="1060" cy="308" r="8"/><circle cx="1180" cy="308" r="8"/><circle cx="1290" cy="365" r="8"/></g>
+ <g fill="#e52f50" stroke="#ffd56c" stroke-width="5"><circle cx="510" cy="565" r="17"/><circle cx="625" cy="570" r="14"/><circle cx="1280" cy="570" r="17"/><circle cx="1460" cy="580" r="15"/></g>
+ <g fill="#f5bd38" stroke="#fff0a6" stroke-width="4"><path d="M495 530l15-20 15 20-15 20z"/><path d="M1270 535l15-20 15 20-15 20z"/></g>
+ <g><rect x="890" y="690" width="72" height="58" rx="5" fill="#b82748" stroke="#f8d46d" stroke-width="6"/><path d="M926 690v58m-36-30h72" stroke="#f8d46d" stroke-width="9"/><path d="M926 690c-35-34-46 8 0 10 46-2 35-44 0-10" fill="none" stroke="#f8d46d" stroke-width="8"/>
+ <rect x="975" y="705" width="60" height="48" rx="5" fill="#246b45" stroke="#f8d46d" stroke-width="5"/><path d="M1005 705v48m-30-24h60" stroke="#f8d46d" stroke-width="7"/></g>
+ <g fill="#fff" opacity=".95"><path d="M680 390l7 18 18 7-18 7-7 18-7-18-18-7 18-7z"/><path d="M1510 430l6 15 15 6-15 6-6 15-6-15-15-6 15-6z"/><path d="M740 590l5 12 12 5-12 5-5 12-5-12-12-5 12-5z"/></g>
+</g>
 </svg>
