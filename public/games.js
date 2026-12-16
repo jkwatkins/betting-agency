@@ -216,11 +216,15 @@ async function refreshTrackedLive(){
        recommendation={id:"settled-"+item.id,researchId:item.id,subject:item.subject,market:item.market,side:item.side,line:String(item.line??line),createdAt:item.createdAt||item.settledAt};
        saved.recommendations.push(recommendation);
       }
-      if(recommendation.status==="pending"||!recommendation.status){
-       recommendation.status=item.result;
-       recommendation.settledAt=item.settledAt;
-       recommendation.settlementSource="ESPN final boxscore";
-      }
+      recommendation.status=item.result;
+      recommendation.settledAt=item.settledAt;
+      recommendation.settlementSource="ESPN final boxscore";
+      recommendation.subject=recommendation.subject||item.subject;
+      recommendation.market=recommendation.market||item.market;
+      recommendation.side=item.side;
+      recommendation.line=String(item.line??line);
+      recommendation.playerPhoto=recommendation.playerPhoto||item.playerPhoto;
+      recommendation.teamLogo=recommendation.teamLogo||item.teamLogo;
       recommendation.recordingStatus="Recorded";
       recommendation.book=recommendation.book||"Recorded in Betting Agency";
       recommendation.odds=recommendation.odds||"Not supplied";
