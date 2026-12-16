@@ -172,8 +172,8 @@ test('original Betting Agency layout stays intact while requested holiday and pr
   assert.match(html, /Prop History/);
   assert.match(html, /href="#performance"><span>🏆<\/span>Results/);
   assert.match(html, /View specialist roles · 30 checks/);
-  assert.match(html, /research-prop-title/);
-  assert.match(html, /— .* — /);
+  assert.match(html, /research-log-row/);
+  assert.match(html, /Full Research Log/);
   assert.match(html, /take_selected:"SELECTED"/);
   assert.match(html, /item\.line\?\?item\.researchTarget\?\?item\.target/);
   assert.match(source, /item\.status==="tracked"\|\|item\.status==="live"/);
