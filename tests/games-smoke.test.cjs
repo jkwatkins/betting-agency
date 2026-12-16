@@ -146,6 +146,15 @@ test('selected game automatically loads free ESPN player research without a spor
 });
 
 
+test('ranked research retains more than three candidates and routes filtered candidates into Rejected', () => {
+  assert.match(source, /if\(chosen\.length===30\)break/);
+  assert.match(source, /const rejectedPicks=candidates\.filter/);
+  assert.match(source, /initialStatus:index<3\?"unverified":"review"/);
+  assert.match(source, /initialStatus:"rejected"/);
+  assert.match(html, /status:pick\.initialStatus\|\|"unverified"/);
+  assert.match(html, /existing\.status==="unverified"&&pick\.initialStatus/);
+});
+
 test('research cards scroll horizontally and require explicit TAKE, PASS, and KEEP TRACK taps', () => {
   assert.match(source, /data-pick-action="take"/);
   assert.match(source, /data-pick-action="pass"/);
