@@ -116,7 +116,7 @@ test("Frontend Bug Hunter: next upcoming NBA slate replaces stale research and o
     return route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify({ researchPicks: [], autoRosterPlayers: [], resolvedPlayers: [], playerGameLogs: {}, teamSchedules: {}, injuries: [], coverage: {}, researchSources: {}, observedAt: new Date().toISOString() })
+      body: JSON.stringify({ researchPicks: [{ player: "Hugo Gonzalez", market: "points", side: "OVER", target: 5, projection: 24, average: 24, hits: 5, total: 5, availability: "CLEAR" }], autoRosterPlayers: [], resolvedPlayers: [], playerGameLogs: {}, teamSchedules: {}, injuries: [], coverage: {}, researchSources: {}, observedAt: new Date().toISOString() })
     });
   });
 
@@ -124,6 +124,7 @@ test("Frontend Bug Hunter: next upcoming NBA slate replaces stale research and o
   await expect(page.locator("#research-slate-caption")).toContainText("NEXT NBA SLATE");
   await expect(page.locator("#research-list")).not.toContainText("Scoot Henderson");
   await expect(page.locator("#featured-research-list")).not.toContainText("Scoot Henderson");
+  await expect(page.locator("#featured-research-list")).not.toContainText("Hugo Gonzalez");
   await expect(page.locator("#research-list")).not.toContainText("Unqualified Test Player");
   await expect(page.locator("#featured-research-list .badge")).toHaveCount(0);
   expect(researchRequests).toBe(2);
