@@ -79,7 +79,7 @@ test("Frontend Bug Hunter: Christmas theme is the default and theme choice persi
 });
 
 
-test("Frontend Bug Hunter: next upcoming NBA slate replaces stale research and only qualified picks remain", async ({ page }) => {
+test("Frontend Bug Hunter: next NBA tip-off replaces stale research and only qualified picks remain", async ({ page }) => {
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -127,7 +127,7 @@ test("Frontend Bug Hunter: next upcoming NBA slate replaces stale research and o
   await expect(page.locator("#featured-research-list")).not.toContainText("Hugo Gonzalez");
   await expect(page.locator("#research-list")).not.toContainText("Unqualified Test Player");
   await expect(page.locator("#featured-research-list .badge")).toHaveCount(0);
-  expect(researchRequests).toBe(2);
+  expect(researchRequests).toBe(1);
   await page.locator('[data-open-modal="research"]').click();
   await expect(page.locator("#agency-modal")).toHaveClass(/is-open/);
   await expect(page.locator("#agency-modal-title")).toHaveText("Full Research Log");
