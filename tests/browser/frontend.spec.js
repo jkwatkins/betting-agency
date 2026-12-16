@@ -193,3 +193,49 @@ test("Frontend Bug Hunter: game cards and top research picks use three-across sw
   const featuredStyle = await featured.evaluate(element => getComputedStyle(element).display);
   expect(featuredStyle).toBe("flex");
 });
+
+
+test("Frontend Bug Hunter: colorful Christmas lights stay pinned to both screen edges while scrolling", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page.locator("body")).toHaveAttribute("data-theme", "christmas");
+
+  const inspectLights = () => page.evaluate(() => {
+    const before = getComputedStyle(document.body, "::before");
+    const after = getComputedStyle(document.body, "::after");
+    return {
+      left: { content: before.content, position: before.position, top: before.top, bottom: before.bottom, left: before.left, width: before.width, image: before.backgroundImage },
+      right: { content: after.content, position: after.position, top: after.top, bottom: after.bottom, right: after.right, width: after.width, image: after.backgroundImage }
+    };
+  });
+
+  const initial = await inspectLights();
+  for (const [side, light] of Object.entries(initial)) {
+    expect(light.content, side + " edge lights should render").not.toBe("none");
+    expect(light.position, side + " edge lights must stay fixed").toBe("fixed");
+    expect(light.top).toBe("0px");
+    expect(light.bottom).toBe("0px");
+    expect(light.width).toBe("17px");
+    expect(light.image).toContain("data:image/svg+xml");
+  }
+  expect(initial.left.left).toBe("0px");
+  expect(initial.right.right).toBe("0px");
+  for (const color of ["%23ff4058", "%23ffd447", "%2346d7ff", "%2378ed83", "%23d58aff"]) {
+    expect(initial.left.image).toContain(color);
+  }
+
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const scrolled = await inspectLights();
+  expect(scrolled.left.top).toBe("0px");
+  expect(scrolled.right.top).toBe("0px");
+  expect(scrolled.left.position).toBe("fixed");
+  expect(scrolled.right.position).toBe("fixed");
+
+  await page.locator("#themeToggle").click();
+  const classic = await page.evaluate(() => ({
+    left: getComputedStyle(document.body, "::before").content,
+    right: getComputedStyle(document.body, "::after").content
+  }));
+  expect(classic.left).toBe("none");
+  expect(classic.right).toBe("none");
+});
