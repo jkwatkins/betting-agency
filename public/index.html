@@ -783,3 +783,8 @@ body[data-theme="christmas"]::after{right:0!important;left:auto!important;transf
 /* Keep the fixed edge-light pseudo-elements fully disabled in the classic palette. */
 body[data-theme="classic"]::before,
 body[data-theme="classic"]::after{content:none!important;background-image:none!important}
+
+/* Reserve a slim gutter so the edge bulbs never cover mobile game cards. */
+@media(max-width:600px){
+  body[data-theme="christmas"] main{padding-left:30px!important;padding-right:30px!important}
+}
