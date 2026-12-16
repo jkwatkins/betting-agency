@@ -233,6 +233,9 @@ test("Featured research stays expanded while swiping and league evidence shows h
   });
   const cards = page.locator("#featured-research-list .tracked-pick-card");
   await expect(cards).toHaveCount(3);
+  await expect(cards.nth(1).locator("details.tracked-breakdown")).toContainText("Last 4 games");
+  await expect(cards.nth(1).locator("details.tracked-breakdown")).toContainText("Miami Heat");
+  await expect(cards.nth(2).locator("details.tracked-breakdown")).toContainText("Chicago Bulls");
   const first = cards.nth(0).locator("details.tracked-breakdown");
   await first.locator("summary").click();
   await expect(first).toHaveAttribute("open", "");
