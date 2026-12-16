@@ -377,9 +377,11 @@ function renderFreeResearchPicks(data,game){
   const injuryStatus=String(injury?.status||pick.injuryStatus||"");
   const injuryFlag=/out|doubtful|questionable|day.to.day|inactive|injured|suspended/i.test(injuryStatus);
   const verified=Boolean(completeCoverage&&freshEvidence&&exact&&playerId&&values.length>=4&&Number.isFinite(target)&&target>=0&&(side==="OVER"||side==="UNDER")&&!injuryFlag&&(pick.availability===undefined||pick.availability==="CLEAR"));
-  const matchedTeamId=String(pick.teamId||exact?.teamId||"");
-  const opposingTeam=String(String(game.home?.id)===matchedTeamId?game.away?.name:game.home?.name||"");
-  const opposingAbbreviation=String(String(game.home?.id)===matchedTeamId?game.away?.abbreviation:game.home?.abbreviation||"");
+  const rosterMatch=(data.autoRosterPlayers||[]).find(player=>String(player.id)===playerId);
+  const matchedTeamId=String(pick.teamId||exact?.teamId||rosterMatch?.teamId||"");
+  const playerIsHome=matchedTeamId&&String(game.home?.id)===matchedTeamId;
+  const opposingTeam=String(playerIsHome?game.away?.name:game.home?.name||"");
+  const opposingAbbreviation=String(playerIsHome?game.away?.abbreviation:game.home?.abbreviation||"");
   const opponent=opposingTeam;
   const opponentAliases=[opposingTeam,opposingAbbreviation].filter(Boolean).map(normalizePlayerName);
   const matchupRows=allRows.map(row=>({...row,marketValue:marketMetric(row.stats||{},pick.market,game.sport)})).filter(row=>row.completed!==false&&row.marketValue!==null&&Number.isFinite(row.marketValue)&&opponentAliases.some(alias=>{const candidate=normalizePlayerName(row.opponent||row.opponentAbbreviation||"");return alias&&candidate&&(candidate.includes(alias)||alias.includes(candidate));})).slice(0,5);
