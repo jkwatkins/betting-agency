@@ -171,3 +171,11 @@ test('top recommendations populate the pick board and command center follows rec
   assert.ok(html.indexOf('village-nav') >= 0);
   assert.ok(source.includes("/api/live/player-stats"));
 });
+
+
+test('tracked prop settlement uses the stored sportsbook line and strict OVER/UNDER direction', () => {
+  assert.match(source, /const line=Number\(item\.line\?\?item\.target\)/);
+  assert.match(source, /actual===line\?"push":\(side==="OVER"\?actual>line:actual<line\)/);
+  assert.match(source, /recommendation\.recordingStatus="Recorded"/);
+  assert.match(source, /recommendation\.settlementSource="ESPN final boxscore"/);
+});
