@@ -367,6 +367,10 @@ body[data-theme="christmas"] .panel,body[data-theme="christmas"] .game-card,body
 .badge.take_selected{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:0;padding:5px 10px;border-radius:8px!important;border:1px solid rgba(243,201,105,.72);background:linear-gradient(110deg,rgba(243,201,105,.22),rgba(185,139,75,.12));color:#ffe3a0;line-height:1.15;letter-spacing:.08em;box-shadow:inset 0 1px rgba(255,255,255,.08);white-space:nowrap}
 .badge.take_selected:before{content:"✓";font-size:10px;color:#f3c969}
 
+/* Keep the featured recommendations as a swipeable row, not a vertical stack. */
+.featured-research-list{display:flex;gap:12px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;padding:4px 2px 14px;-webkit-overflow-scrolling:touch}
+.featured-research-list .tracked-pick-card{flex:0 0 min(360px,88vw);min-width:0;scroll-snap-align:start}
+@media(min-width:900px){.featured-research-list .tracked-pick-card{flex-basis:calc((100% - 24px)/3)}}
 /* Compact command-center layout and focused research/history overlays. */
 .agency-modal{display:none;position:fixed;inset:0;z-index:120;background:rgba(7,5,12,.94);padding:14px;overflow-y:auto}
 .agency-modal.is-open{display:block}.agency-modal-page{max-width:900px;margin:0 auto;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--panel);min-height:calc(100vh - 28px)}
