@@ -367,7 +367,7 @@ function renderFreeResearchPicks(data,game){
   const playerKey=normalizePlayerName(pick.player);
   const exact=(data.resolvedPlayers||[]).find(player=>player.status==="exact_match"&&normalizePlayerName(player.displayName||player.name)===playerKey);
   const playerId=String(pick.playerId||exact?.id||"");
-  const allRows=playerId?recentGameRows(data.playerGameLogs?.[playerId]||[]):[];
+  const allRows=playerId?(Array.isArray(data.playerGameLogs?.[playerId])?data.playerGameLogs[playerId]:[]).filter(row=>{const stamp=Date.parse(row.date||"");return Number.isFinite(stamp)&&stamp<=Date.now()+24*60*60*1000;}).sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)):[];
   const rows=allRows.slice(0,8);
   const values=rows.map(row=>marketMetric(row.stats||{},pick.market,game.sport)).filter(value=>value!==null&&Number.isFinite(value));
   const target=Number(pick.target),side=String(pick.side||"").toUpperCase();
@@ -379,9 +379,9 @@ function renderFreeResearchPicks(data,game){
   const verified=Boolean(completeCoverage&&freshEvidence&&exact&&playerId&&values.length>=4&&Number.isFinite(target)&&target>=0&&(side==="OVER"||side==="UNDER")&&!injuryFlag&&(pick.availability===undefined||pick.availability==="CLEAR"));
   const rosterMatch=(data.autoRosterPlayers||[]).find(player=>String(player.id)===playerId);
   const matchedTeamId=String(pick.teamId||exact?.teamId||rosterMatch?.teamId||"");
-  const playerIsHome=matchedTeamId&&String(game.home?.id)===matchedTeamId;
-  const opposingTeam=String(playerIsHome?game.away?.name:game.home?.name||"");
-  const opposingAbbreviation=String(playerIsHome?game.away?.abbreviation:game.home?.abbreviation||"");
+  const playerIsHome=matchedTeamId?String(game.home?.id)===matchedTeamId:null;
+  const opposingTeam=matchedTeamId?String(playerIsHome?game.away?.name:game.home?.name||""):"";
+  const opposingAbbreviation=matchedTeamId?String(playerIsHome?game.away?.abbreviation:game.home?.abbreviation||""):"";
   const opponent=opposingTeam;
   const opponentAliases=[opposingTeam,opposingAbbreviation].filter(Boolean).map(normalizePlayerName);
   const matchupRows=allRows.map(row=>({...row,marketValue:marketMetric(row.stats||{},pick.market,game.sport)})).filter(row=>row.completed!==false&&row.marketValue!==null&&Number.isFinite(row.marketValue)&&opponentAliases.some(alias=>{const candidate=normalizePlayerName(row.opponent||row.opponentAbbreviation||"");return alias&&candidate&&(candidate.includes(alias)||alias.includes(candidate));})).slice(0,5);
