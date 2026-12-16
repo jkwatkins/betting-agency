@@ -342,6 +342,16 @@ body[data-theme="christmas"] .panel,body[data-theme="christmas"] .game-card,body
 .tracked-breakdown{border-top:1px solid #665172;padding-top:9px}.tracked-breakdown summary{cursor:pointer;color:#f3ce75;font-weight:800;font-size:12px;list-style:none}.tracked-breakdown summary::-webkit-details-marker{display:none}.tracked-breakdown summary:after{content:"＋";float:right}.tracked-breakdown[open] summary:after{content:"−"}
 .tracked-detail-copy{padding:9px 0 0;color:#e7dfed;font-size:12px}.tracked-detail-copy p{margin:8px 0;line-height:1.5}.tracked-game-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:9px 0}.tracked-game-cell{display:grid;gap:3px;min-width:0;padding:9px 5px;border-radius:10px;background:#171322;text-align:center}.tracked-game-cell b{font-size:20px;color:#f4d17a}.tracked-game-cell span{font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tracked-game-cell small{font-size:9px;color:#bcb0c9}
 @media(max-width:420px){.tracked-player-hero img,.tracked-player-fallback{width:60px;height:60px;flex-basis:60px}.tracked-game-grid{gap:4px}.tracked-game-cell{padding:8px 3px}.tracked-game-cell span{font-size:9px}}
+/* Keep expanded research content constrained to its card on narrow screens */
+.tracked-pick-card,.tracked-breakdown,.tracked-detail-copy{min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:break-word}
+.tracked-detail-copy{overflow:hidden}
+.tracked-detail-copy p{max-width:100%;overflow-wrap:anywhere;line-height:1.45}
+.tracked-detail-copy b{color:#f4d17a}
+.tracked-game-grid{width:100%;max-width:100%;min-width:0}
+.tracked-game-cell{min-width:0;overflow:hidden}
+.tracked-game-cell span,.tracked-game-cell small{max-width:100%;overflow-wrap:anywhere;word-break:break-word}
+.tracked-breakdown[open]{overflow:hidden}
+@media(max-width:520px){.tracked-detail-copy{font-size:11px}.tracked-detail-copy p{margin:7px 0}.tracked-game-cell b{font-size:17px}}
 </style></head>
 <body>
 <main><header class="ops-header"><div class="ops-brand"><span class="ops-mark">♛</span><span><b>BETTING <i>AGENCY</i></b><small>TRACK · ANALYZE · WIN</small></span></div><div class="ops-header-right"><span class="verify-header"><span class="verify-icon">✓</span><span>VERIFY FIRST</span><i class="verify-divider"></i><b>BET SECOND</b></span><span class="ops-live"><i></i> ESPN LIVE DATA</span><button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to Winter Village theme">❄ Winter Village Theme</button></div></header>
@@ -471,24 +481,51 @@ window.BettingAgency={
  },
  refresh(){try{const latest=JSON.parse(localStorage.getItem(KEY)||"{}");if(Array.isArray(latest.research))data.research=latest.research;if(Array.isArray(latest.recommendations))data.recommendations=latest.recommendations;if(Array.isArray(latest.audit))data.audit=latest.audit;}catch(e){}render();}
 };
+function briefEvidence(value,max=260){
+ if(value===null||value===undefined||value==="")return "";
+ let text=String(value);
+ try{
+  const parsed=JSON.parse(text),found=[];
+  const walk=(node)=>{
+   if(!node||found.length>=3)return;
+   if(Array.isArray(node)){node.slice(0,8).forEach(walk);return;}
+   if(typeof node==="object"){
+    const headline=node.headline||node.title||node.summary;
+    const description=node.description||node.snippet||node.text;
+    if(headline)found.push(String(headline));
+    else if(description)found.push(String(description));
+    Object.entries(node).filter(([key])=>!["headline","title","summary","description","snippet","text"].includes(key)).slice(0,6).forEach(([,child])=>{if(typeof child==="object")walk(child);});
+   }else if(typeof node==="string"&&node.trim())found.push(node.trim());
+  };
+  walk(parsed);
+  if(found.length)text=[...new Set(found)].join(" · ");
+  else text="League news data is available; no concise headline was supplied.";
+ }catch(e){text=text.replace(/[{}\[\]"]/g," ").replace(/\s+/g," ").trim();}
+ text=text.replace(/\s+/g," ").trim();
+ return text.length>max?text.slice(0,max-1).trimEnd()+"…":text;
+}
 function trackedResearchDetails(x){
  const line=Number(x.line!==undefined&&x.line!==""?x.line:(x.target??x.researchTarget));
  const rows=Array.isArray(x.playerGameLogs)?x.playerGameLogs.slice(0,4):[];
  const hits=Number.isFinite(line)?rows.filter(row=>x.side==="UNDER"?Number(row.value)<line:Number(row.value)>line).length:null;
  const gameRows=rows.length?'<div class="tracked-game-grid">'+rows.map(row=>'<div class="tracked-game-cell"><b>'+safe(row.value)+'</b><span>'+safe(row.opponent||"Opponent n/a")+'</span><small>'+safe(row.date?new Date(row.date).toLocaleDateString([],{month:"short",day:"numeric"}):"Date n/a")+'</small></div>').join("")+'</div>':'<p class="meta">Last-four game log unavailable for this saved pick. New research will attach dated ESPN game logs.</p>';
- return '<div class="tracked-detail-copy"><p><b>Last '+rows.length+' games</b>'+(hits===null?"":" · "+hits+'/'+rows.length+" cleared the "+safe(x.side||"OVER")+" "+safe(line)+" line")+'</p>'+gameRows+'<p><b>Why it was selected</b><br>'+safe(x.notes||"No written rationale was saved.")+'</p><p><b>Availability</b>: '+safe(x.injuryStatus||"Not supplied")+' · <b>Data</b>: '+safe(x.source||"ESPN player game logs")+'</p>'+(x.matchupEvidence?'<p><b>Matchup context</b><br>'+safe(x.matchupEvidence)+'</p>':'')+(x.newsEvidence?'<p><b>Team news</b><br>'+safe(x.newsEvidence)+'</p>':'')+(x.searchEvidence?'<p><b>League research evidence</b><br>'+safe(x.searchEvidence)+'</p>':'')+(x.counterargument?'<p><b>What could go wrong</b><br>'+safe(x.counterargument)+'</p>':'')+'</div>';
+ return '<div class="tracked-detail-copy"><p><b>Last '+rows.length+' games</b>'+(hits===null?"":" · "+hits+'/'+rows.length+" cleared the "+safe(x.side||"OVER")+" "+safe(line)+" line")+'</p>'+gameRows+'<p><b>Why it was selected</b><br>'+safe(briefEvidence(x.notes,260)||"No written rationale was saved.")+'</p><p><b>Availability</b>: '+safe(x.injuryStatus||"Not supplied")+' · <b>Data</b>: '+safe(x.source||"ESPN player game logs")+'</p>'+(x.matchupEvidence?'<p><b>Matchup context</b><br>'+safe(briefEvidence(x.matchupEvidence,220))+'</p>':'')+(x.newsEvidence?'<p><b>Team news</b><br>'+safe(briefEvidence(x.newsEvidence,220))+'</p>':'')+(x.searchEvidence?'<p><b>League research evidence</b><br>'+safe(briefEvidence(x.searchEvidence,260))+'</p>':'')+(x.counterargument?'<p><b>What could go wrong</b><br>'+safe(briefEvidence(x.counterargument,200))+'</p>':'')+'</div>';
 }
 function trackedPickCard(x,compact=false){
- const line=x.line!==undefined&&x.line!==""?x.line:(x.researchTarget??x.target??"—");
+ const line=x.line!==undefined&&x.line!==""?x.line:(x.researchTarget??x.target??2);
  const photo=typeof x.playerPhoto==="string"&&x.playerPhoto.startsWith("https://")?safe(x.playerPhoto):"";
  const logo=typeof x.teamLogo==="string"&&x.teamLogo.startsWith("https://")?safe(x.teamLogo):"";
- const target=Number(x.target??x.line)||0,current=Number(x.currentStat)||0,pct=target>0?Math.min(100,current/target*100):0;
+ const rawTarget=Number(x.target??x.line),target=Number.isFinite(rawTarget)&&rawTarget>0?rawTarget:2,current=Number(x.currentStat)||0,pct=Math.max(0,Math.min(100,current/target*100));
  const finished=x.gameStatus==="completed"||x.gameStatus==="post";
- const hit=finished&&x.finalStatVerified&&x.result==="won",pushed=finished&&x.finalStatVerified&&x.result==="push";
- const badgeText=compact?"TOP PICK":finished?(x.finalStatVerified?(hit?"✓ HIT":pushed?"PUSH":"FINAL — MISSED"):"FINAL · STATS PENDING"):x.gameStatus==="live"?"LIVE":"TRACKING";
+ const verified=finished&&Boolean(x.finalStatVerified);
+ const under=String(x.side||"").toLowerCase()==="under";
+ const hit=verified&&(x.result==="won"||(Number.isFinite(Number(x.currentStat))&&(under?current<target:current>=target)));
+ const pushed=verified&&x.result==="push";
+ const missed=verified&&!hit&&!pushed;
+ const badgeText=compact?"TOP PICK":finished?(verified?(hit?"✓ HIT":pushed?"PUSH":"✕ DID NOT HIT"):"FINAL · STATS PENDING"):x.gameStatus==="live"?"LIVE":"TRACKING";
  const hero='<div class="tracked-player-hero" style="'+(logo?'--team-logo:url(&quot;'+logo+'&quot;)':'')+'">'+(photo?'<img src="'+photo+'" alt="'+safe(x.subject)+'" loading="lazy" onerror="this.style.display=\'none\'">':'<span class="tracked-player-fallback">🏀</span>')+'<div><b>'+safe(x.subject)+'</b><small>'+safe(x.teamName||x.matchup||"PLAYER PROP")+'</small></div></div>';
  const details=trackedResearchDetails(x);
- const progress=compact?'<p class="meta">ESPN research threshold · '+safe(x.sampleSize||x.playerGameLogs?.length||"")+' game sample · avg '+safe(x.recentGames?.length?(x.recentGames.reduce((sum,value)=>sum+Number(value||0),0)/x.recentGames.length).toFixed(1):"n/a")+'</p>':'<b class="tracked-progress">'+current+' / '+target+'</b><div class="live-meter"><span style="width:'+pct+'%"></span></div><p class="meta">'+(finished?(x.finalStatVerified?(hit?"Target reached — pick hit.":pushed?"Exact line — wager pushes.":"Final result did not reach the target."):"Waiting for ESPN final player statistics."):(x.gameStatus==="live"?"Live player progress · refreshed from ESPN":"Saved pick · waiting for game start"))+'</p>';
+ const progress=compact?'<p class="meta">ESPN research threshold · '+safe(x.sampleSize||x.playerGameLogs?.length||"")+' game sample · avg '+safe(x.recentGames?.length?(x.recentGames.reduce((sum,value)=>sum+Number(value||0),0)/x.recentGames.length).toFixed(1):"n/a")+'</p>':'<b class="tracked-progress">'+current+' / '+target+'</b><div class="live-meter"><span style="width:'+pct+'%"></span></div><p class="meta">'+(finished?(x.finalStatVerified?(hit?"Target reached — pick hit.":pushed?"Exact line — wager pushes.":"✕ Final result did not reach the target."):"Waiting for ESPN final player statistics."):(x.gameStatus==="live"?"Live player progress · refreshed from ESPN":"Saved pick · waiting for game start"))+'</p>';
  return '<article class="live-track-card tracked-pick-card">'+hero+'<div class="tracked-pick-main"><div class="itemtop"><b>'+safe(x.side||"OVER")+' '+safe(line)+' '+safe(x.market)+'</b><span class="badge '+(hit?"won":finished?"lost":"approved")+'">'+badgeText+'</span></div><p class="meta">'+safe(x.matchup||"")+'</p>'+progress+'</div><details class="tracked-breakdown"><summary>'+(compact?"Open full research & last 4 games":"View last 4 games & full reasoning")+'</summary>'+details+'</details></article>';
 }
 function render(){const r=data.research,settled=data.wagers.filter(w=>["won","lost","push"].includes(w.status)),wins=settled.filter(w=>w.status==="won").length,losses=settled.filter(w=>w.status==="lost").length,pushes=settled.filter(w=>w.status==="push").length,pnl=settled.reduce((n,w)=>n+(w.status==="won"?w.returnAmount-w.stake:w.status==="lost"?-w.stake:0),0);
