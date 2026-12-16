@@ -353,11 +353,29 @@ function renderFreeResearchPicks(data,game){
  const primaryPicks=Array.isArray(data.researchPicks)?data.researchPicks:[];
  const fallbackPicks=buildFreeResearchPicks(data,game);
  const candidates=[...primaryPicks,...fallbackPicks];
- const seenPlayers=new Set();
- const isStrong=pick=>{const available=pick.availability===undefined||pick.availability==="CLEAR";const projection=Number(pick.projection??pick.average);return Boolean(available&&pickPolicy&&pickPolicy.isConservativeCandidate({side:pick.side,line:pick.target,projection,hits:pick.hits,total:pick.total}));};
- const picks=candidates.filter(pick=>{
+ const seenPlayers=new Set(),now=Date.now(),observedAt=Date.parse(data.observedAt||data.fetchedAt||"");
+ const freshEvidence=Number.isFinite(observedAt)&&observedAt<=now+5*60*1000&&now-observedAt<=12*60*60*1000;
+ const completeCoverage=Boolean(data.coverage?.gameSummary&&data.coverage?.injuries&&data.researchSources?.espn?.available);
+ const injuryRows=collectInjuries(data.injuries);
+ const verifiedCandidates=candidates.map(pick=>{
   const playerKey=normalizePlayerName(pick.player);
-  if(!isStrong(pick)||!playerKey||seenPlayers.has(playerKey))return false;
+  const exact=(data.resolvedPlayers||[]).find(player=>player.status==="exact_match"&&normalizePlayerName(player.displayName||player.name)===playerKey);
+  const playerId=String(pick.playerId||exact?.id||"");
+  const rows=playerId?recentGameRows(data.playerGameLogs?.[playerId]||[]).slice(0,8):[];
+  const values=rows.map(row=>marketMetric(row.stats||{},pick.market,game.sport)).filter(value=>value!==null&&Number.isFinite(value));
+  const target=Number(pick.target),side=String(pick.side||"").toUpperCase();
+  const hits=values.filter(value=>side==="OVER"?value>target:value<target).length;
+  const average=values.length?values.reduce((sum,value)=>sum+value,0)/values.length:NaN;
+  const injury=injuryRows.find(item=>normalizePlayerName(item.name)===playerKey);
+  const injuryStatus=String(injury?.status||pick.injuryStatus||"");
+  const injuryFlag=/out|doubtful|questionable|day.to.day|inactive|injured|suspended|probable/i.test(injuryStatus);
+  const verified=Boolean(completeCoverage&&freshEvidence&&exact&&playerId&&values.length>=4&&Number.isFinite(target)&&target>=0&&(side==="OVER"||side==="UNDER")&&!injuryFlag&&(pick.availability===undefined||pick.availability==="CLEAR"));
+  return {...pick,playerId,average,projection:average,hits,total:values.length,values,source:"ESPN player game logs · exact athlete ID "+(playerId||"unmatched"),availability:verified?"CLEAR":"UNVERIFIED",injuryStatus:injuryStatus||"No red-flag status in current ESPN injury report",reason:values.length?("Verified ESPN sample: "+hits+"/"+values.length+" recent games cleared "+side+" "+target+"; average "+average.toFixed(1)+"."):pick.reason,traceableEvidence:verified};
+ });
+ const picks=verifiedCandidates.filter(pick=>{
+  const playerKey=normalizePlayerName(pick.player);
+  const strong=pick.traceableEvidence&&pickPolicy&&pickPolicy.isConservativeCandidate({side:pick.side,line:pick.target,projection:pick.average,hits:pick.hits,total:pick.total});
+  if(!strong||!playerKey||seenPlayers.has(playerKey))return false;
   seenPlayers.add(playerKey);return true;
  });
  // Only fully qualified candidates enter the recommendation board.
