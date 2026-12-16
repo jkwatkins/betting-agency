@@ -140,6 +140,8 @@ test("Frontend Bug Hunter: history links open focused screens instead of extendi
   await expect(page.locator("#performance")).toBeVisible();
   await expect(page.locator("#wagers")).toBeVisible();
   await expect(page.locator("#builder")).toBeVisible();
+  const sectionOrder = await page.locator("#research, #ledger, #performance, #wagers, #builder, #agents").evaluateAll(nodes => nodes.map(node => node.id));
+  expect(sectionOrder).toEqual(["research", "ledger", "performance", "wagers", "builder", "agents"]);
   await page.locator('[data-open-modal="history"]').click();
   await expect(page.locator("#agency-modal-title")).toHaveText("Prop History");
   await page.locator("[data-close-agency-modal]").click();
