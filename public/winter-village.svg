@@ -46,4 +46,5 @@
 <g fill="#17374b" stroke="#dce8ff" stroke-width="10" stroke-linejoin="round"><path d="M-30 820L70 520 170 820Z"/><path d="M-15 700L70 445 155 700Z"/><path d="M300 880L380 640 460 880Z"/><path d="M1320 900L1410 620 1500 900Z"/><path d="M1450 880L1520 660 1590 880Z"/></g>
 <path d="M0 830Q350 745 700 830T1400 820T1600 830V900H0Z" fill="#f8f6ff"/>
 <g fill="#fff" opacity=".9"><circle cx="150" cy="600" r="5"/><circle cx="320" cy="690" r="4"/><circle cx="560" cy="580" r="5"/><circle cx="700" cy="720" r="4"/><circle cx="930" cy="680" r="5"/><circle cx="1120" cy="740" r="4"/><circle cx="1300" cy="620" r="5"/><circle cx="1540" cy="560" r="4"/></g>
+<g text-anchor="middle" font-family="Georgia,serif" font-weight="bold" fill="#ffe09a" stroke="#492217" stroke-width="2" paint-order="stroke"><text x="1440" y="680" font-size="35">♛</text><text x="1440" y="720" font-size="25" font-style="italic">BETTING</text><text x="1440" y="750" font-size="25" font-style="italic">AGENCY</text></g>
 </svg>
