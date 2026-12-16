@@ -377,8 +377,11 @@ function renderFreeResearchPicks(data,game){
   const injuryStatus=String(injury?.status||pick.injuryStatus||"");
   const injuryFlag=/out|doubtful|questionable|day.to.day|inactive|injured|suspended/i.test(injuryStatus);
   const verified=Boolean(completeCoverage&&freshEvidence&&exact&&playerId&&values.length>=4&&Number.isFinite(target)&&target>=0&&(side==="OVER"||side==="UNDER")&&!injuryFlag&&(pick.availability===undefined||pick.availability==="CLEAR"));
-  const opponent=String(String(game.home?.id)===String(pick.teamId||"")?game.away?.name:game.home?.name||"");
-  const opponentAliases=[opponent,game.home?.abbreviation,game.away?.abbreviation].filter(Boolean).map(normalizePlayerName);
+  const matchedTeamId=String(pick.teamId||exact?.teamId||"");
+  const opposingTeam=String(String(game.home?.id)===matchedTeamId?game.away?.name:game.home?.name||"");
+  const opposingAbbreviation=String(String(game.home?.id)===matchedTeamId?game.away?.abbreviation:game.home?.abbreviation||"");
+  const opponent=opposingTeam;
+  const opponentAliases=[opposingTeam,opposingAbbreviation].filter(Boolean).map(normalizePlayerName);
   const matchupRows=allRows.map(row=>({...row,marketValue:marketMetric(row.stats||{},pick.market,game.sport)})).filter(row=>row.completed!==false&&row.marketValue!==null&&Number.isFinite(row.marketValue)&&opponentAliases.some(alias=>{const candidate=normalizePlayerName(row.opponent||row.opponentAbbreviation||"");return alias&&candidate&&(candidate.includes(alias)||alias.includes(candidate));})).slice(0,5);
   return {...pick,playerId,average,projection:average,hits,total:values.length,values,gameRows:rows.map(row=>({...row,marketValue:marketMetric(row.stats||{},pick.market,game.sport)})).filter(row=>row.marketValue!==null&&Number.isFinite(row.marketValue)),headToHeadRows:matchupRows,opponent,source:"ESPN player game logs · exact athlete ID "+(playerId||"unmatched"),availability:verified?"CLEAR":"UNVERIFIED",injuryStatus:injuryStatus||"No red-flag status in current ESPN injury report",reason:values.length?("Verified ESPN sample: "+hits+"/"+values.length+" recent games cleared "+side+" "+target+"; average "+average.toFixed(1)+"."):pick.reason,traceableEvidence:verified};
  });
