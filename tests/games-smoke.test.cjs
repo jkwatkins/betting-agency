@@ -167,8 +167,8 @@ test('recommendation cards swipe horizontally and remove review checklists and s
 });
 
 test('original Betting Agency layout stays intact while requested holiday and prop-history polish is present', () => {
-  assert.match(html, /LATEST MATCHUPS/);
-  assert.match(html, /\.latest-matchup-badge\{/);
+  assert.match(source, /NEXT NBA SLATE/);
+  assert.match(html, /data-open-modal="decisions"/);
   assert.match(html, /Prop History/);
   assert.match(html, /href="#performance"><span>🏆<\/span>Results/);
   assert.match(html, /View specialist roles · 30 checks/);
