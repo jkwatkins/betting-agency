@@ -204,6 +204,71 @@ test("Frontend Bug Hunter: game cards and top research picks use three-across sw
 
 
 
+
+test("Featured research stays expanded while swiping and league evidence shows headlines only", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => {
+    const game = {
+      id: "persistent-details-game", sport: "nba",
+      away: { name: "Washington Wizards" }, home: { name: "Boston Celtics" }
+    };
+    window.BettingAgency.setFeaturedSlate([game.id], "Test slate");
+    const gameRows = [
+      { date: "2026-12-15T00:00:00.000Z", opponent: "Miami Heat", value: 2 },
+      { date: "2026-12-13T00:00:00.000Z", opponent: "New York Knicks", value: 3 },
+      { date: "2026-12-11T00:00:00.000Z", opponent: "Toronto Raptors", value: 2 },
+      { date: "2026-12-09T00:00:00.000Z", opponent: "Chicago Bulls", value: 4 }
+    ];
+    const picks = ["Player One", "Player Two", "Player Three"].map((player, index) => ({
+      player, playerId: String(100 + index), market: "three pointers made",
+      side: "OVER", target: 0.5, average: 2.75, hits: 4, total: 4,
+      initialStatus: "unverified", gameRows, availability: "CLEAR",
+      reason: "Four dated game-log results support this research lean."
+    }));
+    window.BettingAgency.seedResearchPicks(picks, game, {
+      observedAt: new Date().toISOString(),
+      leagueNews: { articles: [{ headline: "NBA official injury report updated before tip-off" }] },
+      teamNews: {}
+    });
+  });
+  const cards = page.locator("#featured-research-list .tracked-pick-card");
+  await expect(cards).toHaveCount(3);
+  const first = cards.nth(0).locator("details.tracked-breakdown");
+  await first.locator("summary").click();
+  await expect(first).toHaveAttribute("open", "");
+  await expect(first).toContainText("NBA official injury report updated before tip-off");
+  await expect(first).not.toContainText("[object Object]");
+  const rail = page.locator("#featured-research-list");
+  await rail.evaluate(node => { node.scrollLeft = node.scrollWidth; });
+  await expect(cards.nth(1).locator("details.tracked-breakdown")).toHaveAttribute("open", "");
+  await expect(cards.nth(2).locator("details.tracked-breakdown")).toHaveAttribute("open", "");
+});
+
+test("Three winning top picks are counted as three separate recommendations, not one parlay", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("betting-agency-data-v1", JSON.stringify({
+      research: [], wagers: [],
+      recommendations: [{
+        id: "legacy-mobley-castle-wemby-2026-12-15",
+        subject: "Mobley · Castle · Wembanyama", market: "3-leg parlay",
+        side: "WIN", line: "+616", status: "won"
+      }],
+      audit: []
+    }));
+  });
+  await page.goto("/");
+  await page.locator('[data-open-modal="history"]').click();
+  const history = page.locator("#agency-modal-content");
+  await expect(history).toContainText("Evan Mobley");
+  await expect(history).toContainText("UNDER 15.5 Points");
+  await expect(history).toContainText("Stephon Castle");
+  await expect(history).toContainText("OVER 7.5 Assists");
+  await expect(history).toContainText("Victor Wembanyama");
+  await expect(history).toContainText("OVER 35+ Points");
+  await expect(history).not.toContainText("3-leg parlay");
+  await expect(history.locator(".item")).toHaveCount(7);
+});
+
 test("Research drawer shows real last-five opponent results and explains pick risks", async ({ page }) => {
   const startTime = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
   const logs = Array.from({ length: 10 }, (_, index) => ({
