@@ -281,9 +281,9 @@ test("Three winning top picks are counted as three separate recommendations, not
   await expect(history.locator(".item")).toHaveCount(7);
 });
 
-test("Research drawer shows real last-five opponent results and explains pick risks", async ({ page }) => {
+test("Game recommendations are restricted to verified open FanDuel props for the selected matchup", async ({ page }) => {
   const startTime = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
-  const logs = Array.from({ length: 10 }, (_, index) => ({
+  const logs = Array.from({ length: 5 }, (_, index) => ({
     date: new Date(Date.now() - (index + 1) * 3 * 24 * 60 * 60 * 1000).toISOString(),
     opponent: index % 2 === 0 ? "Washington Wizards" : "Miami Heat",
     completed: true,
@@ -292,37 +292,34 @@ test("Research drawer shows real last-five opponent results and explains pick ri
   const researchPacket = {
     observedAt: new Date().toISOString(),
     coverage: { gameSummary: true, injuries: true },
-    researchSources: {
-      espn: { available: true },
-      leagueNews: { available: true },
-      teamNews: { available: true }
-    },
-    researchPicks: [{
-      player: "Test Player", playerId: "123", teamId: "home",
-      market: "three pointers made", side: "OVER", target: 0.5,
-      average: 1.5, hits: 5, total: 5, values: [2, 1, 2, 1, 2],
-      availability: "CLEAR", reason: "Five recent verified games cleared the threshold."
-    }],
-    resolvedPlayers: [{ id: "123", status: "exact_match", displayName: "Test Player", teamId: "home" }],
+    researchSources: { espn: { available: true }, leagueNews: { available: true }, teamNews: { available: true } },
+    resolvedPlayers: [{ id: "123", query: "Test Player", status: "exact_match", displayName: "Test Player" }],
     autoRosterPlayers: [{ id: "123", displayName: "Test Player", teamId: "home" }],
     playerGameLogs: { "123": logs },
-    teamSchedules: {
-      home: { teamName: "Boston Celtics", games: [{ completed: true, opponent: "Washington Wizards" }] },
-      away: { teamName: "Washington Wizards", games: [{ completed: true, opponent: "Boston Celtics" }] }
-    },
+    teamSchedules: { home: { games: [{ completed: true, opponent: "Washington Wizards" }] }, away: { games: [{ completed: true, opponent: "Boston Celtics" }] } },
     injuries: []
   };
   await page.route("**/api/games**", route => route.fulfill({
     status: 200, contentType: "application/json",
-    body: JSON.stringify({
-      events: [{
-        id: "research-drawer-game", sport: "nba", league: "NBA",
-        status: "upcoming", startTime,
-        away: { id: "away", name: "Washington Wizards", abbreviation: "WAS" },
-        home: { id: "home", name: "Boston Celtics", abbreviation: "BOS" }
-      }],
-      errors: {}, observedAt: new Date().toISOString()
-    })
+    body: JSON.stringify({ events: [{
+      id: "research-drawer-game", sport: "nba", league: "NBA", status: "upcoming", startTime,
+      away: { id: "away", name: "Washington Wizards", abbreviation: "WAS" },
+      home: { id: "home", name: "Boston Celtics", abbreviation: "BOS" }
+    }], errors: {}, observedAt: new Date().toISOString() })
+  }));
+  await page.route("**/api/status", route => route.fulfill({
+    status: 200, contentType: "application/json", body: JSON.stringify({ provider: { configured: true } })
+  }));
+  await page.route("**/api/fanduel/events**", route => route.fulfill({
+    status: 200, contentType: "application/json",
+    body: JSON.stringify({ data: [{ event_id: "provider-event-1", name: "Washington Wizards at Boston Celtics", start_time: startTime, home_team: "Boston Celtics", away_team: "Washington Wizards" }] })
+  }));
+  await page.route("**/api/fanduel/props**", route => route.fulfill({
+    status: 200, contentType: "application/json",
+    body: JSON.stringify({ data: [{
+      event_id: "provider-event-1", player: "Test Player", stat: "three pointers made",
+      line: 0.5, over_american: -130, under_american: 100, status: "open"
+    }], source: "FanDuel API (independent third party)", fetchedAt: new Date().toISOString() })
   }));
   await page.route("**/api/research/game**", route => route.fulfill({
     status: 200, contentType: "application/json", body: JSON.stringify(researchPacket)
@@ -330,13 +327,12 @@ test("Research drawer shows real last-five opponent results and explains pick ri
   await page.goto("/");
   await page.locator('[data-game-tab="upcoming"]').click();
   await page.locator('[data-game-id="research-drawer-game"]').click();
-  const drawer = page.locator(".pick-research-details");
-  await expect(drawer).toBeVisible();
-  await drawer.locator("summary").click();
-  await expect(drawer).toContainText("LAST 5 HEAD-TO-HEAD GAMES VS Washington Wizards");
-  await expect(drawer).toContainText("WHAT COULD GO WRONG");
-  await expect(drawer).toContainText("RESEARCH THRESHOLD — NOT A LIVE BOOK QUOTE");
-  await expect(drawer).toContainText("2 Three Pointers Made");
+  const detail = page.locator("#game-detail");
+  await expect(detail).toContainText("Test Player");
+  await expect(detail).toContainText("FanDuel");
+  await expect(detail).toContainText("Line 0.5");
+  await expect(detail).toContainText("LEAN OVER");
+  await expect(detail).not.toContainText("RESEARCH THRESHOLD — NOT A LIVE BOOK QUOTE");
 });
 
 test("Frontend Bug Hunter: realistic multicolor Christmas bulb strings stay on both screen edges while scrolling", async ({ page }) => {
