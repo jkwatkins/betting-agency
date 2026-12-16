@@ -291,7 +291,16 @@ function renderFreeResearchPicks(data,game){
   if(!available||!strong||!playerKey||seenPlayers.has(playerKey))return false;
   seenPlayers.add(playerKey);return true;
  }).slice(0,3);
- state.currentPicks=picks.map(pick=>({...pick,playerId:(data.resolvedPlayers||[]).find(p=>p.status==="exact_match"&&normalizePlayerName(p.displayName)===normalizePlayerName(pick.player))?.id||null}));
+ state.currentPicks=picks.map(pick=>{
+  const rosterPlayer=(data.autoRosterPlayers||[]).find(player=>String(player.id)===String(pick.playerId||"")||normalizePlayerName(player.displayName||player.fullName||player.name||"")===normalizePlayerName(pick.player));
+  const playerId=String(pick.playerId||(data.resolvedPlayers||[]).find(p=>p.status==="exact_match"&&normalizePlayerName(p.displayName)===normalizePlayerName(pick.player))?.id||rosterPlayer?.id||"");
+  const teamId=String(pick.teamId||rosterPlayer?.teamId||"");
+  const team=(String(game.home?.id)===teamId?game.home:String(game.away?.id)===teamId?game.away:null)||{};
+  const gameRows=recentGameRows(data.playerGameLogs?.[playerId]||[]).map(row=>({date:row.date,opponent:row.opponent||row.opponentAbbreviation||"",value:marketMetric(row.stats||{},pick.market,game.sport)})).filter(row=>row.value!==null).slice(0,8);
+  const code=String(team.abbreviation||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+  const teamLogo=team.logo||team.logos?.[0]?.href||(code?"https://a.espncdn.com/i/teamlogos/"+(game.sport==="nba"?"nba":"nfl")+"/500/"+code+".png":"");
+  return {...pick,playerId:playerId||null,teamId:teamId||null,teamName:team.displayName||team.name||team.abbreviation||"",teamLogo,playerPhoto:playerId?"https://a.espncdn.com/i/headshots/"+(game.sport==="nba"?"nba":"nfl")+"/players/full/"+playerId+".png":"",gameRows};
+ });
  state.pickDecisions={};
  if(typeof window!=="undefined"&&window.BettingAgency?.seedResearchPicks)window.BettingAgency.seedResearchPicks(state.currentPicks,game,data);
  const sources=data.researchSources||{};
