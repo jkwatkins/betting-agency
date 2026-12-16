@@ -7,6 +7,7 @@ test("Regression Bug Hunter: core product areas are present", async ({ page }) =
   }
   await expect(page.locator("#backup")).toBeVisible();
   await expect(page.locator("#restore")).toBeVisible();
+  await page.locator(".specialist-roles summary").click();
   await expect(page.locator("#agent-list")).toBeVisible();
   await expect(page.locator("#agent-list")).toContainText("Competitor Prop Researcher");
   await expect(page.locator("#agent-list")).toContainText("Frontend Bug Hunter");
