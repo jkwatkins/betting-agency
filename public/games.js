@@ -296,8 +296,8 @@ function buildFreeResearchPicks(data,game){
    const stability=1/(1+Math.sqrt(variance));
    const trend=Math.abs(recentAverage-olderAverage);
    const score=(hits/values.length)*3+stability+Math.min(trend/Math.max(average,1),1);
-   if(pickPolicy&&!pickPolicy.isConservativeCandidate({side,line:target,projection:average,hits,total:values.length}))continue;
-   candidates.push({player:player.displayName,market,side,target,average,projection:average,values,hits,total:values.length,score,trend});
+   const clearsConservativeGate=Boolean(pickPolicy&&pickPolicy.isConservativeCandidate({side,line:target,projection:average,hits,total:values.length}));
+   candidates.push({player:player.displayName,market,side,target,average,projection:average,hits,total:values.length,score,trend,clearsConservativeGate});
   }
  }
  candidates.sort((a,b)=>b.score-a.score);
