@@ -172,7 +172,7 @@ test('original Betting Agency layout stays intact while requested holiday and pr
   assert.match(html, /holidayLights\.className="holiday-side-lights"/);
   assert.match(html, /\.holiday-side-lights:before/);
   assert.match(html, /LATEST MATCHUPS/);
-  assert.match(html, /class="latest-matchup-badge"/);
+  assert.match(html, /\.latest-matchup-badge\{/);
   assert.match(html, /Prop History/);
   assert.match(html, /href="#performance"><span>🏆<\/span>Results/);
   assert.match(html, /View specialist roles · 30 checks/);
