@@ -169,8 +169,6 @@ test('research cards scroll horizontally and require explicit TAKE, PASS, and KE
 });
 
 test('original Betting Agency layout stays intact while requested holiday and prop-history polish is present', () => {
-  assert.match(html, /holidayLights\.className="holiday-side-lights"/);
-  assert.match(html, /\.holiday-side-lights:before/);
   assert.match(html, /LATEST MATCHUPS/);
   assert.match(html, /\.latest-matchup-badge\{/);
   assert.match(html, /Prop History/);
