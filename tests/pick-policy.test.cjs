@@ -20,6 +20,14 @@ test('preferred odds are limited to -120 through -150', () => {
   assert.equal(policy.isPreferredPrice(null), false);
 });
 
+
+test('American odds parser handles Unicode minus signs and rejects invalid prices', () => {
+  assert.equal(policy.parseAmericanOdds('−150'), -150);
+  assert.equal(policy.parseAmericanOdds('-120'), -120);
+  assert.equal(policy.parseAmericanOdds('even'), null);
+  assert.equal(policy.parseAmericanOdds('0'), null);
+});
+
 test('projection gate rejects an over line above the projection', () => {
   assert.equal(policy.isConservativeCandidate({
     side: 'OVER', line: 35, projection: 30, hits: 4, total: 5
