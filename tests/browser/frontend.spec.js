@@ -62,17 +62,18 @@ test("Frontend Bug Hunter: theme toggle stays fully on-screen on narrow phones",
   }
 });
 
-test("Frontend Bug Hunter: visible theme button switches themes and persists after reload", async ({ page }) => {
+test("Frontend Bug Hunter: Christmas theme is the default and theme choice persists after reload", async ({ page }) => {
   await page.goto("/");
   const theme = page.locator("#themeToggle");
   await expect(theme).toBeVisible();
-  await expect(theme).toContainText("Winter Village");
-  await theme.click();
-  await expect(page.locator("body")).toHaveAttribute("data-theme", "christmas");
-  await expect(theme).toContainText("Purple & Gold");
-  await page.reload();
   await expect(page.locator("body")).toHaveAttribute("data-theme", "christmas");
   await expect(theme).toContainText("Purple & Gold");
   await theme.click();
   await expect(page.locator("body")).toHaveAttribute("data-theme", "classic");
+  await expect(theme).toContainText("Winter Village");
+  await page.reload();
+  await expect(page.locator("body")).toHaveAttribute("data-theme", "classic");
+  await expect(theme).toContainText("Winter Village");
+  await theme.click();
+  await expect(page.locator("body")).toHaveAttribute("data-theme", "christmas");
 });
