@@ -21,8 +21,9 @@ function nextUpcomingNBAGames(){
  const now=Date.now();
  const upcoming=state.events.filter(game=>game.sport==="nba"&&game.status==="upcoming"&&game.startTime&&Date.parse(game.startTime)>now).sort((a,b)=>Date.parse(a.startTime)-Date.parse(b.startTime));
  if(!upcoming.length)return [];
- const nextDay=easternParts(upcoming[0].startTime).dateKey;
- return upcoming.filter(game=>easternParts(game.startTime).dateKey===nextDay);
+ const nextStart=Date.parse(upcoming[0].startTime);
+ // Research only the next tip-off window. Games scheduled later that day wait their turn.
+ return upcoming.filter(game=>Date.parse(game.startTime)===nextStart);
 }
 async function refreshFeaturedSlateResearch(){
  const games=nextUpcomingNBAGames();
