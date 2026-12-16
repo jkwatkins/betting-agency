@@ -159,7 +159,10 @@ test('only the top three qualified recommendations are queued; weak candidates a
 test('recommendation cards swipe horizontally and remove review checklists and status bubbles', () => {
   assert.match(html, /data-open-modal="research"/);
   assert.match(html, /Full Research Log/);
-  assert.match(html, /research-picks\{display:flex/);
+  assert.match(html, /#performance #recommendation-list,#performance #audit-list\{display:none/);
+  assert.match(html, /featured-research-list \.tracked-pick-card\{flex:0 0 min\(360px,88vw\)/);
+  assert.doesNotMatch(html, /No prop cleared the research filter for tomorrow/);
+  assert.match(html, /featured-research-list\{display:flex/);
   assert.match(html, /scroll-snap-type:x mandatory/);
   assert.match(html, /\(compact\?"":'<span class="badge/);
   assert.match(source, /data-pick-action="take"/);
@@ -173,6 +176,7 @@ test('original Betting Agency layout stays intact while requested holiday and pr
   assert.match(html, /href="#performance"><span>🏆<\/span>Results/);
   assert.match(html, /View specialist roles · 30 checks/);
   assert.match(html, /research-log-row/);
+  assert.match(html, /NEXT NBA SLATE/);
   assert.match(html, /Full Research Log/);
   assert.match(html, /take_selected:"SELECTED"/);
   assert.match(html, /item\.line\?\?item\.researchTarget\?\?item\.target/);
