@@ -166,7 +166,8 @@ test('top recommendations populate the pick board and command center follows rec
   assert.ok(html.indexOf('id="performance"') < html.indexOf('id="dashboard"'));
   assert.ok(html.indexOf('id="dashboard"') < html.indexOf('id="picks"'));
   assert.ok(html.indexOf('id="agents"') < html.indexOf('id="feed"'));
-  assert.ok(html.indexOf('VERIFY FIRST') >= 0);
-  assert.ok(html.indexOf('BET SECOND') >= 0);
+  assert.ok(html.indexOf('BETTING') >= 0 && html.indexOf('AGENCY') >= 0);
+  assert.ok(html.indexOf('ESPN LIVE') >= 0);
+  assert.ok(html.indexOf('village-nav') >= 0);
   assert.ok(source.includes("/api/live/player-stats"));
 });
