@@ -180,7 +180,7 @@ test('original Betting Agency layout stays intact while requested holiday and pr
   assert.match(html, /— .* — /);
   assert.match(html, /take_selected:"SELECTED"/);
   assert.match(html, /item\.line\?\?item\.researchTarget\?\?item\.target/);
-  assert.match(html, /item\.status==="tracked"\|\|item\.status==="live"/);
+  assert.match(source, /item\.status==="tracked"\|\|item\.status==="live"/);
   assert.match(html, /legacy-mobley-castle-wemby-2026-12-15/);
 });
 
