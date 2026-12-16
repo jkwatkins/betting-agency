@@ -67,6 +67,14 @@ test("Frontend Bug Hunter: Christmas theme is the default and theme choice persi
   const theme = page.locator("#themeToggle");
   await expect(theme).toBeVisible();
   await expect(page.locator("body")).toHaveAttribute("data-theme", "christmas");
+  const holidayMotion = await page.evaluate(() => ({
+    leftAnimation: getComputedStyle(document.body, "::before").animationName,
+    rightAnimation: getComputedStyle(document.body, "::after").animationName,
+    navString: getComputedStyle(document.querySelector(".storybook-bottom-nav"), "::before").content
+  }));
+  expect(holidayMotion.leftAnimation).toBe("holiday-light-drift");
+  expect(holidayMotion.rightAnimation).toBe("holiday-light-drift");
+  expect(holidayMotion.navString).not.toBe("none");
   await expect(theme).toContainText("Purple & Gold");
   await theme.click();
   await expect(page.locator("body")).toHaveAttribute("data-theme", "classic");
