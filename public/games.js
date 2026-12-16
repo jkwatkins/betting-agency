@@ -48,8 +48,8 @@ async function refreshFeaturedSlateResearch(){
    renderFreeResearchPicks(packet,game);
   }catch(error){errors.push(game.away.name+" at "+game.home.name+": "+String(error.message||error));}
  }
- if(errors.length&&target&&!document.querySelector("#featured-research-list .tracked-pick-card")){
-  target.innerHTML='<div class="panel muted">The upcoming slate is selected, but ESPN player research did not finish: '+esc(errors.join(" · "))+'</div>';
+ if(target&&!document.querySelector("#featured-research-list .tracked-pick-card")){
+  target.innerHTML=errors.length?'<div class="panel muted">The upcoming slate is selected, but ESPN player research did not finish: '+esc(errors.join(" · "))+'</div>':'<div class="panel muted">Research completed for tomorrow’s 7:00 PM ET games. No player prop cleared the conservative filter, so no pick was invented or carried over from an older matchup.</div>';
  }
  state.researchedSlate=errors.length===games.length?null:targetKey;
  state.researchingSlate=null;
