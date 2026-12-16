@@ -33,12 +33,12 @@ async function refreshFeaturedSlateResearch(){
  if(typeof window!=="undefined"&&window.BettingAgency?.setFeaturedSlate)window.BettingAgency.setFeaturedSlate(games.map(game=>game.id),label);
  const target=document.getElementById("featured-research-list");
  if(!games.length){
-  if(target)target.innerHTML='<div class="panel muted">'+(state.scheduleErrors.nba?"ESPN’s NBA schedule is temporarily unavailable. The research board is cleared rather than showing yesterday’s picks.":"No NBA games are scheduled for 7:00 PM ET tomorrow.")+'</div>';
+  if(target)target.innerHTML='<div class="panel muted">'+(state.scheduleErrors.nba?"ESPN’s NBA schedule is temporarily unavailable. The research board is cleared rather than showing yesterday’s picks.":"No upcoming NBA games are currently scheduled.")+'</div>';
   state.researchedSlate=state.scheduleErrors.nba?null:targetKey;
   return;
  }
  state.researchingSlate=targetKey;
- if(target)target.innerHTML='<div class="panel muted">Researching '+games.length+' verified 7:00 PM ET NBA matchups. Old-game picks are hidden while the new slate is analyzed.</div>';
+ if(target)target.innerHTML='<div class="panel muted">Researching '+games.length+' games in the next scheduled NBA slate. Old-game picks are hidden while the new slate is analyzed.</div>';
  const errors=[];
  for(const game of games){
   try{
@@ -47,7 +47,7 @@ async function refreshFeaturedSlateResearch(){
   }catch(error){errors.push(game.away.name+" at "+game.home.name+": "+String(error.message||error));}
  }
  if(target&&!document.querySelector("#featured-research-list .tracked-pick-card")){
-  target.innerHTML=errors.length?'<div class="panel muted">The upcoming slate is selected, but ESPN player research did not finish: '+esc(errors.join(" · "))+'</div>':'<div class="panel muted">Research completed for the next scheduled NBA games. No player prop cleared the conservative filter, so no pick was invented or carried over from an older matchup.</div>';
+  target.innerHTML=errors.length?'<div class="panel muted">The upcoming slate is selected, but ESPN player research did not finish: '+esc(errors.join(" · "))+'</div>':'<div class="panel muted">Research completed for the next scheduled NBA games. No player prop cleared the conservative filter, so no weak or stale pick was carried over.</div>';
  }
  state.researchedSlate=errors.length===games.length?null:targetKey;
  state.researchingSlate=null;
