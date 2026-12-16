@@ -73,7 +73,7 @@ test("Frontend Bug Hunter: visible theme button switches themes and persists aft
   await page.reload();
   await expect(page.locator("body")).toHaveAttribute("data-theme", "christmas");
   await expect(theme).toContainText(/Purple\s*&\s*Gold/);
-  await theme.click();
+  await page.locator("[data-theme-classic]").click();
   await expect(page.locator("body")).toHaveAttribute("data-theme", "classic");
 });
 
