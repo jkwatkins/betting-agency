@@ -218,7 +218,7 @@ test('tracked prop settlement uses the stored sportsbook line and strict OVER/UN
 });
 
 
-test('preferred American odds match the user's -120 to -150 range', () => {
+test("preferred American odds match the -120 to -150 range", () => {
   const policySource = fs.readFileSync(path.join(__dirname, '..', 'public', 'pick-policy.js'), 'utf8');
   const sandbox = {};
   vm.runInNewContext(policySource, sandbox, { filename: 'public/pick-policy.js' });
