@@ -210,7 +210,7 @@ test("Research drawer shows real last-five opponent results and explains pick ri
     date: new Date(Date.now() - (index + 1) * 3 * 24 * 60 * 60 * 1000).toISOString(),
     opponent: index % 2 === 0 ? "Washington Wizards" : "Miami Heat",
     completed: true,
-    stats: { threePointersMade: index % 2 === 0 ? 2 : 1 }
+    stats: { threePointersMade: 2 }
   }));
   const researchPacket = {
     observedAt: new Date().toISOString(),
