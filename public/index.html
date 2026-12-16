@@ -449,6 +449,15 @@ data.recommendations.push({...record,book:"Not recorded",odds:"Not recorded",set
 data.audit.push({id:"audit-"+item.id,at:item.settledAt,type:"recommendation",recordId:item.id,action:"Imported user-confirmed result",from:"not tracked",to:item.status,note});
 }
 }
+// Existing tracked research is already recorded in this browser. Normalize its recommendation labels without overwriting real sportsbook details.
+for(const tracked of data.research.filter(item=>["tracked","live","settled"].includes(item.status))){
+ const record=data.recommendations.find(item=>item.researchId===tracked.id);
+ if(record){
+  record.recordingStatus="Recorded";
+  if(!record.book||record.book==="Not recorded")record.book="Recorded in Betting Agency";
+  if(!record.odds||record.odds==="Not recorded")record.odds="Not supplied";
+ }
+}
 const mccaffreyRecord=data.recommendations.find(item=>item.id==="legacy-mccaffrey-2026-12-13");
 if(mccaffreyRecord){mccaffreyRecord.odds="-158";mccaffreyRecord.market="Receptions";mccaffreyRecord.side="Over";mccaffreyRecord.line="3.5";}
 if(!data.audit.some(item=>item.id==="audit-mccaffrey-review-2026-12-14"))data.audit.push({id:"audit-mccaffrey-review-2026-12-14",at:"2026-12-14T12:00:00.000Z",type:"recommendation",recordId:"legacy-mccaffrey-2026-12-13",action:"Post-loss research review",from:"prior recommendation rationale",to:"stricter review required",note:"Earlier write-up leaned on season hit rate and prior head-to-head evidence while also noting two recent 2-catch games and a -158 price. Recent opportunity and price risk must carry more weight; season averages or one prior matchup cannot clear a prop by themselves."});
