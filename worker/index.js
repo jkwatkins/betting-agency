@@ -970,15 +970,22 @@ async function research(request) {
       const meetings = schedules.flatMap(team=>(team.games||[]).map(game=>({ ...game, ownTeamId:team.teamId, ownTeamName:team.teamName, ownTeamLogo:team.teamLogo, ownTeamAbbreviation:team.teamAbbreviation })))
         .filter(game=>(String(game.opponentId||"")===String(teamIds[1])||(opponentName&&normalizePersonName(game.opponent)===normalizePersonName(opponentName)))&&game.completed&&game.outcome&&game.date)
         .sort((a,b)=>Date.parse(b.date)-Date.parse(a.date));
+      const matchupTeams = data.gameSummary?.header?.competitions?.[0]?.competitors || [];
+      const matchupTeamInfo = new Map(matchupTeams.map(item=>[String(item.team?.id||""),item.team||{}]));
+      const teamInfo = id=>matchupTeamInfo.get(String(id||""))||{};
       const lastFive = meetings.slice(0,5).map(game=>{
         const won = game.outcome === "W", tied = game.outcome === "T";
+        const winnerId = tied ? null : won ? game.ownTeamId : game.opponentId;
+        const scheduleLogo = tied ? null : won ? game.ownTeamLogo : game.opponentLogo;
+        const scheduleAbbreviation = tied ? null : won ? game.ownTeamAbbreviation : game.opponentAbbreviation;
+        const matchupWinner = teamInfo(winnerId);
         return {
           date:game.date,outcome:game.outcome,ownScore:game.ownScore,opponentScore:game.opponentScore,
           ownTeamName:game.ownTeamName,ownTeamId:game.ownTeamId,opponentName:game.opponent,opponentId:game.opponentId,
           winnerName:tied?"Tie":won?game.ownTeamName:game.opponent,
-          winnerTeamId:tied?null:won?game.ownTeamId:game.opponentId,
-          winnerAbbreviation:tied?null:won?game.ownTeamAbbreviation:game.opponentAbbreviation,
-          winnerLogo:tied?null:won?game.ownTeamLogo:game.opponentLogo
+          winnerTeamId:winnerId,
+          winnerAbbreviation:scheduleAbbreviation||matchupWinner.abbreviation||null,
+          winnerLogo:scheduleLogo||matchupWinner.logo||matchupWinner.logos?.[0]?.href||null
         };
       });
       if (!historicalHeadToHead?.available && meetings.length) {
