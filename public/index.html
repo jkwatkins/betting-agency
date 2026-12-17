@@ -355,6 +355,15 @@ body[data-theme="christmas"] .panel,body[data-theme="christmas"] .game-card,body
 @media(max-width:520px){.tracked-detail-copy{font-size:11px}.tracked-detail-copy p{margin:7px 0}.tracked-game-cell b{font-size:17px}}
 /* Site-wide status badges are text-only; keep their color labels without filled circles. */
 .badge{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:0!important}
+
+/* Live game card clock and leader marker */
+.game-live-clock{display:block;margin-top:4px;color:var(--text);font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.game-card .vs{display:flex;align-items:center;justify-content:center;min-width:44px}
+.game-leader-logo{display:grid;justify-items:center;gap:2px}
+.game-leader-logo img{display:block;width:42px;height:42px;object-fit:contain;padding:4px;border:1px solid var(--gold);border-radius:5px;background:#1b1428}
+.game-leader-logo small{font-size:7px;font-weight:900;color:var(--gold);letter-spacing:.08em}
+.game-leader-label{font-size:8px;font-weight:900;color:var(--gold);text-align:center;line-height:1.2}
+@media(max-width:420px){.game-card .vs{min-width:38px}.game-leader-logo img{width:36px;height:36px}}
 </style></head>
 <body>
 <main><header class="ops-header"><div class="ops-brand"><span class="ops-mark">♛</span><span><b>BETTING <i>AGENCY</i></b><small>TRACK · ANALYZE · WIN</small></span></div><div class="ops-header-right"><span class="verify-header"><span class="verify-icon">✓</span><span>VERIFY FIRST</span><i class="verify-divider"></i><b>BET SECOND</b></span><span class="ops-live"><i></i> ESPN LIVE DATA</span><button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to Winter Village theme">❄ Winter Village Theme</button></div></header>
