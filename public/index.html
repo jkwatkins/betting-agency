@@ -353,6 +353,8 @@ body[data-theme="christmas"] .panel,body[data-theme="christmas"] .game-card,body
 .tracked-game-cell span,.tracked-game-cell small{max-width:100%;overflow-wrap:anywhere;word-break:break-word}
 .tracked-breakdown[open]{overflow:hidden}
 @media(max-width:520px){.tracked-detail-copy{font-size:11px}.tracked-detail-copy p{margin:7px 0}.tracked-game-cell b{font-size:17px}}
+/* Site-wide status badges are text-only; keep their color labels without filled circles. */
+.badge{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:0!important}
 </style></head>
 <body>
 <main><header class="ops-header"><div class="ops-brand"><span class="ops-mark">♛</span><span><b>BETTING <i>AGENCY</i></b><small>TRACK · ANALYZE · WIN</small></span></div><div class="ops-header-right"><span class="verify-header"><span class="verify-icon">✓</span><span>VERIFY FIRST</span><i class="verify-divider"></i><b>BET SECOND</b></span><span class="ops-live"><i></i> ESPN LIVE DATA</span><button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to Winter Village theme">❄ Winter Village Theme</button></div></header>
