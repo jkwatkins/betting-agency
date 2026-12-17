@@ -567,7 +567,7 @@ test("NBA automatic roster scan builds player logs from free ESPN completed-game
     const value = String(url);
     if (value.includes("/summary?event=")) {
       const eventId = new URL(value).searchParams.get("event");
-      if (eventId === "993") return new Response(JSON.stringify({ header: { id: "993", season: { year: 2026 }, competitions: [{ competitors: [{ team: { id: "1", displayName: "Atlanta Hawks" } }, { team: { id: "2", displayName: "Boston Celtics" } }] }] } }), { status: 200 });
+      if (eventId === "993") return new Response(JSON.stringify({ header: { id: "993", season: { year: 2026 }, competitions: [{ competitors: [{ team: { id: "1", displayName: "Atlanta Hawks", abbreviation: "ATL", logo: "https://a.espncdn.com/atl.png" } }, { team: { id: "2", displayName: "Boston Celtics", abbreviation: "BOS", logo: "https://a.espncdn.com/bos.png" } }] }] } }), { status: 200 });
       requestedBoxscores.push(eventId);
       const teamId = eventId.startsWith("a") ? "1" : "2";
       const index = Number(eventId.slice(1))-1;
@@ -629,6 +629,8 @@ test("historical H2H falls back to completed ESPN season schedules when the seri
     assert.ok(requested.some(url=>url.includes("/teams/1/schedule?season=2024")),requested.join("\n"));
     assert.equal(body.headToHead.summary, "1-1", JSON.stringify(body.headToHead));
     assert.equal(body.headToHead.games, 2);
+    assert.equal(body.headToHead.lastFive[0].winnerName, "Atlanta Hawks");
+    assert.equal(body.headToHead.lastFive[0].winnerLogo, "https://a.espncdn.com/atl.png");
     assert.equal(body.headToHead.scope, "last20");
   } finally { globalThis.fetch = originalFetch; }
 });
