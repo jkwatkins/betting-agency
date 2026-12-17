@@ -949,7 +949,7 @@ async function research(request) {
   if (teamIds.length === 2) {
     const cacheKey = sport + ":" + teamIds[0] + ":" + teamIds[1];
     const cachedHistory = historicalHeadToHeadCache.get(cacheKey);
-    if (cachedHistory && Date.now()-cachedHistory.at < HISTORICAL_H2H_CACHE_MS && Array.isArray(cachedHistory.body.lastFive)) {
+    if (cachedHistory && Date.now()-cachedHistory.at < HISTORICAL_H2H_CACHE_MS && cachedHistory.body.available === true && Array.isArray(cachedHistory.body.lastFive)) {
       historicalHeadToHead = { ...historicalHeadToHead, ...cachedHistory.body };
     } else {
       const headerYear = Number(data.gameSummary?.header?.season?.year);
