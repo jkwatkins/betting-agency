@@ -417,6 +417,11 @@ function normalizeTeamSchedule(payload, teamId) {
       opponent: opponent?.team?.displayName || opponent?.team?.name || opponent?.team?.abbreviation || null,
       opponentId: opponent?.team?.id ? String(opponent.team.id) : null,
       opponentAbbreviation: opponent?.team?.abbreviation || null,
+      opponentLogo: opponent?.team?.logo || opponent?.team?.logos?.[0]?.href || null,
+      ownTeamId: String(team.id || teamId),
+      ownTeamName: team.displayName || team.name || team.abbreviation || "Team " + teamId,
+      ownTeamAbbreviation: team.abbreviation || null,
+      ownTeamLogo: team.logo || team.logos?.[0]?.href || null,
       ownScore: ownScore === null ? null : String(ownScore),
       opponentScore: opponentScore === null ? null : String(opponentScore),
       completed,
@@ -941,11 +946,11 @@ async function research(request) {
     return { available: true, summary: rawSummary || (wins+"-"+losses+(ties===null?"":"-"+ties)), wins, losses, ties, source: "ESPN historical team-series endpoint", scope: "series" };
   }
   let historicalHeadToHead = readSeriesRecord(headToHeadPayload);
-  if (!historicalHeadToHead?.available && teamIds.length === 2) {
+  if (teamIds.length === 2) {
     const cacheKey = sport + ":" + teamIds[0] + ":" + teamIds[1];
     const cachedHistory = historicalHeadToHeadCache.get(cacheKey);
-    if (cachedHistory && Date.now()-cachedHistory.at < HISTORICAL_H2H_CACHE_MS) {
-      historicalHeadToHead = cachedHistory.body;
+    if (cachedHistory && Date.now()-cachedHistory.at < HISTORICAL_H2H_CACHE_MS && Array.isArray(cachedHistory.body.lastFive)) {
+      historicalHeadToHead = { ...historicalHeadToHead, ...cachedHistory.body };
     } else {
       const headerYear = Number(data.gameSummary?.header?.season?.year);
       const eventDate = data.gameSummary?.header?.competitions?.[0]?.date || new Date().toISOString();
@@ -962,28 +967,35 @@ async function research(request) {
       const schedules = [teamSchedules[teamIds[0]],...historyResults.filter(row=>row[1]).map(row=>normalizeTeamSchedule(row[1],teamIds[0]))].filter(Boolean);
       const opponentName = teamSchedules[teamIds[1]]?.teamName ||
         data.gameSummary?.header?.competitions?.[0]?.competitors?.find(item=>String(item.team?.id)===String(teamIds[1]))?.team?.displayName || "";
-      let wins=0,losses=0,ties=0,gamesCount=0;
-      for (const team of schedules) for (const game of team.games||[]) {
-        const sameOpponent = String(game.opponentId||"")===String(teamIds[1]) ||
-          (opponentName && normalizePersonName(game.opponent)===normalizePersonName(opponentName));
-        if (!sameOpponent || !game.completed || !game.outcome) continue;
-        gamesCount++;
-        if (game.outcome==="W") wins++; else if (game.outcome==="L") losses++; else if (game.outcome==="T") ties++;
-      }
-      if (gamesCount) {
-        const firstYear=Math.min(...schedules.flatMap(team=>(team.games||[]).filter(game=>String(game.opponentId||"")===String(teamIds[1])||normalizePersonName(game.opponent)===normalizePersonName(opponentName)).map(game=>new Date(game.date).getUTCFullYear()).filter(Number.isFinite)));
-        historicalHeadToHead = {
-          available:true,wins,losses,ties,
-          summary:wins+"-"+losses+(ties?"-"+ties:""),
-          games:gamesCount,scope:returnedHistorySeasons>0?"last20":"currentSeason",
+      const meetings = schedules.flatMap(team=>(team.games||[]).map(game=>({ ...game, ownTeamId:team.teamId, ownTeamName:team.teamName, ownTeamLogo:team.teamLogo, ownTeamAbbreviation:team.teamAbbreviation })))
+        .filter(game=>(String(game.opponentId||"")===String(teamIds[1])||(opponentName&&normalizePersonName(game.opponent)===normalizePersonName(opponentName)))&&game.completed&&game.outcome&&game.date)
+        .sort((a,b)=>Date.parse(b.date)-Date.parse(a.date));
+      const lastFive = meetings.slice(0,5).map(game=>{
+        const won = game.outcome === "W", tied = game.outcome === "T";
+        return {
+          date:game.date,outcome:game.outcome,ownScore:game.ownScore,opponentScore:game.opponentScore,
+          ownTeamName:game.ownTeamName,ownTeamId:game.ownTeamId,opponentName:game.opponent,opponentId:game.opponentId,
+          winnerName:tied?"Tie":won?game.ownTeamName:game.opponent,
+          winnerTeamId:tied?null:won?game.ownTeamId:game.opponentId,
+          winnerAbbreviation:tied?null:won?game.ownTeamAbbreviation:game.opponentAbbreviation,
+          winnerLogo:tied?null:won?game.ownTeamLogo:game.opponentLogo
+        };
+      });
+      if (!historicalHeadToHead?.available && meetings.length) {
+        const wins=meetings.filter(game=>game.outcome==="W").length,losses=meetings.filter(game=>game.outcome==="L").length,ties=meetings.filter(game=>game.outcome==="T").length;
+        const firstYear=Math.min(...meetings.map(game=>new Date(game.date).getUTCFullYear()).filter(Number.isFinite));
+        historicalHeadToHead={
+          available:true,wins,losses,ties,summary:wins+"-"+losses+(ties?"-"+ties:""),
+          games:meetings.length,scope:returnedHistorySeasons>0?"last20":"currentSeason",
           period:(Number.isFinite(firstYear)?firstYear:seasonYear)+"–"+seasonYear,
           source:returnedHistorySeasons>0?"ESPN completed team schedules · 20-season matchup history":"ESPN current-season completed team schedule",
           note:returnedHistorySeasons>0?"Computed from ESPN completed schedule results for the last 20 seasons; this is not an all-time franchise total.":"Only current-season schedule data was available; this is not an all-time franchise total."
         };
-        if(returnedHistorySeasons>0)historicalHeadToHeadCache.set(cacheKey,{at:Date.now(),body:historicalHeadToHead});
-      } else {
-        historicalHeadToHead = {available:false,source:"ESPN historical team schedules",note:"No completed meetings were returned in the 20-season schedule window."};
       }
+      historicalHeadToHead = historicalHeadToHead?.available
+        ? { ...historicalHeadToHead, lastFive }
+        : { available:false,source:"ESPN historical team schedules",lastFive,note:"No completed meetings were returned in the 20-season schedule window." };
+      if(returnedHistorySeasons>0)historicalHeadToHeadCache.set(cacheKey,{at:Date.now(),body:historicalHeadToHead});
     }
   }
   const body = {
