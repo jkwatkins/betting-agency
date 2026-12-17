@@ -508,6 +508,7 @@ test("historical ESPN head-to-head series is requested and returned with the gam
     assert.ok(requested.some(url => url.includes("/teams/1/series/vs-opponent/2")));
     assert.equal(body.headToHead.available, true);
     assert.equal(body.headToHead.summary, "34-28-1");
+    assert.ok(Array.isArray(body.headToHead.lastFive));
     assert.equal(body.coverage.historicalHeadToHeadAvailable, true);
   } finally { globalThis.fetch = originalFetch; }
 });
