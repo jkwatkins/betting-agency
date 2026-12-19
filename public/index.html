@@ -648,6 +648,7 @@ footer{border-color:#2c2531!important}
 /* Keep the matchup rail horizontally swipeable, with three full cards visible on desktop. */
 .game-grid{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;gap:9px!important;overflow-x:auto!important;overflow-y:hidden!important;scroll-snap-type:x mandatory!important;padding-bottom:14px!important}
 .game-grid .game-card{flex:0 0 calc((100% - 18px)/3)!important;width:auto!important;scroll-snap-align:start!important}
+.game-grid::after{content:"";flex:0 0 18px!important;min-width:18px!important}
 @media(max-width:850px){.game-grid .game-card{flex-basis:calc((100% - 9px)/2)!important}}
 @media(max-width:600px){.game-grid .game-card{flex-basis:min(78vw,300px)!important}}
 
