@@ -549,7 +549,7 @@ function renderRecommendations(rows,game,researchData){
  const passCount=reviewed.length-candidates.length;
  target.innerHTML=(cards||'<div class="panel muted"><b>NO PROP CLEARED THE RESEARCH FILTER.</b><p>No prop currently meets the identity, availability, recent-sample, projection, and -120 to -150 FanDuel price requirements. Missing odds or an unattractive price means PASS — no prop is promoted just to fill the screen.</p></div>')+(passCount?'<p class="muted">'+passCount+' other available prop(s) filtered out — insufficient, mixed, or conflicting evidence. They are intentionally hidden rather than displayed as recommendations.</p>':'');
 }
-function renderProps(rows,game,meta,researchData){
+function renderProps(rows,game,meta,researchData,gameMarketsHtml=""){
  const grouped=new Map();
  for(const p of rows){const player=p.player||p.player_name||p.participant||p.name||"Player not identified",market=p.stat||p.market||p.market_name||p.prop_type||"Market not identified",key=player+"|"+market+"|"+String(p.line??p.point??"")+"|"+String(p.sportsbook||p.book||"");if(!grouped.has(key))grouped.set(key,p);}
  const items=[...grouped.values()];
@@ -616,8 +616,7 @@ async function openGame(id){
    panel.innerHTML='<div class="game-detail-page"><div class="game-detail-top"><button class="small" data-close-game>← Back to today’s games</button><span class="badge">'+esc(game.league)+' · '+esc(gameDetail(game))+'</span></div><div class="panel"><p class="eyebrow">NO VERIFIED FANDUEL PLAYER PROPS FOR THIS GAME</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2><p class="muted">The app will not substitute a research-only threshold or another game’s market.'+esc(sampleNotice)+'</p><p class="muted">Source: '+esc(meta.source)+' · Retrieved '+esc(meta.fetchedAt||"timestamp unavailable")+'</p></div>'+gameMarketsHtml+renderResearch(researchData,game)+'</div>';
    return;
   }
-  panel.innerHTML=renderProps(gameRows,game,meta,researchData);
-  const detailPanel=panel.querySelector(".game-detail-page .panel");if(detailPanel)detailPanel.insertAdjacentHTML("afterend",gameMarketsHtml);
+  panel.innerHTML=renderProps(gameRows,game,meta,researchData,gameMarketsHtml);
   renderRecommendations(gameRows,game,researchData);
  }catch(error){
   panel.innerHTML='<div class="game-detail-page"><div class="game-detail-top"><button class="small" data-close-game>← Back to today’s games</button></div><div class="panel"><p class="eyebrow">RESEARCH FEED TEMPORARILY UNAVAILABLE</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2><p class="muted">'+esc(error.message)+'</p><p class="muted">No player props or recommendations have been fabricated.</p></div></div>';
