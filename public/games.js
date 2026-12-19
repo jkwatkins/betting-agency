@@ -517,7 +517,7 @@ function renderRecommendations(rows,game,researchData){
  const reviewed=rows.map(prop=>({prop,result:evaluateProp(prop,researchData)}));
  const candidates=reviewed.filter(({prop,result})=>{
   const marketStatus=String(prop.status||prop.market_status||"").toLowerCase();
-  if(marketStatus&&marketStatus!=="open")return false;
+  if(marketStatus!=="open")return false;
   if(result.state!=="lean_over"&&result.state!=="lean_under")return false;
   const line=Number(prop.line??prop.point),price=result.side==="OVER"?(prop.over_american??prop.over_odds):(prop.under_american??prop.under_odds);
   return Boolean(Number.isFinite(line)&&pickPolicy&&pickPolicy.isPreferredPrice(price)&&pickPolicy.isConservativeCandidate({side:result.side,line,projection:result.average,hits:result.hits,total:result.total}));
