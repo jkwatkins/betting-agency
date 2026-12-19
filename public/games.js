@@ -39,6 +39,8 @@ async function refreshFeaturedSlateResearch(){
  state.researchingSlate=targetKey;
  if(target)target.innerHTML='<div class="panel muted">Researching '+games.length+' live/upcoming games across every available league. Loading player research and game lines for the full day.</div>';
  const errors=[],gameLineCards=[],dailyGamePicks=[];
+ let providerConfigured=false;
+ try{const statusResponse=await fetch("/api/status",{cache:"no-store"});const statusBody=await statusResponse.json();providerConfigured=Boolean(statusBody.provider?.configured);}catch{}
  for(const game of games){
   let packet=null;
   let propBody=null;
@@ -46,8 +48,10 @@ async function refreshFeaturedSlateResearch(){
    packet=await loadGameResearch(game,[]);
   }catch(error){errors.push(game.league+" · "+game.away.name+" at "+game.home.name+": "+String(error.message||error));}
   if(packet){
-   try{propBody=await loadPropsForGame(game);}
-   catch(error){errors.push(game.league+" · "+game.away.name+" at "+game.home.name+" player markets: "+String(error.message||error));}
+   if(providerConfigured){
+    try{propBody=await loadPropsForGame(game,providerConfigured);}
+    catch(error){errors.push(game.league+" · "+game.away.name+" at "+game.home.name+" player markets: "+String(error.message||error));}
+   }
    renderFreeResearchPicks(packet,game,propBody);
   }
   try{
@@ -652,9 +656,8 @@ function renderProps(rows,game,meta,researchData,gameMarketsHtml=""){
 
  return '<div class="game-detail-page"><div class="game-detail-top"><button class="small" data-close-game>← Back to today’s games</button><span class="badge">'+esc(game.league)+' · '+esc(gameDetail(game))+'</span></div><div class="panel"><div class="itemtop"><div><p class="eyebrow">GAME RESEARCH</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2></div><span class="badge">'+items.length+' MARKETS REVIEWED</span></div><p class="muted">Only the top three qualified leans from this exact provider event are shown. This is an independent third-party feed, not direct FanDuel confirmation. Weak, mixed, suspended, closed, or unverified props are filtered out. '+(meta.eventLookup?'<b>'+esc(meta.eventLookup)+'</b> · ':'')+'Source: '+esc(meta.source||"FanDuel API independent third party")+' · Retrieved '+esc(meta.fetchedAt||meta.observedAt||"timestamp unavailable")+'. <a href="https://fanduelapi.com/?ref=attribution" target="_blank" rel="noopener">Prop data source</a>.</p>'+(meta.sampleMode?'<p class="muted">Independent third-party public sample: up to five delayed props. This is not a complete FanDuel board or direct FanDuel confirmation.</p>':"")+(meta.feedNotice?'<p class="muted">'+esc(meta.feedNotice)+'</p>':"")+'<p class="eyebrow">ALL AVAILABLE PLAYER PROPS</p><div class="available-props-grid">'+(marketCards||'<p class="muted">No player-prop rows were returned.</p>')+'</div><p class="eyebrow">RECOMMENDED RESEARCH LEANS</p><div id="game-detail-recommendations" class="list"><p class="muted">Reviewing player logs, line history and availability…</p></div></div>'+gameMarketsHtml+renderResearch(researchData,game)+'</div>';
 }
-async function loadPropsForGame(game){
- const statusResponse=await fetch("/api/status",{cache:"no-store"});
- const statusBody=await statusResponse.json();
+async function loadPropsForGame(game,knownProviderConfigured=null){
+ const statusBody=knownProviderConfigured===null?await (async()=>{const statusResponse=await fetch("/api/status",{cache:"no-store"});return statusResponse.json();})():{provider:{configured:knownProviderConfigured}};
  if(statusBody.provider?.configured){
   const eventResponse=await fetch("/api/fanduel/events?sport="+encodeURIComponent(game.sport)+"&limit=100",{cache:"no-store"});
   const eventBody=await eventResponse.json();
