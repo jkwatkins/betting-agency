@@ -637,11 +637,22 @@ function buildDailyGameLinePicks(game,body,packet){
  const implied=p=>p<0?Math.abs(p)/(Math.abs(p)+100):100/(p+100);
  if(hm!==null)add("Moneyline",game.home.name,"ML",hm,hf.winRate-implied(hm),hf.winRate,hf.count,"Home team won "+Math.round(hf.winRate*100)+"% of its last "+hf.count+" completed games; market implied probability "+Math.round(implied(hm)*100)+"%.");
  if(am!==null)add("Moneyline",game.away.name,"ML",am,af.winRate-implied(am),af.winRate,af.count,"Away team won "+Math.round(af.winRate*100)+"% of its last "+af.count+" completed games; market implied probability "+Math.round(implied(am)*100)+"%.");
- const hsObj=priceOf(home,["spreadOdds"]),asObj=priceOf(away,["spreadOdds"]),hs=number(hsObj)??number(priceOf(home,["spread"])),as=number(asObj)??number(priceOf(away,["spread"]));
- const hp=priceOf(hsObj,["americanOdds","american","odds","price"])??priceOf(home,["spreadAmericanOdds","spreadOddsValue"]),ap=priceOf(asObj,["americanOdds","american","odds","price"])??priceOf(away,["spreadAmericanOdds","spreadOddsValue"]);
+ const spreadRaw=first(["spread","details"]),spreadLine=number(spreadRaw),details=String(first(["details"])||"").toUpperCase();
+ const homeCode=String(game.home.abbreviation||"").toUpperCase(),awayCode=String(game.away.abbreviation||"").toUpperCase();
+ const homeFav=home?.favorite===true||home?.isFavorite===true,awayFav=away?.favorite===true||away?.isFavorite===true;
+ let homeSpread=null;
+ if(spreadLine!==null){
+  if(homeCode&&details.includes(homeCode))homeSpread=spreadLine;
+  else if(awayCode&&details.includes(awayCode))homeSpread=-spreadLine;
+  else if(homeFav&&!awayFav)homeSpread=-Math.abs(spreadLine);
+  else if(awayFav&&!homeFav)homeSpread=Math.abs(spreadLine);
+ }
+ const awaySpread=homeSpread===null?null:-homeSpread;
+ const homeSpreadPrice=priceOf(home,["spreadOdds","spreadPrice","spreadAmericanOdds"]);
+ const awaySpreadPrice=priceOf(away,["spreadOdds","spreadPrice","spreadAmericanOdds"]);
  const margin=(hf.avgDiff-af.avgDiff)/2;
- if(hs!==null&&hp!==null)add("Spread",game.home.name,hs,hp,margin+hs,margin,Math.min(hf.count,af.count),"Recent-form projection: home by "+margin.toFixed(1)+"; home spread is "+hs+".");
- if(as!==null&&ap!==null)add("Spread",game.away.name,as,ap,-margin+as,-margin,Math.min(hf.count,af.count),"Recent-form projection: away by "+(-margin).toFixed(1)+"; away spread is "+as+".");
+ if(homeSpread!==null&&homeSpreadPrice!==null)add("Spread",game.home.name,homeSpread,homeSpreadPrice,margin+homeSpread,margin,Math.min(hf.count,af.count),"Recent-form projection: home by "+margin.toFixed(1)+"; home spread is "+homeSpread+".");
+ if(awaySpread!==null&&awaySpreadPrice!==null)add("Spread",game.away.name,awaySpread,awaySpreadPrice,-margin+awaySpread,-margin,Math.min(hf.count,af.count),"Recent-form projection: away by "+(-margin).toFixed(1)+"; away spread is "+awaySpread+".");
  const totalNode=first(["overUnder","total","totalPoints"]),total=number(totalNode),over=priceOf(totalNode,["overOdds","overAmericanOdds","overPrice"])??first(["overOdds","overAmericanOdds"]),under=priceOf(totalNode,["underOdds","underAmericanOdds","underPrice"])??first(["underOdds","underAmericanOdds"]),projected=(hf.avgTotal+af.avgTotal)/2;
  if(total!==null&&over!==null)add("Game Total","OVER",total,over,projected-total-4,projected,Math.min(hf.count,af.count),"Combined scoring projection "+projected.toFixed(1)+" versus posted total "+total+" using each team's last five completed games.");
  if(total!==null&&under!==null)add("Game Total","UNDER",total,under,total-projected-4,projected,Math.min(hf.count,af.count),"Combined scoring projection "+projected.toFixed(1)+" versus posted total "+total+" using each team's last five completed games.");
@@ -679,16 +690,24 @@ async function loadGameMarkets(game,providerEventId=null,researchPacket=null){
   walk(root);
   const first=(keys)=>{for(const node of nodes)for(const key of keys)if(node[key]!==undefined&&node[key]!==null&&node[key]!=="")return node[key];return null;};
   const formatOdds=value=>{if(value===null||value===undefined)return "Not listed";if(typeof value==="object")return value.displayValue||value.moneyLine||value.value||JSON.stringify(value);return String(value);};
-  const spread=first(["spread","details"]),total=first(["overUnder","total","totalPoints"]),home=first(["homeTeamOdds","homeOdds"]),away=first(["awayTeamOdds","awayOdds"]),money=first(["moneyLine","moneyline"]);
+  const spreadRaw=first(["spread","details"]),total=first(["overUnder","total","totalPoints"]),home=first(["homeTeamOdds","homeOdds"]),away=first(["awayTeamOdds","awayOdds"]),money=first(["moneyLine","moneyline"]);
   const homeMoney=home&&typeof home==="object"?(home.moneyLine??home.moneyline??home.odds):null,awayMoney=away&&typeof away==="object"?(away.moneyLine??away.moneyline??away.odds):null;
-  const homeSpread=home&&typeof home==="object"?(home.spreadOdds??home.spread??null):null,awaySpread=away&&typeof away==="object"?(away.spreadOdds??away.spread??null):null;
   const moneyText=money&&typeof money==="object"?(money.displayValue||money.value||""):money;
-  const has=spread!==null||total!==null||homeMoney!==null||awayMoney!==null||moneyText;
+  const spreadText=spreadRaw&&typeof spreadRaw==="object"?(spreadRaw.value??spreadRaw.displayValue??spreadRaw.details??""):spreadRaw;
+  const spreadMatch=String(spreadText??"").replace(/[−–]/g,"-").match(/[+-]?[0-9]+(?:\\.[0-9]+)?/),spreadValue=spreadMatch?Number(spreadMatch[0]):null;
+  const details=String(first(["details"])||"").toUpperCase(),homeCode=String(game.home.abbreviation||"").toUpperCase(),awayCode=String(game.away.abbreviation||"").toUpperCase();
+  const homeFav=home?.favorite===true||home?.isFavorite===true,awayFav=away?.favorite===true||away?.isFavorite===true;
+  let homeSpread=null;if(spreadValue!==null){if(homeCode&&details.includes(homeCode))homeSpread=spreadValue;else if(awayCode&&details.includes(awayCode))homeSpread=-spreadValue;else if(homeFav&&!awayFav)homeSpread=-Math.abs(spreadValue);else if(awayFav&&!homeFav)homeSpread=Math.abs(spreadValue);}
+  const awaySpread=homeSpread===null?null:-homeSpread,homeSpreadPrice=home?.spreadOdds??home?.spreadPrice??home?.spreadAmericanOdds,awaySpreadPrice=away?.spreadOdds??away?.spreadPrice??away?.spreadAmericanOdds;
+  const totalLine=total&&typeof total==="object"?(total.overUnder??total.total??total.value??total.displayValue):total;
+  const overPrice=total&&typeof total==="object"?(total.overOdds??total.overAmericanOdds??total.overPrice):first(["overOdds","overAmericanOdds"]);
+  const underPrice=total&&typeof total==="object"?(total.underOdds??total.underAmericanOdds??total.underPrice):first(["underOdds","underAmericanOdds"]);
+  const has=spreadValue!==null||totalLine!==null&&totalLine!==undefined||homeMoney!==null||awayMoney!==null||moneyText;
   const rows=[];
   if(homeMoney!==null||awayMoney!==null)rows.push('<div class="game-market-row"><b>Moneyline</b><span>'+esc(game.away.abbreviation||game.away.name)+' '+esc(formatOdds(awayMoney))+'</span><span>'+esc(game.home.abbreviation||game.home.name)+' '+esc(formatOdds(homeMoney))+'</span></div>');
   else if(moneyText)rows.push('<div class="game-market-row"><b>Moneyline</b><span>'+esc(formatOdds(moneyText))+'</span></div>');
-  if(spread!==null)rows.push('<div class="game-market-row"><b>Spread</b><span>'+esc(formatOdds(awaySpread??spread))+'</span><span>'+esc(formatOdds(homeSpread??spread))+'</span></div>');
-  if(total!==null)rows.push('<div class="game-market-row"><b>Game total</b><span>O/U '+esc(formatOdds(total))+'</span></div>');
+  if(homeSpread!==null)rows.push('<div class="game-market-row"><b>Spread</b><span>'+esc(game.away.abbreviation||game.away.name)+' '+esc(awaySpread>0?"+":"")+esc(awaySpread)+' · '+esc(formatOdds(awaySpreadPrice))+'</span><span>'+esc(game.home.abbreviation||game.home.name)+' '+esc(homeSpread>0?"+":"")+esc(homeSpread)+' · '+esc(formatOdds(homeSpreadPrice))+'</span></div>');
+  if(totalLine!==null&&totalLine!==undefined)rows.push('<div class="game-market-row"><b>Game total</b><span>OVER '+esc(formatOdds(totalLine))+' · '+esc(formatOdds(overPrice))+'</span><span>UNDER '+esc(formatOdds(totalLine))+' · '+esc(formatOdds(underPrice))+'</span></div>');
   return '<section class="game-market-board"><div class="itemtop"><div><p class="eyebrow">GAME PROPS & LINES</p><h3>FanDuel game markets</h3></div><span class="badge">GAME LEVEL</span></div><p class="muted">Source: ESPN public odds endpoint · FanDuel provider listing · '+esc(body.observedAt||"timestamp unavailable")+'. Verify the exact market and price in your FanDuel app before selecting.</p>'+(has?rows.join(""):'<p class="muted">No FanDuel moneyline, spread or total was returned for this matchup. The app will not substitute another sportsbook or invent a line.</p>')+'</section>';
  }catch(error){return '<section class="game-market-board"><p class="eyebrow">GAME PROPS & LINES</p><h3>FanDuel game markets</h3><p class="muted">'+esc(error.message)+' No game line is being guessed.</p></section>';}
 }
