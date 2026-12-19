@@ -41,7 +41,8 @@ async function fetchScoreboardDay(league, date, ttl) {
   const key = league + ":" + date;
   const cached = scoreboardDayCache.get(key);
   if (cached && Date.now() - cached.at < ttl) return { events: cached.events, cached: true };
-  const path = league === "nfl" ? "football/nfl" : "basketball/nba";
+  const scoreboardPaths = { nfl:"football/nfl", nba:"basketball/nba", ncaaf:"football/college-football", ncaab:"basketball/mens-college-basketball" };
+  const path = scoreboardPaths[league];
   // ESPN's Site API currently rejects date ranges. Query one calendar day at a time.
   const endpoint = ESPN_BASE + "/" + path + "/scoreboard?dates=" + date + "&limit=100";
   const response = await fetch(endpoint, { headers: { Accept: "application/json" } });
@@ -57,7 +58,7 @@ async function games(request) {
   const dateParam = url.searchParams.get("date") || "";
   const daysValue = url.searchParams.get("days");
   const days = Math.min(14, Math.max(0, daysValue === null ? 7 : Number(daysValue) || 0));
-  if (!["all", "nfl", "nba"].includes(sport)) return json({ error: "Sport must be all, nfl, or nba." }, 400);
+  if (!["all","nfl","nba","ncaaf","ncaab"].includes(sport)) return json({ error: "Sport must be all, nfl, or nba." }, 400);
   const now = new Date();
   let today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   if (dateParam) {
@@ -73,7 +74,7 @@ async function games(request) {
   const cacheKey = sport + ":" + dates[0].key + ":" + dates[dates.length - 1].key;
   const cached = gameCache.get(cacheKey);
   if (cached && Date.now() - cached.at < GAME_CACHE_MS) return json({ ...cached.body, cached: true });
-  const leagues = sport === "all" ? ["nfl", "nba"] : [sport];
+  const leagues = sport === "all" ? ["nfl","nba","ncaaf","ncaab"] : [sport];
   const observedAt = new Date().toISOString();
   const requests = leagues.flatMap(league => dates.map(date => ({ league, date })));
   const results = await Promise.allSettled(requests.map(({ league, date }) => fetchScoreboardDay(league, date.key, date.ttl)));
@@ -107,7 +108,7 @@ async function providerEvents(request, env) {
   const url = new URL(request.url);
   const sport = (url.searchParams.get("sport") || "").toLowerCase();
   const limit = Math.min(200, Math.max(1, Number(url.searchParams.get("limit")) || 100));
-  if (!["nfl", "nba"].includes(sport)) return json({ error: "Sport must be nfl or nba." }, 400);
+  if (!["nfl","nba","ncaaf","ncaab"].includes(sport)) return json({ error: "Sport must be nfl, nba, ncaaf or ncaab." }, 400);
   if (!env.FANDUEL_API_KEY) return json({ error: "A provider key is required to look up full game event IDs. Public sample mode is limited to five props." }, 409);
   const key = sport + ":" + limit;
   const cached = providerEventCache.get(key);
@@ -130,6 +131,31 @@ async function providerEvents(request, env) {
   } finally { clearTimeout(timeout); }
 }
 
+const fanduelMarketCache = new Map();
+const FANDUEL_MARKET_CACHE_MS = 5 * 60 * 1000;
+async function fanduelMarkets(request, env) {
+  const url = new URL(request.url), game = (url.searchParams.get("game") || "").trim();
+  const sport = (url.searchParams.get("sport") || "").toLowerCase();
+  const marketType = (url.searchParams.get("market_type") || "").toLowerCase();
+  if (!env.FANDUEL_API_KEY) return json({ error: "A free FanDuel API key is required for the full game-market board. No-key mode cannot access this endpoint.", source: "FanDuel API independent third-party feed" }, 409);
+  if (!game || !/^[a-zA-Z0-9._:-]{1,100}$/.test(game)) return json({ error: "A valid FanDuel event ID is required." }, 400);
+  if (sport && !["nfl","nba","ncaaf","ncaab"].includes(sport)) return json({ error: "Sport must be nfl, nba, ncaaf or ncaab." }, 400);
+  const cacheKey = game + ":" + marketType, cached = fanduelMarketCache.get(cacheKey);
+  if (cached && Date.now() - cached.at < FANDUEL_MARKET_CACHE_MS) return json({ ...cached.body, cached: true });
+  const params = new URLSearchParams({ game, limit: "200" });
+  if (marketType) params.set("market_type", marketType);
+  const controller = new AbortController(), timeout = setTimeout(() => controller.abort(), 12000);
+  try {
+    const upstream = await fetch(API_BASE + "/markets?" + params.toString(), { headers: { Authorization: "Bearer " + env.FANDUEL_API_KEY, Accept: "application/json" }, signal: controller.signal });
+    const payload = await upstream.json().catch(() => ({}));
+    if (!upstream.ok) return json({ error: payload.error?.message || payload.error || payload.message || "FanDuel game markets request failed.", source: "FanDuel API independent third-party feed" }, upstream.status);
+    const body = { ...payload, source: "FanDuel API (independent third-party FanDuel Sportsbook data)", fetchedAt: new Date().toISOString(), cached: false };
+    fanduelMarketCache.set(cacheKey, { at: Date.now(), body });
+    return json(body);
+  } catch (error) {
+    return json({ error: error.name === "AbortError" ? "FanDuel game markets request timed out." : "Could not reach FanDuel game markets feed." }, 502);
+  } finally { clearTimeout(timeout); }
+}
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -192,7 +218,7 @@ async function publicSampleProps(sport, limit) {
   const tool = (listing.tools || []).find(item => item.name === "get_sample_props");
   if (!tool) throw new Error("FanDuel's keyless sample tool is not available.");
   const schema = tool.inputSchema || {}, properties = schema.properties || {}, args = {};
-  const sportChoices = sport === "nba" ? ["nba", "basketball"] : ["nfl", "football"];
+  const sportChoices = sport === "nba" ? ["nba","basketball"] : sport === "nfl" ? ["nfl","football"] : sport === "ncaab" ? ["ncaab","basketball"] : ["ncaaf","football"];
   if (properties.sport) {
     const options = properties.sport.enum || [];
     args.sport = sportChoices.find(value => !options.length || options.includes(value));
@@ -200,7 +226,7 @@ async function publicSampleProps(sport, limit) {
   }
   if (properties.league) {
     const options = properties.league.enum || [];
-    const choices = sport === "nba" ? ["NBA", "nba"] : ["NFL", "nfl"];
+    const choices = sport === "nba" ? ["NBA","nba"] : sport === "nfl" ? ["NFL","nfl"] : sport === "ncaab" ? ["NCAAB","ncaab"] : ["NCAAF","ncaaf"];
     args.league = choices.find(value => !options.length || options.includes(value));
     if (!args.league) throw new Error("FanDuel sample tool does not support this league.");
   }
@@ -220,7 +246,7 @@ async function props(request, env) {
   const stat = (url.searchParams.get("stat") || "").toLowerCase();
   const eventId = (url.searchParams.get("event_id") || "").trim();
   const requestedLimit = Math.min(100, Math.max(1, Number(url.searchParams.get("limit")) || 100));
-  if (!["nfl", "nba"].includes(sport)) return json({ error: "Sport must be nfl or nba." }, 400);
+  if (!["nfl","nba","ncaaf","ncaab"].includes(sport)) return json({ error: "Sport must be nfl, nba, ncaaf or ncaab." }, 400);
   if (stat && !/^[a-z0-9_]{1,48}$/.test(stat)) return json({ error: "Invalid market filter." }, 400);
   if (eventId && !/^[a-zA-Z0-9._:-]{1,100}$/.test(eventId)) return json({ error: "Invalid provider event ID." }, 400);
   const sampleMode = !env.FANDUEL_API_KEY;
@@ -312,7 +338,8 @@ const historicalHeadToHeadCache = new Map();
 const HISTORICAL_H2H_CACHE_MS = 12 * 60 * 60 * 1000;
 const ESPN_WEB_BASE = "https://site.web.api.espn.com/apis/common/v3/sports";
 function researchSportPath(sport) {
-  return sport === "nfl" ? { sport: "football", league: "nfl" } : { sport: "basketball", league: "nba" };
+  const paths = { nfl:{sport:"football",league:"nfl"}, nba:{sport:"basketball",league:"nba"}, ncaaf:{sport:"football",league:"college-football"}, ncaab:{sport:"basketball",league:"mens-college-basketball"} };
+  return paths[sport] || paths.nba;
 }
 
 function normalizePersonName(value) {
@@ -1172,6 +1199,7 @@ export default {
     if (request.method === "GET" && url.pathname === "/api/espn/odds") return espnGameOdds(request);
     if (request.method === "GET" && url.pathname === "/api/fanduel/props") return props(request, env);
     if (request.method === "GET" && url.pathname === "/api/fanduel/events") return providerEvents(request, env);
+    if (request.method === "GET" && url.pathname === "/api/fanduel/markets") return fanduelMarkets(request, env);
     if (!env.ASSETS) return json({ error: "Static website asset binding is missing. Check the Cloudflare deployment configuration." }, 503);
     const assetResponse = await env.ASSETS.fetch(request);
     const headers = new Headers(assetResponse.headers);
