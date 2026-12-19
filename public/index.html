@@ -646,7 +646,7 @@ footer{border-color:#2c2531!important}
 @media(max-width:480px){.available-props-grid{grid-template-columns:1fr}}
 
 /* Keep the three-across matchup rail swipeable like the reference board. */
-.game-grid{grid-template-columns:none!important;grid-auto-flow:column!important;grid-auto-columns:calc((100% - 18px)/3)!important;overflow-x:auto!important;overflow-y:hidden!important;scroll-snap-type:x mandatory!important;padding-bottom:14px!important}
+.game-grid{display:grid!important;grid-template-columns:none!important;grid-auto-flow:column!important;grid-auto-columns:calc((100% - 12px)/3)!important;overflow-x:auto!important;overflow-y:hidden!important;scroll-snap-type:x mandatory!important;padding-bottom:14px!important}
 .game-grid .game-card{scroll-snap-align:start!important}
 @media(max-width:850px){.game-grid{grid-auto-columns:calc((100% - 9px)/2)!important}}
 @media(max-width:600px){.game-grid{grid-auto-columns:calc((100% - 7px)/2)!important}}

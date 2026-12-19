@@ -87,15 +87,9 @@ test("Frontend Bug Hunter: Christmas theme is the default and theme choice persi
 });
 
 
-test("Frontend Bug Hunter: next NBA tip-off replaces stale research and only qualified picks remain", async ({ page }) => {
-  const tomorrow = new Date();
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit"
-  }).formatToParts(tomorrow);
-  const dateParts = Object.fromEntries(parts.map(part => [part.type, part.value]));
-  const day = dateParts.year + "-" + dateParts.month + "-" + dateParts.day;
-  const startAt = hour => new Date(day + "T" + String(hour).padStart(2, "0") + ":00:00-05:00").toISOString();
+test("Frontend Bug Hunter: full daily slate replaces stale research and only qualified picks remain", async ({ page }) => {
+  const today = new Date();
+  const startAt = hour => { const date = new Date(); date.setHours(hour, 0, 0, 0); return date.toISOString(); };
   let researchRequests = 0;
 
   await page.addInitScript(() => {
@@ -129,13 +123,13 @@ test("Frontend Bug Hunter: next NBA tip-off replaces stale research and only qua
   });
 
   await page.goto("/");
-  await expect(page.locator("#research-slate-caption")).toContainText("NEXT NBA SLATE");
+  await expect(page.locator("#research-slate-caption")).toContainText("FULL DAILY SLATE");
   await expect(page.locator("#research-list")).not.toContainText("Scoot Henderson");
   await expect(page.locator("#featured-research-list")).not.toContainText("Scoot Henderson");
   await expect(page.locator("#featured-research-list")).not.toContainText("Hugo Gonzalez");
   await expect(page.locator("#research-list")).not.toContainText("Unqualified Test Player");
   await expect(page.locator("#featured-research-list .badge")).toHaveCount(0);
-  expect(researchRequests).toBe(1);
+  expect(researchRequests).toBe(2);
   await page.locator('[data-open-modal="research"]').click();
   await expect(page.locator("#agency-modal")).toHaveClass(/is-open/);
   await expect(page.locator("#agency-modal-title")).toHaveText("Full Research Log");
