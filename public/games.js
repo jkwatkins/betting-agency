@@ -333,7 +333,7 @@ function marketMetric(stats,market,sport){
  return null;
 }
 function buildFreeResearchPicks(data,game){
- const markets=game.sport==="nba"?["points","rebounds","assists","three pointers made","points rebounds assists","points + rebounds","points + assists","rebounds + assists","steals","blocks"]:["passing yards","passing touchdowns","rushing yards","rushing attempts","receiving yards","receptions","targets"];
+ const markets=(game.sport==="nba"||game.sport==="ncaab")?["points","rebounds","assists","three pointers made","points rebounds assists","points + rebounds","points + assists","rebounds + assists","steals","blocks"]:["passing yards","passing touchdowns","rushing yards","rushing attempts","receiving yards","receptions","targets"];
  const candidates=[];
  for(const player of data?.resolvedPlayers||[]){
   if(player.status!=="exact_match"||!player.id)continue;
@@ -414,8 +414,8 @@ function renderFreeResearchPicks(data,game){
   const team=(String(game.home?.id)===teamId?game.home:String(game.away?.id)===teamId?game.away:null)||{};
   const gameRows=recentGameRows(data.playerGameLogs?.[playerId]||[]).map(row=>({date:row.date,opponent:row.opponent||row.opponentAbbreviation||"",value:marketMetric(row.stats||{},pick.market,game.sport)})).filter(row=>row.value!==null).slice(0,8);
   const code=String(team.abbreviation||"").toLowerCase().replace(/[^a-z0-9]/g,"");
-  const teamLogo=team.logo||team.logos?.[0]?.href||(code?"https://a.espncdn.com/i/teamlogos/"+(game.sport==="nba"?"nba":"nfl")+"/500/"+code+".png":"");
-  return {...pick,playerId:playerId||null,teamId:teamId||null,teamName:team.displayName||team.name||team.abbreviation||"",teamLogo,playerPhoto:playerId?"https://a.espncdn.com/i/headshots/"+(game.sport==="nba"?"nba":"nfl")+"/players/full/"+playerId+".png":"",gameRows};
+  const teamLogo=team.logo||team.logos?.[0]?.href||(code?"https://a.espncdn.com/i/teamlogos/"+(game.sport==="nba"?"nba":game.sport==="ncaab"?"mens-college-basketball":game.sport==="ncaaf"?"college-football":"nfl")+"/500/"+code+".png":"");
+  return {...pick,playerId:playerId||null,teamId:teamId||null,teamName:team.displayName||team.name||team.abbreviation||"",teamLogo,playerPhoto:playerId?"https://a.espncdn.com/i/headshots/"+(game.sport==="nba"?"nba":game.sport==="ncaab"?"mens-college-basketball":game.sport==="ncaaf"?"college-football":"nfl")+"/players/full/"+playerId+".png":"",gameRows};
  });
  state.pickDecisions={};
  if(typeof window!=="undefined"&&window.BettingAgency?.seedResearchPicks)window.BettingAgency.seedResearchPicks(state.currentPicks,game,data);
@@ -435,8 +435,8 @@ function renderFreeResearchPicks(data,game){
   const rosterTeamId=String(pick.teamId||rosterPlayer?.teamId||"");
   const team=(rosterTeamId&&String(game.home?.id)===rosterTeamId?game.home:rosterTeamId&&String(game.away?.id)===rosterTeamId?game.away:null)||matchedPlayer?.team||rosterPlayer?.team||rosterPlayer?.athlete?.team||pick.team||{};
   const teamCode=String(team.abbreviation||team.shortDisplayName||team.shortName||"").toLowerCase().replace(/[^a-z0-9]/g,"");
-  const teamLogo=team.logo||team.logos?.[0]?.href||(teamCode?"https://a.espncdn.com/i/teamlogos/"+(game.sport==="nba"?"nba":"nfl")+"/500/"+teamCode+".png":"");
-  const playerPhoto=athleteId?"https://a.espncdn.com/i/headshots/"+(game.sport==="nba"?"nba":"nfl")+"/players/full/"+athleteId+".png":"";
+  const teamLogo=team.logo||team.logos?.[0]?.href||(teamCode?"https://a.espncdn.com/i/teamlogos/"+(game.sport==="nba"?"nba":game.sport==="ncaab"?"mens-college-basketball":game.sport==="ncaaf"?"college-football":"nfl")+"/500/"+teamCode+".png":"");
+  const playerPhoto=athleteId?"https://a.espncdn.com/i/headshots/"+(game.sport==="nba"?"nba":game.sport==="ncaab"?"mens-college-basketball":game.sport==="ncaaf"?"college-football":"nfl")+"/players/full/"+athleteId+".png":"";
   const playerTeam=team.displayName||team.name||team.abbreviation||"PLAYER PROFILE";
   const take=(pick.availability===undefined||pick.availability==="CLEAR")&&pick.hits>=Math.ceil(pick.total*.8);
   const status="RECOMMENDED";
@@ -648,7 +648,7 @@ async function loadGameMarkets(game,providerEventId=null){
 }
 async function openGame(id){
  const game=state.events.find(g=>String(g.id)===String(id));if(!game)return;state.selected=game;
- if(typeof window!=="undefined"&&window.BettingAgency?.setFeaturedSlate)window.BettingAgency.setFeaturedSlate([game.id],game.away.name+" at "+game.home.name+" · "+dateLabel(game.startTime));
+ // Opening a matchup must not narrow the all-games daily Top Picks slate.
  const panel=$("game-detail");panel.classList.add("is-open");document.body.classList.add("game-detail-open");panel.innerHTML='<div class="game-detail-page"><div class="game-detail-top"><button class="small" data-close-game>← Back to today’s games</button></div><div class="panel"><p class="eyebrow">LOADING FREE PLAYER RESEARCH</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2><p class="muted">Finding both team rosters, recent player game logs, injuries and matchup context…</p></div></div>';
  try{
   // The sportsbook board is the source of eligible props. ESPN research may rank
