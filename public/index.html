@@ -714,6 +714,15 @@ img,svg,video,canvas{max-width:100%;height:auto}
 }
 
 
+
+/* The swipeable research rail also needs one readable card per phone screen. */
+@media(max-width:760px){
+ .research-picks{display:flex!important;flex-wrap:nowrap!important;gap:12px!important;overflow-x:auto!important;overflow-y:hidden!important;scroll-snap-type:x mandatory!important;padding:6px 2px 16px!important}
+ .research-picks>.research-pick{flex:0 0 min(90vw,520px)!important;width:min(90vw,520px)!important;max-width:min(90vw,520px)!important;min-width:0!important;scroll-snap-align:start!important;white-space:normal!important}
+ .research-pick h3,.research-pick .pick-market,.research-pick .pick-reason,.research-pick .pick-caution{overflow-wrap:anywhere!important;word-break:normal!important}
+ .featured-research-list{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important}
+ .featured-research-list>.tracked-pick-card{flex:0 0 min(90vw,520px)!important;width:min(90vw,520px)!important;min-width:0!important}
+}
 /* Final phone layout guard: never compress player props into skinny columns. */
 @media(max-width:760px){
  html,body{width:100%;max-width:100%;overflow-x:hidden!important}
