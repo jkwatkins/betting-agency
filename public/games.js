@@ -630,7 +630,7 @@ function buildDailyGameLinePicks(game,body,packet){
  if(!hf||!af)return [];
  const out=[],priceOf=(obj,keys)=>{if(!obj||typeof obj!=="object")return null;for(const key of keys)if(obj[key]!==undefined&&obj[key]!==null&&obj[key]!=="")return obj[key];return null;};
  const add=(market,selection,line,price,edge,projection,sample,reason)=>{
-  const odds=parseAmericanPrice(price);if(odds===null||odds < -150||odds > -120||!Number.isFinite(edge)||edge<=0)return;
+  const odds=parseAmericanPrice(price);if(odds===null||odds < -150||odds > -105||!Number.isFinite(edge)||edge<=0)return;
   out.push({id:"game-"+game.id+"-"+market.toLowerCase().replace(/[^a-z0-9]+/g,"-")+"-"+selection.toLowerCase().replace(/[^a-z0-9]+/g,"-"),kind:"game",eventId:String(game.id),sport:game.sport,league:game.league,matchup:game.away.name+" at "+game.home.name,market,selection,line:String(line),price:String(odds),featuredScore:Math.min(4.9,3.35+(market==="Moneyline"?edge*2.5:edge/5)+(sample-4)*0.08),projection:Number(projection.toFixed(1)),sampleSize:sample,reason,source:body?.source||"ESPN public odds endpoint · FanDuel provider listing"});
  };
  const hm=parseAmericanPrice(priceOf(home,["moneyLine","moneyline","odds"])),am=parseAmericanPrice(priceOf(away,["moneyLine","moneyline","odds"]));
