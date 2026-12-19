@@ -39,14 +39,12 @@ async function refreshFeaturedSlateResearch(){
  state.researchingSlate=targetKey;
  if(target)target.innerHTML='<div class="panel muted">Researching '+games.length+' live/upcoming games across every available league. Loading player research and game lines for the full day.</div>';
  const errors=[],gameLineCards=[],dailyGamePicks=[];
- let providerConfigured=false;
- try{const statusResponse=await fetch("/api/status",{cache:"no-store"});const statusBody=await statusResponse.json();providerConfigured=Boolean(statusBody.provider?.configured);}catch{}
- for(const game of games){
-  let packet=null;
+ const providerStatusPromise=(async()=>{try{const response=await fetch("/api/status",{cache:"no-store"});const body=await response.json();return Boolean(body.provider?.configured);}catch{return false;}})();
+ const researchPackets=await Promise.all(games.map(async game=>{try{return await loadGameResearch(game,[]);}catch(error){errors.push(game.league+" · "+game.away.name+" at "+game.home.name+": "+String(error.message||error));return null;}}));
+ const providerConfigured=await providerStatusPromise;
+ for(let gameIndex=0;gameIndex<games.length;gameIndex++){
+  const game=games[gameIndex],packet=researchPackets[gameIndex];
   let propBody=null;
-  try{
-   packet=await loadGameResearch(game,[]);
-  }catch(error){errors.push(game.league+" · "+game.away.name+" at "+game.home.name+": "+String(error.message||error));}
   if(packet){
    if(providerConfigured){
     try{propBody=await loadPropsForGame(game,providerConfigured);}
