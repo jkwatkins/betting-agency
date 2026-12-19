@@ -38,19 +38,22 @@ async function refreshFeaturedSlateResearch(){
  }
  state.researchingSlate=targetKey;
  if(target)target.innerHTML='<div class="panel muted">Researching '+games.length+' live/upcoming games across every available league. Loading player research and game lines for the full day.</div>';
- const errors=[],gameLineCards=[];
+ const errors=[],gameLineCards=[],dailyGamePicks=[];
  for(const game of games){
+  let packet=null;
   try{
-   const packet=await loadGameResearch(game,[]);
+   packet=await loadGameResearch(game,[]);
    renderFreeResearchPicks(packet,game);
   }catch(error){errors.push(game.league+" · "+game.away.name+" at "+game.home.name+": "+String(error.message||error));}
   try{
-   const lines=await loadGameMarkets(game);
+   const lines=await loadGameMarkets(game,null,packet);
+   dailyGamePicks.push(...(game.dailyGamePicks||[]));
    gameLineCards.push('<article class="daily-game-line-card"><div class="daily-game-line-title"><b>'+esc(game.away.name)+' at '+esc(game.home.name)+'</b><small>'+esc(game.league)+' · '+esc(dateLabel(game.startTime))+'</small></div>'+lines+'</article>');
   }catch(error){
    gameLineCards.push('<article class="daily-game-line-card"><b>'+esc(game.away.name)+' at '+esc(game.home.name)+'</b><p class="muted">Game lines unavailable from the current feeds. No line was guessed.</p></article>');
   }
  }
+ if(typeof window!=="undefined"&&window.BettingAgency?.setFeaturedGameBets)window.BettingAgency.setFeaturedGameBets(dailyGamePicks);
  if(target){
   const lineSection='<section class="daily-game-lines"><div class="daily-game-lines-heading"><p class="eyebrow">GAME BETTING LINES · FULL DAILY SLATE</p><p class="muted">Moneylines, spreads and totals are shown only when a current feed supplies them. These are market listings, not invented recommendations.</p></div>'+gameLineCards.join("")+'</section>';
   target.insertAdjacentHTML("beforeend",lineSection);
@@ -603,7 +606,49 @@ async function loadPropsForGame(game){
  }
 }
 
-async function loadGameMarkets(game,providerEventId=null){
+
+
+function parseAmericanPrice(value){
+ if(value&&typeof value==="object")value=value.americanOdds??value.american??value.odds??value.price??value.displayValue??value.value;
+ if(value===null||value===undefined||value==="")return null;
+ const match=String(value).replace(/[−–]/g,"-").match(/[+-]?[0-9]{2,4}/);
+ if(!match)return null;const n=Number(match[0]);return Number.isInteger(n)&&Math.abs(n)>=100&&n!==0?n:null;
+}
+function gameTeamForm(packet,team){
+ const row=Object.values(packet?.teamSchedules||{}).find(item=>String(item.teamId)===String(team.id));
+ const games=(row?.games||[]).filter(item=>item.completed&&Number.isFinite(Number(item.ownScore))&&Number.isFinite(Number(item.opponentScore))).slice(0,5);
+ if(games.length<4)return null;
+ const diffs=games.map(item=>Number(item.ownScore)-Number(item.opponentScore)),totals=games.map(item=>Number(item.ownScore)+Number(item.opponentScore));
+ return {count:games.length,winRate:games.filter(item=>item.outcome==="W").length/games.length,avgDiff:diffs.reduce((a,b)=>a+b,0)/diffs.length,avgTotal:totals.reduce((a,b)=>a+b,0)/totals.length};
+}
+function buildDailyGameLinePicks(game,body,packet){
+ const root=body?.odds||{},nodes=[];
+ const walk=(value,depth=0)=>{if(!value||typeof value!=="object"||depth>6)return;if(Array.isArray(value)){value.forEach(v=>walk(v));return;}nodes.push(value);Object.values(value).forEach(v=>walk(v));};walk(root);
+ const first=keys=>{for(const node of nodes)for(const key of keys)if(node[key]!==undefined&&node[key]!==null&&node[key]!=="")return node[key];return null;};
+ const number=value=>{if(value&&typeof value==="object")value=value.value??value.displayValue??value.spread??value.total??value.overUnder;if(value===null||value===undefined)return null;const match=String(value).replace(/[−–]/g,"-").match(/[+-]?[0-9]+(?:\.[0-9]+)?/);return match?Number(match[0]):null;};
+ const home=first(["homeTeamOdds","homeOdds"]),away=first(["awayTeamOdds","awayOdds"]),hf=gameTeamForm(packet,game.home),af=gameTeamForm(packet,game.away);
+ if(!hf||!af)return [];
+ const out=[],priceOf=(obj,keys)=>{if(!obj||typeof obj!=="object")return null;for(const key of keys)if(obj[key]!==undefined&&obj[key]!==null&&obj[key]!=="")return obj[key];return null;};
+ const add=(market,selection,line,price,edge,projection,sample,reason)=>{
+  const odds=parseAmericanPrice(price);if(odds===null||odds < -150||odds > -120||!Number.isFinite(edge)||edge<=0)return;
+  out.push({id:"game-"+game.id+"-"+market.toLowerCase().replace(/[^a-z0-9]+/g,"-")+"-"+selection.toLowerCase().replace(/[^a-z0-9]+/g,"-"),kind:"game",eventId:String(game.id),sport:game.sport,league:game.league,matchup:game.away.name+" at "+game.home.name,market,selection,line:String(line),price:String(odds),featuredScore:Math.min(4.9,3.35+(market==="Moneyline"?edge*2.5:edge/5)+(sample-4)*0.08),projection:Number(projection.toFixed(1)),sampleSize:sample,reason,source:body?.source||"ESPN public odds endpoint · FanDuel provider listing"});
+ };
+ const hm=parseAmericanPrice(priceOf(home,["moneyLine","moneyline","odds"])),am=parseAmericanPrice(priceOf(away,["moneyLine","moneyline","odds"]));
+ const implied=p=>p<0?Math.abs(p)/(Math.abs(p)+100):100/(p+100);
+ if(hm!==null)add("Moneyline",game.home.name,"ML",hm,hf.winRate-implied(hm),hf.winRate,hf.count,"Home team won "+Math.round(hf.winRate*100)+"% of its last "+hf.count+" completed games; market implied probability "+Math.round(implied(hm)*100)+"%.");
+ if(am!==null)add("Moneyline",game.away.name,"ML",am,af.winRate-implied(am),af.winRate,af.count,"Away team won "+Math.round(af.winRate*100)+"% of its last "+af.count+" completed games; market implied probability "+Math.round(implied(am)*100)+"%.");
+ const hsObj=priceOf(home,["spreadOdds"]),asObj=priceOf(away,["spreadOdds"]),hs=number(hsObj)??number(priceOf(home,["spread"])),as=number(asObj)??number(priceOf(away,["spread"]));
+ const hp=priceOf(hsObj,["americanOdds","american","odds","price"])??priceOf(home,["spreadAmericanOdds","spreadOddsValue"]),ap=priceOf(asObj,["americanOdds","american","odds","price"])??priceOf(away,["spreadAmericanOdds","spreadOddsValue"]);
+ const margin=(hf.avgDiff-af.avgDiff)/2;
+ if(hs!==null&&hp!==null)add("Spread",game.home.name,hs,hp,margin+hs,margin,Math.min(hf.count,af.count),"Recent-form projection: home by "+margin.toFixed(1)+"; home spread is "+hs+".");
+ if(as!==null&&ap!==null)add("Spread",game.away.name,as,ap,-margin+as,-margin,Math.min(hf.count,af.count),"Recent-form projection: away by "+(-margin).toFixed(1)+"; away spread is "+as+".");
+ const totalNode=first(["overUnder","total","totalPoints"]),total=number(totalNode),over=priceOf(totalNode,["overOdds","overAmericanOdds","overPrice"])??first(["overOdds","overAmericanOdds"]),under=priceOf(totalNode,["underOdds","underAmericanOdds","underPrice"])??first(["underOdds","underAmericanOdds"]),projected=(hf.avgTotal+af.avgTotal)/2;
+ if(total!==null&&over!==null)add("Game Total","OVER",total,over,projected-total-4,projected,Math.min(hf.count,af.count),"Combined scoring projection "+projected.toFixed(1)+" versus posted total "+total+" using each team's last five completed games.");
+ if(total!==null&&under!==null)add("Game Total","UNDER",total,under,total-projected-4,projected,Math.min(hf.count,af.count),"Combined scoring projection "+projected.toFixed(1)+" versus posted total "+total+" using each team's last five completed games.");
+ return out.sort((a,b)=>b.featuredScore-a.featuredScore);
+}
+
+async function loadGameMarkets(game,providerEventId=null,researchPacket=null){
  try{
   let body=null;
   if(providerEventId){
@@ -616,6 +661,7 @@ async function loadGameMarkets(game,providerEventId=null){
    body=await response.json();
    if(!response.ok)throw new Error(body.error||"FanDuel game-line listing unavailable.");
   }
+  if(researchPacket)game.dailyGamePicks=buildDailyGameLinePicks(game,body,researchPacket);
   const providerMarketRows=Array.isArray(body.data)?body.data:[];
   if(providerMarketRows.length){
    const cards=providerMarketRows.map(row=>{
@@ -682,6 +728,7 @@ $("storybook-sports").addEventListener("click",event=>{const button=event.target
 $("game-tabs").addEventListener("click",event=>{const button=event.target.closest("[data-game-tab]");if(!button)return;if(button.dataset.gameTab==="tracked"){document.querySelector(".storybook-bottom-nav a[href=\"#wagers\"]")?.click();return;}state.tab=button.dataset.gameTab;$("game-tabs").querySelectorAll("button").forEach(b=>b.classList.toggle("selected",b===button));renderGames()});
 $("game-grid").addEventListener("click",event=>{const button=event.target.closest("[data-game-id]");if(button)openGame(button.dataset.gameId)});
  document.addEventListener("click",event=>{if(event.target.closest("[data-close-game]")){$("game-detail").classList.remove("is-open");document.body.classList.remove("game-detail-open");state.selected=null;}});
+if(typeof window!=="undefined"&&window.BettingAgency)window.BettingAgency.openDailyGame=id=>openGame(id);
 loadGames();
 setInterval(()=>{if(!document.hidden)loadGames()},20000);
 })();
