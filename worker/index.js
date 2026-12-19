@@ -302,20 +302,31 @@ async function espnGameOdds(request) {
   const timeout = setTimeout(() => controller.abort(), 10000);
   try {
     const response = await fetch(endpoint, { headers: { Accept: "application/json" }, signal: controller.signal });
-    if (!response.ok) {
+    let odds = response.ok ? await response.json() : null;
+    let source = "ESPN public odds endpoint (FanDuel provider listing)";
+    if (!odds) {
+      const summaryUrl = ESPN_BASE + "/" + paths.sport + "/" + paths.league + "/summary?event=" + encodeURIComponent(event);
+      const summaryResponse = await fetch(summaryUrl, { headers: { Accept: "application/json" }, signal: controller.signal });
+      if (summaryResponse.ok) {
+        const summary = await summaryResponse.json();
+        const competitionOdds = summary.header?.competitions?.[0]?.odds;
+        const pickcenter = summary.pickcenter;
+        odds = Array.isArray(competitionOdds) && competitionOdds.length ? competitionOdds : Array.isArray(pickcenter) ? pickcenter : null;
+        if (odds) source = "ESPN game summary odds / pickcenter";
+      }
+    }
+    if (!odds || (Array.isArray(odds) && !odds.length)) {
       return json({
-        error: response.status === 404 ? "ESPN has no FanDuel game-odds record for this event." : "ESPN odds feed returned HTTP " + response.status,
-        source: "ESPN public odds endpoint",
-        provider: "FanDuel",
-        providerId: "37",
+        error: "ESPN did not return current game odds for this event from either odds or game-summary feeds.",
+        source: "ESPN public odds and game-summary feeds",
+        provider: "ESPN",
         eventId: event,
         observedAt: new Date().toISOString()
-      }, response.status === 404 ? 404 : 502);
+      }, 404);
     }
-    const odds = await response.json();
     const body = {
-      sport, eventId: event, provider: "FanDuel", providerId: "37",
-      source: "ESPN public odds endpoint (FanDuel provider listing)",
+      sport, eventId: event, provider: "ESPN odds provider listing", providerId: "37",
+      source,
       observedAt: new Date().toISOString(),
       odds
     };

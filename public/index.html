@@ -373,6 +373,8 @@ body[data-theme="christmas"] .panel,body[data-theme="christmas"] .game-card,body
 .agency-modal.is-open{display:block}.agency-modal-page{max-width:900px;margin:0 auto;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--panel);min-height:calc(100vh - 28px)}
 .agency-modal-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0 14px;background:var(--panel)}
 .agency-modal-head h2{margin:0}.agency-modal-content{display:grid;gap:10px}
+.daily-game-lines-modal{min-width:0}.daily-game-lines-modal .daily-game-line-card{min-width:0;overflow-wrap:anywhere}.daily-game-lines-modal .game-market-row{grid-template-columns:minmax(90px,1fr) minmax(0,1fr) minmax(0,1fr);gap:8px}.daily-game-lines-modal .game-market-row>*{min-width:0;overflow-wrap:anywhere}
+@media(max-width:520px){.daily-game-lines-modal .game-market-row{grid-template-columns:1fr;gap:4px}.daily-game-lines-modal .daily-game-line-card{padding:12px}}
 .research-log-row{color:var(--text);font:inherit;text-align:left;cursor:pointer;width:100%}
 .modal-launch{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:13px 15px;border:1px solid var(--line);border-radius:11px;background:var(--panel2);color:var(--text);text-align:left;font-weight:800}
 .modal-launch:after{content:"↗";color:var(--gold);font-size:16px}
@@ -1085,6 +1087,11 @@ document.addEventListener("click",event=>{
    const wrap=document.createElement("div");wrap.className="agency-modal-content";
    wrap.innerHTML=rows.length?rows.map(item=>'<button class="item research-log-row" type="button" data-open-record="'+safe(item.id)+'"><b>'+safe(item.subject)+' — '+safe(item.side)+' '+safe(item.line||item.researchTarget||item.target||"—")+' — '+safe(item.market)+'</b><p class="meta">'+safe(item.matchup||"")+' · '+safe(item.sampleSize||0)+' verified games</p></button>').join(""):'<p class="muted">No saved research for the next upcoming slate.</p>';
    openAgencyModal("Full Research Log",wrap);
+  }else if(type==="game-lines"){
+   const wrap=document.createElement("div");wrap.className="agency-modal-content daily-game-lines-modal";
+   const source=document.getElementById("daily-game-lines-content");
+   wrap.innerHTML=source?.innerHTML||'<p class="muted">The daily game-line feed is still loading.</p>';
+   openAgencyModal("Game Betting Lines · Full Daily Slate",wrap);
   }else if(type==="history"){
    const wrap=document.createElement("div");wrap.className="agency-modal-content";
    wrap.innerHTML=$("recommendation-list").innerHTML||'<p class="muted">No recommendation history yet.</p>';
