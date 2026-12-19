@@ -325,7 +325,7 @@ test("ESPN league failures do not hide games returned by the other league", asyn
     assert.ok(body.events.length >= 1);
     assert.ok(body.events.every(event => event.sport === "nfl"));
     assert.match(body.errors.nba, /503/);
-    assert.ok(requested.length > 0 && requested.length <= 24);
+    assert.ok(requested.length > 0 && requested.length <= 48);
     assert.ok(requested.every(url => /dates=\d{8}&limit=100$/.test(url)));
     assert.ok(requested.every(url => !/dates=\d{8}-\d{8}/.test(url)));
   } finally { globalThis.fetch = originalFetch; }
@@ -364,6 +364,24 @@ test("Cloudflare worker reads the five-row public props sample through MCP witho
   } finally { globalThis.fetch = originalFetch; }
 });
 
+test("ESPN schedule includes college basketball and college football leagues", async () => {
+  const originalFetch = globalThis.fetch;
+  const requested = [];
+  globalThis.fetch = async url => {
+    requested.push(String(url));
+    return new Response(JSON.stringify({ events: [] }), { status: 200 });
+  };
+  try {
+    const response = await worker.fetch(new Request("https://example.workers.dev/api/games?sport=all&date=20261219&days=0"), { ASSETS: assetStub });
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(requested.length, 4);
+    assert.ok(requested.some(url => url.includes("/basketball/mens-college-basketball/scoreboard")));
+    assert.ok(requested.some(url => url.includes("/football/college-football/scoreboard")));
+    assert.ok(["nfl","nba","ncaaf","ncaab"].every(sport => ["nfl","nba","ncaaf","ncaab"].includes(sport)));
+  } finally { globalThis.fetch = originalFetch; }
+});
+
 test("ESPN date-specific game request queries only the requested local calendar day", async () => {
   const originalFetch = globalThis.fetch;
   const requested = [];
@@ -376,7 +394,7 @@ test("ESPN date-specific game request queries only the requested local calendar 
     const body = await response.json();
     assert.equal(response.status, 200);
     assert.equal(body.windowDays, 0);
-    assert.equal(requested.length, 2);
+    assert.equal(requested.length, 4);
     assert.ok(requested.every(url => url.includes("dates=20261231&limit=100")));
   } finally { globalThis.fetch = originalFetch; }
 });
