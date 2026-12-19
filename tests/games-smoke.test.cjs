@@ -76,7 +76,7 @@ function boot(configured = false) {
 
 test('game board displays only live and upcoming games', async () => {
   const app = boot();
-  await new Promise(resolve => setImmediate(resolve));
+  for (let attempt = 0; attempt < 10 && !app.get('game-grid').innerHTML.includes("Live Home"); attempt++) await new Promise(resolve => setImmediate(resolve));
   const grid = app.get('game-grid').innerHTML;
   // The default tab is Live Now: show live games only, never upcoming or final games.
   assert.match(grid, /Live Home/);
@@ -175,18 +175,31 @@ test('recommendation cards swipe horizontally and remove review checklists and s
 });
 
 test('original Betting Agency layout stays intact while requested holiday and prop-history polish is present', () => {
-  assert.match(source, /NEXT NBA SLATE/);
+  assert.match(source, /ALL LEAGUES · FULL DAILY SLATE/);
   assert.match(html, /data-open-modal="decisions"/);
   assert.match(html, /Prop History/);
   assert.match(html, /href="#performance"><span>🏆<\/span>Results/);
   assert.match(html, /View specialist roles · 30 checks/);
   assert.match(html, /research-log-row/);
-  assert.match(html, /Loading the next scheduled NBA slate/);
+  assert.match(html, /Loading today’s full slate/);
   assert.match(html, /Full Research Log/);
   assert.match(html, /take_selected:"SELECTED"/);
   assert.match(html, /item\.line\?\?item\.researchTarget\?\?item\.target/);
   assert.match(source, /item\.status==="tracked"\|\|item\.status==="live"/);
   assert.match(html, /legacy-mobley-castle-wemby-2026-12-15/);
+});
+
+
+test('daily Top Picks combine all same-day leagues and rank FanDuel game lines with player props', () => {
+  assert.match(source, /function nextUpcomingNBAGames/);
+  assert.match(source, /ALL LEAGUES · FULL DAILY SLATE/);
+  assert.match(source, /game\.sport==="ncaab"/);
+  assert.match(source, /function buildDailyGameLinePicks/);
+  assert.match(source, /homeSpreadPrice=priceOf\(home/);
+  assert.match(source, /odds < -150\|\|odds > -105/);
+  assert.match(html, /setFeaturedGameBets\(picks\)/);
+  assert.match(html, /featuredGames=featuredGameBets/);
+  assert.match(html, /featuredGameBetCard/);
 });
 
 test('top recommendations populate the pick board and command center follows recommendation record', () => {
