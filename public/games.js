@@ -582,10 +582,14 @@ async function loadPropsForGame(game){
   if(!response.ok)throw new Error(body.error||"Game-specific player props are unavailable.");
   return {...body,eventLookup:"Exact sportsbook event matched",providerEventId:String(providerEventId),providerEventName:providerEvent.name||providerEvent.event_name||null};
  }
- const response=await fetch("/api/fanduel/props?sport="+encodeURIComponent(game.sport)+"&limit=5",{cache:"no-store"});
- const body=await response.json();
- if(!response.ok)throw new Error(body.error||"Public player-prop sample is unavailable.");
- return body;
+ try{
+  const response=await fetch("/api/fanduel/props?sport="+encodeURIComponent(game.sport)+"&limit=5",{cache:"no-store"});
+  const body=await response.json();
+  if(!response.ok)throw new Error(body.error||"Public player-prop sample is unavailable.");
+  return body;
+ }catch(error){
+  return {data:[],sampleMode:true,source:"FanDuel API public sample (independent third-party feed)",feedNotice:"No-key player-prop sample unavailable for this league: "+String(error.message||error),fetchedAt:new Date().toISOString()};
+ }
 }
 
 async function loadGameMarkets(game){
