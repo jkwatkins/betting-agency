@@ -576,6 +576,30 @@ async function loadPropsForGame(game){
  if(!response.ok)throw new Error(body.error||"Public player-prop sample is unavailable.");
  return body;
 }
+
+async function loadGameMarkets(game){
+ try{
+  const response=await fetch("/api/espn/odds?sport="+encodeURIComponent(game.sport)+"&event="+encodeURIComponent(game.id),{cache:"no-store"});
+  const body=await response.json();
+  if(!response.ok)throw new Error(body.error||"FanDuel game-line listing unavailable.");
+  const root=body.odds||{}, nodes=[];
+  const walk=(value,depth=0)=>{if(!value||typeof value!=="object"||depth>5)return;if(Array.isArray(value)){value.forEach(v=>walk(v,depth+1));return;}nodes.push(value);Object.values(value).forEach(v=>walk(v,depth+1));};
+  walk(root);
+  const first=(keys)=>{for(const node of nodes)for(const key of keys)if(node[key]!==undefined&&node[key]!==null&&node[key]!=="")return node[key];return null;};
+  const formatOdds=value=>{if(value===null||value===undefined)return "Not listed";if(typeof value==="object")return value.displayValue||value.moneyLine||value.value||JSON.stringify(value);return String(value);};
+  const spread=first(["spread","details"]),total=first(["overUnder","total","totalPoints"]),home=first(["homeTeamOdds","homeOdds"]),away=first(["awayTeamOdds","awayOdds"]),money=first(["moneyLine","moneyline"]);
+  const homeMoney=home&&typeof home==="object"?(home.moneyLine??home.moneyline??home.odds):null,awayMoney=away&&typeof away==="object"?(away.moneyLine??away.moneyline??away.odds):null;
+  const homeSpread=home&&typeof home==="object"?(home.spreadOdds??home.spread??null):null,awaySpread=away&&typeof away==="object"?(away.spreadOdds??away.spread??null):null;
+  const moneyText=money&&typeof money==="object"?(money.displayValue||money.value||""):money;
+  const has=spread!==null||total!==null||homeMoney!==null||awayMoney!==null||moneyText;
+  const rows=[];
+  if(homeMoney!==null||awayMoney!==null)rows.push('<div class="game-market-row"><b>Moneyline</b><span>'+esc(game.away.abbreviation||game.away.name)+' '+esc(formatOdds(awayMoney))+'</span><span>'+esc(game.home.abbreviation||game.home.name)+' '+esc(formatOdds(homeMoney))+'</span></div>');
+  else if(moneyText)rows.push('<div class="game-market-row"><b>Moneyline</b><span>'+esc(formatOdds(moneyText))+'</span></div>');
+  if(spread!==null)rows.push('<div class="game-market-row"><b>Spread</b><span>'+esc(formatOdds(awaySpread??spread))+'</span><span>'+esc(formatOdds(homeSpread??spread))+'</span></div>');
+  if(total!==null)rows.push('<div class="game-market-row"><b>Game total</b><span>O/U '+esc(formatOdds(total))+'</span></div>');
+  return '<section class="game-market-board"><div class="itemtop"><div><p class="eyebrow">GAME PROPS & LINES</p><h3>FanDuel game markets</h3></div><span class="badge">GAME LEVEL</span></div><p class="muted">Source: ESPN public odds endpoint · FanDuel provider listing · '+esc(body.observedAt||"timestamp unavailable")+'. Verify the exact market and price in your FanDuel app before selecting.</p>'+(has?rows.join(""):'<p class="muted">No FanDuel moneyline, spread or total was returned for this matchup. The app will not substitute another sportsbook or invent a line.</p>')+'</section>';
+ }catch(error){return '<section class="game-market-board"><p class="eyebrow">GAME PROPS & LINES</p><h3>FanDuel game markets</h3><p class="muted">'+esc(error.message)+' No game line is being guessed.</p></section>';}
+}
 async function openGame(id){
  const game=state.events.find(g=>String(g.id)===String(id));if(!game)return;state.selected=game;
  if(typeof window!=="undefined"&&window.BettingAgency?.setFeaturedSlate)window.BettingAgency.setFeaturedSlate([game.id],game.away.name+" at "+game.home.name+" · "+dateLabel(game.startTime));
@@ -583,16 +607,17 @@ async function openGame(id){
  try{
   // The sportsbook board is the source of eligible props. ESPN research may rank
   // those exact markets, but it must never invent a line or market of its own.
-  const [propBody,researchData]=await Promise.all([loadPropsForGame(game),loadGameResearch(game,[])]);
+  const [propBody,researchData,gameMarketsHtml]=await Promise.all([loadPropsForGame(game),loadGameResearch(game,[]),loadGameMarkets(game)]);
   const providerRows=Array.isArray(propBody.data)?propBody.data:Array.isArray(propBody.props)?propBody.props:[];
   const gameRows=propBody.providerEventId?providerRows.filter(prop=>String(prop.event_id||prop.eventId||prop.game_id||prop.gameId||"")===String(propBody.providerEventId)):providerRows.filter(prop=>matchPropToGame(prop,game));
   const meta={...propBody,source:propBody.source||"FanDuel API independent third-party feed"};
   if(!gameRows.length){
    const sampleNotice=propBody.sampleMode?" The free public sample is limited to five delayed rows and did not verify any prop for this matchup.":" No player markets were returned for this exact sportsbook event.";
-   panel.innerHTML='<div class="game-detail-page"><div class="game-detail-top"><button class="small" data-close-game>← Back to today’s games</button><span class="badge">'+esc(game.league)+' · '+esc(gameDetail(game))+'</span></div><div class="panel"><p class="eyebrow">NO VERIFIED FANDUEL PROPS FOR THIS GAME</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2><p class="muted">The app will not substitute a research-only threshold or another game’s market.'+esc(sampleNotice)+'</p><p class="muted">Source: '+esc(meta.source)+' · Retrieved '+esc(meta.fetchedAt||"timestamp unavailable")+'</p></div>'+renderResearch(researchData,game)+'</div>';
+   panel.innerHTML='<div class="game-detail-page"><div class="game-detail-top"><button class="small" data-close-game>← Back to today’s games</button><span class="badge">'+esc(game.league)+' · '+esc(gameDetail(game))+'</span></div><div class="panel"><p class="eyebrow">NO VERIFIED FANDUEL PLAYER PROPS FOR THIS GAME</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2><p class="muted">The app will not substitute a research-only threshold or another game’s market.'+esc(sampleNotice)+'</p><p class="muted">Source: '+esc(meta.source)+' · Retrieved '+esc(meta.fetchedAt||"timestamp unavailable")+'</p></div>'+gameMarketsHtml+renderResearch(researchData,game)+'</div>';
    return;
   }
   panel.innerHTML=renderProps(gameRows,game,meta,researchData);
+  const detailPanel=panel.querySelector(".game-detail-page .panel");if(detailPanel)detailPanel.insertAdjacentHTML("afterend",gameMarketsHtml);
   renderRecommendations(gameRows,game,researchData);
  }catch(error){
   panel.innerHTML='<div class="game-detail-page"><div class="game-detail-top"><button class="small" data-close-game>← Back to today’s games</button></div><div class="panel"><p class="eyebrow">RESEARCH FEED TEMPORARILY UNAVAILABLE</p><h2>'+esc(game.away.name)+' at '+esc(game.home.name)+'</h2><p class="muted">'+esc(error.message)+'</p><p class="muted">No player props or recommendations have been fabricated.</p></div></div>';
