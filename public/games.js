@@ -18,39 +18,50 @@ function tomorrowEasternKey(){
  return easternParts(tomorrow).dateKey;
 }
 function nextUpcomingNBAGames(){
- const now=Date.now();
- const upcoming=state.events.filter(game=>game.sport==="nba"&&game.status==="upcoming"&&game.startTime&&Date.parse(game.startTime)>now).sort((a,b)=>Date.parse(a.startTime)-Date.parse(b.startTime));
- if(!upcoming.length)return [];
- const nextStart=Date.parse(upcoming[0].startTime);
- // Research only the next tip-off window. Games scheduled later that day wait their turn.
- return upcoming.filter(game=>Date.parse(game.startTime)===nextStart);
+ const today=state.todayKey||localDateKey();
+ // The featured board covers every live or upcoming league game on the user's local calendar day.
+ return state.events.filter(game=>(game.status==="live"||game.status==="upcoming")&&game.startTime&&gameDayKey(game)===today)
+  .sort((a,b)=>Date.parse(a.startTime)-Date.parse(b.startTime));
 }
 async function refreshFeaturedSlateResearch(){
  const games=nextUpcomingNBAGames();
- const targetKey=games.map(game=>String(game.id)).sort().join("|")||"no-upcoming-nba";
+ const targetKey=games.map(game=>String(game.id)).sort().join("|")||"no-games-today";
  if(state.researchedSlate===targetKey||state.researchingSlate===targetKey)return;
  const dateLabel=games.length?new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",weekday:"short",month:"short",day:"numeric"}).format(new Date(games[0].startTime)):"";
- const label=games.length?dateLabel+" · NEXT NBA SLATE":"NO UPCOMING NBA GAMES";
+ const label=games.length?dateLabel+" · ALL LEAGUES · FULL DAILY SLATE":"NO GAMES TODAY";
  if(typeof window!=="undefined"&&window.BettingAgency?.setFeaturedSlate)window.BettingAgency.setFeaturedSlate(games.map(game=>game.id),label);
  const target=document.getElementById("featured-research-list");
  if(!games.length){
-  if(target)target.innerHTML='<div class="panel muted">'+(state.scheduleErrors.nba?"ESPN’s NBA schedule is temporarily unavailable. The research board is cleared rather than showing yesterday’s picks.":"No upcoming NBA games are currently scheduled.")+'</div>';
-  state.researchedSlate=state.scheduleErrors.nba?null:targetKey;
+  if(target)target.innerHTML='<div class="panel muted">'+(Object.keys(state.scheduleErrors).length?"ESPN schedule data is incomplete. The board is cleared rather than showing stale picks.":"No live or upcoming games were returned for today.")+'</div>';
+  state.researchedSlate=targetKey;
   return;
  }
  state.researchingSlate=targetKey;
- if(target)target.innerHTML='<div class="panel muted">Researching '+games.length+' games in the next scheduled NBA slate. Old-game picks are hidden while the new slate is analyzed.</div>';
- const errors=[];
+ if(target)target.innerHTML='<div class="panel muted">Researching '+games.length+' live/upcoming games across every available league. Loading player research and game lines for the full day.</div>';
+ const errors=[],gameLineCards=[];
  for(const game of games){
   try{
    const packet=await loadGameResearch(game,[]);
    renderFreeResearchPicks(packet,game);
-  }catch(error){errors.push(game.away.name+" at "+game.home.name+": "+String(error.message||error));}
+  }catch(error){errors.push(game.league+" · "+game.away.name+" at "+game.home.name+": "+String(error.message||error));}
+  try{
+   const lines=await loadGameMarkets(game);
+   gameLineCards.push('<article class="daily-game-line-card"><div class="daily-game-line-title"><b>'+esc(game.away.name)+' at '+esc(game.home.name)+'</b><small>'+esc(game.league)+' · '+esc(dateLabel(game.startTime))+'</small></div>'+lines+'</article>');
+  }catch(error){
+   gameLineCards.push('<article class="daily-game-line-card"><b>'+esc(game.away.name)+' at '+esc(game.home.name)+'</b><p class="muted">Game lines unavailable from the current feeds. No line was guessed.</p></article>');
+  }
  }
- if(target&&!document.querySelector("#featured-research-list .tracked-pick-card")){
-  target.innerHTML=errors.length?'<div class="panel muted">The upcoming slate is selected, but ESPN player research did not finish: '+esc(errors.join(" · "))+'</div>':'<div class="panel muted">Research completed for the next scheduled NBA games. No player prop cleared the conservative filter, so no weak or stale pick was carried over.</div>';
+ if(target){
+  const lineSection='<section class="daily-game-lines"><div class="daily-game-lines-heading"><p class="eyebrow">GAME BETTING LINES · FULL DAILY SLATE</p><p class="muted">Moneylines, spreads and totals are shown only when a current feed supplies them. These are market listings, not invented recommendations.</p></div>'+gameLineCards.join("")+'</section>';
+  target.insertAdjacentHTML("beforeend",lineSection);
+  if(!target.querySelector(".tracked-pick-card")&&errors.length){
+   target.insertAdjacentHTML("afterbegin",'<div class="panel muted">Player research did not finish for some games: '+esc(errors.join(" · "))+'</div>');
+  }
+  if(!target.querySelector(".tracked-pick-card")&&!errors.length){
+   target.insertAdjacentHTML("afterbegin",'<div class="panel muted">No player prop cleared the current research filter today. The full-slate game lines are listed below.</div>');
+  }
  }
- state.researchedSlate=errors.length===games.length?null:targetKey;
+ state.researchedSlate=targetKey;
  state.researchingSlate=null;
 }
 function renderGames(){

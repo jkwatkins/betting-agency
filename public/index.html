@@ -713,6 +713,32 @@ img,svg,video,canvas{max-width:100%;height:auto}
  .storybook-bottom-nav a{font-size:7px!important}
 }
 
+
+/* Final phone layout guard: never compress player props into skinny columns. */
+@media(max-width:760px){
+ html,body{width:100%;max-width:100%;overflow-x:hidden!important}
+ main,.props-shell,.game-detail,.game-detail-page{width:100%!important;max-width:100%!important;min-width:0!important}
+ .available-props-grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:10px!important}
+ .available-prop-card{width:100%!important;min-width:0!important;padding:12px!important}
+ .available-prop-top{display:flex!important;align-items:flex-start!important;flex-wrap:wrap!important;gap:8px!important}
+ .available-prop-top b,.available-prop-top small{overflow-wrap:anywhere!important;word-break:normal!important}
+ .available-prop-top b{font-size:14px!important;line-height:1.35!important}
+ .available-prop-top small{font-size:11px!important}
+ .available-prop-line span,.available-prop-prices span{font-size:10px!important}
+ .available-prop-prices b{font-size:12px!important}
+ .available-prop-line strong{font-size:18px!important}
+ .game-market-row{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:6px!important;overflow-wrap:anywhere!important}
+ .game-market-row>b{grid-column:1/-1}
+ #featured-research-list>*{flex:0 0 min(92%,520px)!important;min-width:0!important}
+ .daily-game-line-card,.daily-game-line-card .game-market-board{width:100%;min-width:0;max-width:100%;overflow:hidden}
+ .storybook-bottom-nav{max-width:calc(100vw - 14px)!important}
+}
+.daily-game-lines{display:grid;gap:12px;margin-top:18px}
+.daily-game-lines-heading{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.daily-game-line-card{min-width:0;border:1px solid var(--line);border-radius:13px;padding:12px;background:var(--panel)}
+.daily-game-line-title{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:8px}
+.daily-game-line-title b{font-size:13px}.daily-game-line-title small{font-size:9px;color:var(--muted);text-align:right}
+.daily-game-line-card .game-market-board{margin:0;padding:8px;border:0}
 </style></head>
 <body>
 <aside class="props-sidebar" aria-label="Primary navigation"><div class="props-sidebar-brand"><span class="props-sidebar-mark">♛</span><b>BETTING<br><i>AGENCY</i></b></div><nav><a class="is-active" href="#game-board"><span>▦</span>Player Props</a><a href="#research"><span>✦</span>Top Picks</a><a href="#wagers"><span>♡</span>My Picks</a><a href="#performance"><span>▤</span>Results</a><a href="#agents"><span>◈</span>Research Room</a></nav><div class="props-sidebar-foot">RESEARCH FIRST<br><span>VERIFY EVERY LINE</span></div></aside>
