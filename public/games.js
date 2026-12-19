@@ -592,9 +592,31 @@ async function loadPropsForGame(game){
  }
 }
 
-async function loadGameMarkets(game){
+async function loadGameMarkets(game,providerEventId=null){
  try{
-  const response=await fetch("/api/espn/odds?sport="+encodeURIComponent(game.sport)+"&event="+encodeURIComponent(game.id),{cache:"no-store"});
+  let body=null;
+  if(providerEventId){
+   const providerResponse=await fetch("/api/fanduel/markets?sport="+encodeURIComponent(game.sport)+"&game="+encodeURIComponent(providerEventId),{cache:"no-store"});
+   const providerBody=await providerResponse.json();
+   if(providerResponse.ok)body=providerBody;
+  }
+  if(!body){
+   const response=await fetch("/api/espn/odds?sport="+encodeURIComponent(game.sport)+"&event="+encodeURIComponent(game.id),{cache:"no-store"});
+   body=await response.json();
+   if(!response.ok)throw new Error(body.error||"FanDuel game-line listing unavailable.");
+  }
+  const providerMarketRows=Array.isArray(body.data)?body.data:[];
+  if(providerMarketRows.length){
+   const cards=providerMarketRows.map(row=>{
+    const market=row.market_type||row.market_name||row.market||row.type||"Market";
+    const selection=row.selection||row.outcome||row.name||row.team||"Selection";
+    const line=row.line??row.points??row.handicap??"";
+    const price=row.american_odds??row.odds_american??row.price_american??row.odds??row.american??"";
+    const status=row.status||row.market_status||"";
+    return '<div class="game-market-row"><b>'+esc(market)+'</b><span>'+esc(selection)+(line!==""?" · "+esc(line):"")+'</span><span>'+esc(price!==""?price:"Price not supplied")+(status?" · "+esc(status):"")+'</span></div>';
+   }).join("");
+   return '<section class="game-market-board"><div class="itemtop"><div><p class="eyebrow">GAME PROPS & LINES</p><h3>FanDuel game markets</h3></div><span class="badge">FANDUEL FEED</span></div><p class="muted">Source: '+esc(body.source||"FanDuel API independent third-party feed")+' · '+esc(body.fetchedAt||"timestamp unavailable")+'. Data is delayed on the free plan; verify the exact open selection in your FanDuel app.</p>'+cards+'</section>';
+  }
   const body=await response.json();
   if(!response.ok)throw new Error(body.error||"FanDuel game-line listing unavailable.");
   const root=body.odds||{}, nodes=[];
@@ -622,7 +644,8 @@ async function openGame(id){
  try{
   // The sportsbook board is the source of eligible props. ESPN research may rank
   // those exact markets, but it must never invent a line or market of its own.
-  const [propBody,researchData,gameMarketsHtml]=await Promise.all([loadPropsForGame(game),loadGameResearch(game,[]),loadGameMarkets(game)]);
+  const [propBody,researchData]=await Promise.all([loadPropsForGame(game),loadGameResearch(game,[])]);
+  const gameMarketsHtml=await loadGameMarkets(game,propBody.providerEventId||null);
   const providerRows=Array.isArray(propBody.data)?propBody.data:Array.isArray(propBody.props)?propBody.props:[];
   const gameRows=propBody.providerEventId?providerRows.filter(prop=>String(prop.event_id||prop.eventId||prop.game_id||prop.gameId||"")===String(propBody.providerEventId)):providerRows.filter(prop=>matchPropToGame(prop,game));
   const meta={...propBody,source:propBody.source||"FanDuel API independent third-party feed"};
