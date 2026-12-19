@@ -748,6 +748,72 @@ img,svg,video,canvas{max-width:100%;height:auto}
 .daily-game-line-title{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:8px}
 .daily-game-line-title b{font-size:13px}.daily-game-line-title small{font-size:9px;color:var(--muted);text-align:right}
 .daily-game-line-card .game-market-board{margin:0;padding:8px;border:0}
+/* MOBILE REPAIR: never compress featured picks into side-by-side columns.
+   The phone layout is a vertical, readable card feed; matchup rail remains swipeable. */
+@media(max-width:900px){
+  #featured-research-list,
+  .featured-research-list,
+  .research-picks{
+    display:flex!important;
+    flex-direction:column!important;
+    flex-wrap:nowrap!important;
+    width:100%!important;
+    max-width:100%!important;
+    gap:12px!important;
+    overflow-x:hidden!important;
+    overflow-y:visible!important;
+    padding:0 0 12px!important;
+  }
+  #featured-research-list>*,
+  .featured-research-list>*,
+  .research-picks>*,
+  .research-pick,
+  .tracked-pick-card{
+    display:block!important;
+    flex:0 0 auto!important;
+    width:100%!important;
+    min-width:0!important;
+    max-width:100%!important;
+    box-sizing:border-box!important;
+  }
+  .pick-player-hero,.tracked-player-hero{
+    display:flex!important;
+    flex-direction:row!important;
+    align-items:center!important;
+    min-width:0!important;
+    width:100%!important;
+  }
+  .pick-player-meta,.pick-player-meta h3,
+  .pick-market,.pick-reason,.pick-caution,
+  .pick-target,.pick-stats,.pick-stats span{
+    min-width:0!important;
+    max-width:100%!important;
+    overflow-wrap:anywhere!important;
+    word-break:normal!important;
+  }
+  .pick-player-meta h3{white-space:normal!important}
+  .pick-stats{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  .game-grid{
+    display:flex!important;
+    flex-direction:row!important;
+    flex-wrap:nowrap!important;
+    overflow-x:auto!important;
+    overflow-y:hidden!important;
+  }
+  .game-grid .game-card{flex:0 0 min(78vw,300px)!important}
+}
+@media(max-width:600px){
+  #featured-research-list>*,
+  .featured-research-list>*,
+  .research-picks>*{width:100%!important}
+  .props-shell{overflow-x:hidden!important}
+  .pick-player-photo,.tracked-player-hero img,.tracked-player-fallback{
+    flex:0 0 48px!important;width:48px!important;height:48px!important;
+  }
+  .pick-stats{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  .storybook-bottom-nav{width:calc(100% - 14px)!important}
+}
+
 </style></head>
 <body>
 <aside class="props-sidebar" aria-label="Primary navigation"><div class="props-sidebar-brand"><span class="props-sidebar-mark">♛</span><b>BETTING<br><i>AGENCY</i></b></div><nav><a class="is-active" href="#game-board"><span>▦</span>Player Props</a><a href="#research"><span>✦</span>Top Picks</a><a href="#wagers"><span>♡</span>My Picks</a><a href="#performance"><span>▤</span>Results</a><a href="#agents"><span>◈</span>Research Room</a></nav><div class="props-sidebar-foot">RESEARCH FIRST<br><span>VERIFY EVERY LINE</span></div></aside>
@@ -1062,68 +1128,3 @@ document.querySelectorAll(".storybook-bottom-nav a").forEach(link=>link.addEvent
 
 })();
 </script><script src="/pick-policy.js"></script><script src="/games.js" defer></script></body></html>
-/* MOBILE REPAIR: never compress featured picks into side-by-side columns.
-   The phone layout is a vertical, readable card feed; matchup rail remains swipeable. */
-@media(max-width:900px){
-  #featured-research-list,
-  .featured-research-list,
-  .research-picks{
-    display:flex!important;
-    flex-direction:column!important;
-    flex-wrap:nowrap!important;
-    width:100%!important;
-    max-width:100%!important;
-    gap:12px!important;
-    overflow-x:hidden!important;
-    overflow-y:visible!important;
-    padding:0 0 12px!important;
-  }
-  #featured-research-list>*,
-  .featured-research-list>*,
-  .research-picks>*,
-  .research-pick,
-  .tracked-pick-card{
-    display:block!important;
-    flex:0 0 auto!important;
-    width:100%!important;
-    min-width:0!important;
-    max-width:100%!important;
-    box-sizing:border-box!important;
-  }
-  .pick-player-hero,.tracked-player-hero{
-    display:flex!important;
-    flex-direction:row!important;
-    align-items:center!important;
-    min-width:0!important;
-    width:100%!important;
-  }
-  .pick-player-meta,.pick-player-meta h3,
-  .pick-market,.pick-reason,.pick-caution,
-  .pick-target,.pick-stats,.pick-stats span{
-    min-width:0!important;
-    max-width:100%!important;
-    overflow-wrap:anywhere!important;
-    word-break:normal!important;
-  }
-  .pick-player-meta h3{white-space:normal!important}
-  .pick-stats{grid-template-columns:repeat(3,minmax(0,1fr))!important}
-  .game-grid{
-    display:flex!important;
-    flex-direction:row!important;
-    flex-wrap:nowrap!important;
-    overflow-x:auto!important;
-    overflow-y:hidden!important;
-  }
-  .game-grid .game-card{flex:0 0 min(78vw,300px)!important}
-}
-@media(max-width:600px){
-  #featured-research-list>*,
-  .featured-research-list>*,
-  .research-picks>*{width:100%!important}
-  .props-shell{overflow-x:hidden!important}
-  .pick-player-photo,.tracked-player-hero img,.tracked-player-fallback{
-    flex:0 0 48px!important;width:48px!important;height:48px!important;
-  }
-  .pick-stats{grid-template-columns:repeat(3,minmax(0,1fr))!important}
-  .storybook-bottom-nav{width:calc(100% - 14px)!important}
-}
