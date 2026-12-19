@@ -656,6 +656,63 @@ footer{border-color:#2c2531!important}
 #featured-research-list>*{flex:0 0 calc((100% - 26px)/3);min-width:0;scroll-snap-align:start}
 @media(max-width:850px){#featured-research-list>*{flex-basis:calc((100% - 13px)/2)}}
 @media(max-width:520px){#featured-research-list>*{flex-basis:86%}}
+
+/* Phone-width containment and touch layout */
+html,body{width:100%;max-width:100%;overflow-x:hidden!important}
+body{min-width:0!important}
+main{width:auto!important;max-width:100%!important;min-width:0!important}
+.props-shell{width:100%!important;max-width:100%!important;min-width:0!important;overflow-x:hidden!important}
+.props-shell *{min-width:0}
+.ops-header,.ops-header-right,.props-sportbar,.game-toolbar,.props-section-head{max-width:100%;min-width:0}
+.ops-header-right{flex-wrap:wrap;justify-content:flex-end}
+.theme-toggle{max-width:100%;white-space:normal!important;line-height:1.2}
+.storybook-sports,.game-tabs,.game-grid,#featured-research-list,.research-picks,.recent-results{max-width:100%;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.game-grid{display:flex!important;grid-auto-flow:unset!important;grid-auto-columns:unset!important;overflow-x:auto!important;overflow-y:hidden!important}
+.game-grid .game-card{flex:0 0 min(78vw,270px)!important;width:auto!important}
+#featured-research-list{display:flex!important;overflow-x:auto!important}
+#featured-research-list>*{flex:0 0 min(86%,330px)!important}
+.game-market-row{grid-template-columns:minmax(0,1fr) repeat(2,minmax(0,.85fr))!important;min-width:0!important}
+.game-market-row>*{min-width:0;overflow-wrap:anywhere}
+.available-props-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+img,svg,video,canvas{max-width:100%;height:auto}
+@media(max-width:600px){
+ main{padding:0 7px calc(90px + env(safe-area-inset-bottom))!important}
+ .props-shell{padding:0 9px 20px!important;border-radius:10px!important;min-height:100svh!important}
+ .ops-header{height:auto!important;min-height:48px!important;padding:7px 0!important;align-items:center!important}
+ .ops-header-right{width:100%;justify-content:space-between;gap:6px!important}
+ .ops-live{font-size:8px!important;white-space:nowrap}
+ .theme-toggle{font-size:9px!important;padding:7px 9px!important;min-height:32px!important}
+ .props-sportbar{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important}
+ .storybook-sports{display:flex!important;overflow-x:auto!important;padding-bottom:4px}
+ .sport-tile{flex:0 0 auto!important;min-width:max-content!important}
+ .game-tabs{display:flex!important;overflow-x:auto!important;padding-bottom:4px}
+ .game-tabs button{flex:0 0 auto!important}
+ .props-section-head{gap:7px!important;flex-wrap:wrap!important}
+ .props-section-head>div{min-width:0;flex:1 1 190px}
+ .props-rank-label{white-space:normal!important}
+ .game-toolbar{align-items:flex-start!important;flex-wrap:wrap!important}
+ .game-grid .game-card{flex-basis:min(82vw,285px)!important}
+ #featured-research-list>*{flex-basis:88%!important}
+ .game-market-board{padding:10px!important}
+ .game-market-row{grid-template-columns:minmax(0,1fr) repeat(2,minmax(0,.75fr))!important;gap:4px!important;padding:8px 3px!important;font-size:9px!important}
+ .available-props-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}
+ .available-prop-card{padding:8px!important}
+ .available-prop-top{flex-wrap:wrap}
+ .pick-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .storybook-bottom-nav{width:calc(100% - 14px)!important;max-width:430px!important;left:50%!important;bottom:calc(5px + env(safe-area-inset-bottom))!important}
+ .agency-modal-page,.game-detail-page{width:100%!important;max-width:100%!important}
+ .game-detail{padding:10px!important}
+}
+@media(max-width:360px){
+ main{padding-left:5px!important;padding-right:5px!important}
+ .props-shell{padding-left:7px!important;padding-right:7px!important}
+ .ops-live{font-size:7px!important;padding:5px!important}
+ .theme-toggle{font-size:8px!important;padding:6px!important}
+ .available-props-grid{grid-template-columns:1fr!important}
+ .game-market-row{grid-template-columns:minmax(0,1fr) repeat(2,minmax(0,.68fr))!important;font-size:8px!important}
+ .storybook-bottom-nav a{font-size:7px!important}
+}
+
 </style></head>
 <body>
 <aside class="props-sidebar" aria-label="Primary navigation"><div class="props-sidebar-brand"><span class="props-sidebar-mark">♛</span><b>BETTING<br><i>AGENCY</i></b></div><nav><a class="is-active" href="#game-board"><span>▦</span>Player Props</a><a href="#research"><span>✦</span>Top Picks</a><a href="#wagers"><span>♡</span>My Picks</a><a href="#performance"><span>▤</span>Results</a><a href="#agents"><span>◈</span>Research Room</a></nav><div class="props-sidebar-foot">RESEARCH FIRST<br><span>VERIFY EVERY LINE</span></div></aside>
