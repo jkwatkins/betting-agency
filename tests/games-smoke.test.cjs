@@ -128,7 +128,7 @@ test('automatic research UI has no manual player or market entry form', () => {
   assert.doesNotMatch(html, /id="feed-form"/);
 });
 
-test('selected game loads the free ESPN research packet and FanDuel prop sample separately', async () => {
+test('selected game loads the FanDuel prop sample, keeps the full board visible, and does not force a pick', async () => {
   const app = boot(true);
   await new Promise(resolve => setImmediate(resolve));
   app.get('game-grid').listeners.click({
@@ -139,8 +139,11 @@ test('selected game loads the free ESPN research packet and FanDuel prop sample 
   const recommendations = app.get('game-detail-recommendations').innerHTML;
   assert.match(detail, /RECOMMENDED RESEARCH LEANS/);
   assert.match(detail, /FanDuel/);
-  assert.match(recommendations, /Test Player/);
-  assert.match(recommendations, /LEAN OVER/);
+  assert.match(detail, /ALL AVAILABLE PLAYER PROPS/);
+  assert.match(detail, /Test Player/);
+  assert.match(detail, /GAME PROPS & LINES/);
+  assert.match(recommendations, /NO PROP CLEARED THE RESEARCH FILTER/);
+  assert.doesNotMatch(recommendations, /LEAN OVER/);
   assert.doesNotMatch(detail, /CONSERVATIVE RESEARCH SHORTLIST/);
   assert.ok(app.calls.some(url => url.includes('autoPlayers=1')));
   assert.ok(app.calls.some(url => url.startsWith('/api/fanduel/events')));
