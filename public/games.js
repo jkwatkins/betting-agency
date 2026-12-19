@@ -44,9 +44,12 @@ async function refreshFeaturedSlateResearch(){
   let propBody=null;
   try{
    packet=await loadGameResearch(game,[]);
-   propBody=await loadPropsForGame(game);
-   renderFreeResearchPicks(packet,game,propBody);
   }catch(error){errors.push(game.league+" · "+game.away.name+" at "+game.home.name+": "+String(error.message||error));}
+  if(packet){
+   try{propBody=await loadPropsForGame(game);}
+   catch(error){errors.push(game.league+" · "+game.away.name+" at "+game.home.name+" player markets: "+String(error.message||error));}
+   renderFreeResearchPicks(packet,game,propBody);
+  }
   try{
    const lines=await loadGameMarkets(game,propBody?.providerEventId||null,packet);
    dailyGamePicks.push(...(game.dailyGamePicks||[]));
