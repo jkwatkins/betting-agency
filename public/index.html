@@ -517,103 +517,126 @@ body[data-theme="christmas"] .storybook-bottom-nav::before{content:"";position:a
 @media(prefers-reduced-motion:reduce){body[data-theme="christmas"]::before,body[data-theme="christmas"]::after{animation:none!important}}
 
 
-/* Player Props dashboard — compact market-board layout inspired by the supplied reference */
-:root{--props-ink:#f7f3ff;--props-muted:#aaa0b8;--props-line:#30263d;--props-gold:#e5b84f;--props-purple:#8556c8}
-html{background:#0d0b12}
-body{background:radial-gradient(ellipse at 72% -8%,rgba(164,73,32,.26),transparent 34%),radial-gradient(ellipse at 15% 0%,rgba(114,65,155,.18),transparent 34%),#0d0b12!important;color:var(--props-ink)}
-body:before{content:none!important}
-.props-sidebar{position:fixed;z-index:45;inset:0 auto 0 0;width:190px;padding:23px 13px;background:linear-gradient(180deg,#09090d,#111019);border-right:1px solid #282330;display:flex;flex-direction:column}
-.props-sidebar-brand{display:flex;align-items:center;gap:10px;padding:4px 7px 31px;color:#fff;font-size:13px;letter-spacing:.07em;line-height:1.2}
-.props-sidebar-brand i{font-style:normal;color:var(--props-gold)}
-.props-sidebar-mark{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:linear-gradient(145deg,#f4d36e,#c38a30);color:#26192d;font-size:24px;box-shadow:0 5px 18px #d7a63d33}
-.props-sidebar nav{display:grid;gap:7px}
-.props-sidebar nav a{display:flex;align-items:center;gap:11px;padding:12px 10px;border:1px solid transparent;border-radius:10px;color:#a9a2b3;text-decoration:none;font-size:12px;font-weight:700}
-.props-sidebar nav a span{width:20px;text-align:center;font-size:17px;color:#c5a25c}
-.props-sidebar nav a:hover,.props-sidebar nav a.is-active{background:#211a2d;border-color:#40334f;color:#fff}
-.props-sidebar-foot{margin-top:auto;padding:12px 8px;border-top:1px solid #2c2634;color:#bca36e;font-size:9px;letter-spacing:.13em;line-height:1.8}
-.props-sidebar-foot span{color:#777080}
-main{max-width:1600px;margin-left:190px!important;padding:0 27px 110px!important}
-.ops-header{height:62px;min-height:62px;padding:0 0 8px;margin-bottom:0;border-bottom:1px solid #29232f}
-.ops-brand{display:none}
-.ops-header-right{margin-left:auto}
-.theme-toggle{min-height:33px;padding:6px 10px;font-size:9px;border-radius:8px}
-.game-board{margin:0;padding:23px 0 25px;border:0;border-bottom:1px solid #29232f;border-radius:0;background:transparent;box-shadow:none;overflow:visible}
-.game-board:before,.game-board:after{display:none!important;content:none!important}
-.game-board .eyebrow{font-size:9px;letter-spacing:.18em;color:#c8a15b}
-.game-board h1{font:700 clamp(25px,3vw,34px)/1.15 Inter,system-ui,sans-serif;letter-spacing:-.04em;color:#fff;margin:6px 0}
-.game-board>.muted{font-size:11px;color:#9992a4;max-width:720px}
-.storybook-sports{display:flex;gap:7px;margin:17px 0 12px}
-.sport-tile{min-height:34px;min-width:72px;flex-direction:row;gap:6px;padding:6px 12px;border:1px solid #3a3046;border-radius:8px;background:#19151f;box-shadow:none;color:#ddd5e8}
-.sport-tile span{font-size:16px;filter:none}.sport-tile b{font:700 11px Inter,system-ui,sans-serif;letter-spacing:.04em}
-.sport-tile small{font-size:8px}.sport-tile.active{background:#39264e;border-color:#8a62b8;color:#fff}
-.game-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
-.game-tabs button{padding:8px 12px;border:1px solid #332b3e;border-radius:8px;background:#17131d;color:#a9a0b5;font-size:10px;font-weight:700}
-.game-tabs button.selected{background:#342347;border-color:#77549b;color:#fff}
-.game-toolbar{align-items:center;margin:22px 0 9px}
-.props-section-title{font-size:17px;font-weight:800;letter-spacing:-.02em;margin-top:6px;color:#f8f4ff}
-.game-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;overflow:visible;padding:5px 0 12px}
-.game-card{min-width:0;flex:auto;background:linear-gradient(145deg,#1d1924,#14121a);border:1px solid #342b40;border-radius:12px;padding:13px;box-shadow:0 8px 22px #0004}
-.game-card .teams{margin:13px 0}
-.game-card .team{font-size:12px}.game-card .team small{font-size:9px}
-.game-card .game-state{font-size:8px;color:#d7ad55}
-#game-status{font-size:9px;color:#81798d}
-.view{background:transparent!important;border:0!important;border-top:1px solid #29232f!important;border-radius:0!important;box-shadow:none!important;margin:0!important;padding:23px 0!important}
-.view h1{font:800 21px Inter,system-ui,sans-serif;letter-spacing:-.03em;color:#f8f4ff!important;margin:5px 0}
-.props-top-picks .panel{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:10px 0 0!important}
-.props-section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
-.props-section-head .muted{font-size:10px}
-.props-rank-label{font-size:8px;letter-spacing:.12em;color:#d4b15f;border:1px solid #51402d;border-radius:99px;padding:6px 9px;white-space:nowrap}
-.featured-research-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
-.tracked-pick-card{min-width:0;padding:11px!important;border:1px solid #3a3047!important;border-radius:12px!important;background:linear-gradient(150deg,#211a2c,#15121b)!important;box-shadow:0 9px 25px #0003!important}
-.tracked-player-hero{min-height:60px;padding:6px 8px;background:linear-gradient(100deg,#251d31,#30243b)}
-.tracked-player-hero img,.tracked-player-fallback{width:48px;height:48px;flex-basis:48px;border-radius:9px}
-.tracked-player-hero>div b{font-size:13px}.tracked-player-hero>div small{font-size:9px}
-.tracked-pick-main .itemtop .badge{font-size:8px}
-.tracked-progress{font-size:16px}
-.tracked-game-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
-.tracked-game-cell{padding:6px 3px}.tracked-game-cell b{font-size:15px}
-.tracked-breakdown summary{font-size:10px}
-.tracked-detail-copy{font-size:10px}
-.modal-launch{border-radius:8px!important}
-.storybook-bottom-nav{left:calc(50% + 95px);width:min(680px,calc(100% - 230px));bottom:12px;border:1px solid #493956;border-radius:12px;background:rgba(17,14,23,.96);box-shadow:0 8px 30px #0008;backdrop-filter:blur(15px)}
-.storybook-bottom-nav a{font-size:9px;padding:6px 2px}
-.storybook-bottom-nav a span{font-size:16px;color:#d7b15d}
-.storybook-bottom-nav a.nav-active{background:#332344;color:#fff}
-.storybook-bottom-nav a.nav-active span{color:#f1ca69}
-footer{border-top:1px solid #29232f}
-body[data-theme="christmas"]{--bg:#0d0b12;--panel:#1b1722;--panel2:#241c30;--line:#3b3047;--text:#f7f3ff;--muted:#aaa0b8;--gold:#e5b84f;--purple:#8556c8;--green:#62d6a4;background:radial-gradient(ellipse at 72% -8%,rgba(164,73,32,.26),transparent 34%),radial-gradient(ellipse at 15% 0%,rgba(114,65,155,.18),transparent 34%),#0d0b12!important}
-body[data-theme="christmas"] .game-board,body[data-theme="christmas"] .view{background:transparent!important;border-color:#29232f!important}
-body[data-theme="christmas"] .game-card,body[data-theme="christmas"] .tracked-pick-card,body[data-theme="christmas"] .research-pick{background:linear-gradient(145deg,#211a2c,#15121b)!important;border-color:#3a3047!important}
-body[data-theme="christmas"] .theme-toggle{background:linear-gradient(135deg,#4b2d68,#2b1d3c);border-color:#8b69a9;color:#fff}
-@media(max-width:900px){.game-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.featured-research-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:650px){
- .props-sidebar{display:none}
- main{margin:0!important;padding:0 13px 105px!important}
- .ops-header{height:52px;min-height:52px}
- .game-board{padding:18px 0 20px}
- .game-board h1{font-size:26px;text-align:left}
- .game-board>.muted{text-align:left}
- .storybook-sports{display:flex;overflow-x:auto}
- .sport-tile{flex:0 0 auto;min-width:66px}
- .game-grid{grid-template-columns:1fr;gap:8px}
- .featured-research-list{grid-template-columns:1fr}
- .props-section-head{align-items:flex-start}
- .props-rank-label{font-size:7px;padding:5px 7px}
- .storybook-bottom-nav{left:50%;width:calc(100% - 18px);bottom:calc(8px + env(safe-area-inset-bottom))}
- .view{padding:20px 0!important}
+
+/* =========================================================
+   BETTING AGENCY — PLAYER PROPS MARKET BOARD
+   Structure follows the supplied compact sportsbook reference
+   while retaining the Agency purple / gold identity.
+   ========================================================= */
+:root{--bg:#0b0910;--panel:#17131d;--line:#302839;--text:#f7f2ff;--muted:#a49aaa;--gold:#e5b84f;--purple:#8657bd}
+html,body{min-height:100%;background:#0b0910!important;color:var(--text)}
+body{margin:0!important;font:13px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif!important;background:radial-gradient(ellipse at 50% -8%,rgba(199,102,45,.25),transparent 36%),radial-gradient(ellipse at 12% 10%,rgba(111,69,154,.16),transparent 33%),#0b0910!important}
+body:before,body:after{pointer-events:none}
+.props-sidebar{position:fixed!important;z-index:80!important;inset:0 auto 0 0!important;width:76px!important;padding:15px 8px!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:20px!important;background:#08080c!important;border:0!important;border-right:1px solid #28222e!important}
+.props-sidebar-brand{display:flex!important;flex-direction:column!important;align-items:center!important;gap:5px!important;padding:2px 0 9px!important;color:#fff!important;font-size:8px!important;letter-spacing:0!important;text-align:center!important;line-height:1.15!important}
+.props-sidebar-brand b{font-size:8px!important;letter-spacing:.04em!important}.props-sidebar-brand i{font-style:normal;color:var(--gold)}
+.props-sidebar-mark{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;background:linear-gradient(145deg,#f5d36d,#c38b32);color:#21162b;font-size:23px;box-shadow:0 4px 16px #d5a34333}
+.props-sidebar nav{width:100%;display:grid!important;gap:7px!important}
+.props-sidebar nav a{min-height:53px;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;padding:6px 2px!important;border:1px solid transparent!important;border-radius:9px!important;color:#a69dab!important;text-decoration:none!important;font-size:8px!important;font-weight:700!important;text-align:center!important}
+.props-sidebar nav a span{width:auto!important;font-size:17px!important;color:#d6b65f!important}
+.props-sidebar nav a:hover,.props-sidebar nav a.is-active{background:#241b30!important;border-color:#4b385d!important;color:#fff!important}
+.props-sidebar-foot{margin-top:auto;padding:8px 0!important;border-top:1px solid #29232e!important;color:#c8a957!important;font-size:7px!important;letter-spacing:.05em!important;text-align:center!important;line-height:1.6!important}
+.props-sidebar-foot span{color:#756b7b}
+main{max-width:none!important;margin:0 0 0 76px!important;padding:15px 18px 30px!important}
+.props-shell{position:relative;max-width:1680px;min-height:calc(100vh - 30px);margin:0 auto;padding:0 22px 28px;border:1px solid #332a38;border-radius:20px;background:linear-gradient(180deg,#17131b 0%,#111017 130px,#111017 100%);box-shadow:0 18px 60px #0009;overflow:hidden}
+.props-shell:before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:linear-gradient(90deg,#9a5a35,#e4ae52 45%,#69448c 100%);opacity:.95}
+.ops-header{height:57px!important;min-height:57px!important;margin:0!important;padding:0 2px!important;border-bottom:1px solid #2a2430!important;background:transparent!important}
+.ops-brand{display:none!important}
+.ops-header-right{display:flex!important;align-items:center!important;gap:8px!important}
+.verify-header{padding:6px 9px!important;border-radius:8px!important;font-size:8px!important}
+.ops-live{font-size:8px!important;padding:6px 9px!important}
+.theme-toggle{font-size:9px!important;min-height:30px!important;padding:5px 9px!important}
+.props-sportbar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 2px 14px;border-bottom:1px solid #29232e}
+.storybook-sports{display:flex!important;align-items:center!important;gap:7px!important;margin:0!important}
+.sport-tile{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:6px!important;min-width:70px!important;min-height:33px!important;padding:5px 10px!important;border:1px solid #3a3042!important;border-radius:7px!important;background:#1a1620!important;color:#b9b0c1!important;box-shadow:none!important}
+.sport-tile span{font-size:14px!important}.sport-tile b{font-size:9px!important;letter-spacing:.04em!important}.sport-tile small{font-size:7px!important}
+.sport-tile.active{background:#3a2850!important;border-color:#9066bd!important;color:#fff!important}
+.game-tabs{display:flex!important;align-items:center!important;gap:6px!important;margin:0!important}
+.game-tabs button{padding:7px 10px!important;border:1px solid #352b3e!important;border-radius:7px!important;background:#17131c!important;color:#a9a0b1!important;font-size:9px!important}
+.game-tabs button.selected{background:#332344!important;border-color:#77549a!important;color:#fff!important}
+#research{display:block!important;margin:0!important;padding:20px 2px 22px!important;border:0!important;border-bottom:1px solid #29232e!important;background:transparent!important}
+.props-section-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:12px}
+.props-section-head h1{font-size:21px!important;line-height:1.15!important;margin:3px 0 4px!important;letter-spacing:-.035em!important}
+.props-section-head .muted{font-size:9px!important;margin:0!important}
+.props-rank-label{font-size:7px!important;letter-spacing:.12em!important;color:#d7b766!important;border:1px solid #54432f!important;border-radius:99px!important;padding:6px 9px!important;white-space:nowrap}
+.featured-research-panel{margin:0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+.featured-research-list{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important}
+.research-picks{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important;overflow:visible!important;padding:0!important}
+.research-pick,.tracked-pick-card{min-width:0!important;width:100%!important;max-width:none!important;flex:auto!important;padding:10px!important;border:1px solid #3c3048!important;border-radius:10px!important;background:linear-gradient(145deg,#211a2a,#17131d)!important;box-shadow:0 8px 22px #0005!important}
+.pick-player-hero,.tracked-player-hero{min-height:59px!important;padding:6px 8px!important;gap:9px!important;border-radius:8px!important;background:linear-gradient(100deg,#2a2035,#211b29)!important}
+.pick-player-photo,.tracked-player-hero img,.tracked-player-fallback{width:47px!important;height:47px!important;flex:0 0 47px!important;object-fit:contain!important}
+.pick-player-meta h3{font-size:12px!important;margin:2px 0!important}.pick-player-team{font-size:8px!important}.pick-number{font-size:7px!important}
+.pick-market{font-size:9px!important;margin:7px 0 3px!important}
+.pick-target{font-size:15px!important;margin:5px 0!important;color:#f3d16e!important}
+.pick-target small{font-size:7px!important}
+.pick-stats{gap:4px!important}.pick-stats span{padding:6px 5px!important;border-radius:6px!important}
+.pick-stats b{font-size:11px!important}.pick-stats small{font-size:7px!important}
+.pick-reason,.pick-caution{font-size:8px!important;line-height:1.45!important;margin:6px 0 0!important}
+.pick-intro{margin:0 0 9px!important;padding:8px 10px!important;border-radius:7px!important;background:#1b1720!important}
+.pick-intro b{font-size:8px!important}.pick-intro p{font-size:8px!important;line-height:1.4!important;margin:3px 0 0!important}
+.pick-actions{display:flex;gap:5px!important;margin-top:8px!important}.pick-actions button{font-size:8px!important;padding:6px 9px!important}
+.pick-research-details summary{font-size:8px!important}
+.game-board{display:block!important;margin:0!important;padding:18px 2px 22px!important;border:0!important;background:transparent!important}
+.game-board>.eyebrow{font-size:8px!important;letter-spacing:.15em!important}
+.game-board h1{font-size:21px!important;line-height:1.15!important;margin:3px 0!important;letter-spacing:-.03em!important}
+.game-board>p.muted{font-size:9px!important;margin:3px 0 10px!important}
+.game-toolbar{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;margin:12px 0 7px!important}
+.game-toolbar .props-section-title{font-size:15px!important;font-weight:800!important;margin:2px 0!important}
+.game-toolbar small{font-size:8px!important}
+#game-status{font-size:8px!important;margin:4px 0!important}
+.game-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:9px!important;overflow:visible!important;padding:4px 0 10px!important}
+.game-card{width:100%!important;min-width:0!important;min-height:115px!important;flex:auto!important;padding:10px!important;border:1px solid #352b40!important;border-radius:9px!important;background:linear-gradient(145deg,#201a29,#17131c)!important;box-shadow:0 7px 18px #0004!important}
+.game-card .game-state{font-size:7px!important;letter-spacing:.1em!important}
+.game-card .teams{margin:10px 0!important;gap:5px!important}
+.game-card .team{font-size:10px!important}.game-card .team small{font-size:8px!important}.game-card .vs{font-size:8px!important}
+.game-card>small{font-size:7px!important}
+.game-card:hover{border-color:#9a75bd!important;transform:translateY(-1px)}
+.game-detail{z-index:100!important;background:rgba(8,7,12,.97)!important}
+.game-detail-page{max-width:1120px!important}
+.game-detail .panel{border:1px solid #3b3048!important;border-radius:12px!important;background:#19151f!important}
+.view{background:transparent!important;border:0!important;border-top:1px solid #29232e!important;border-radius:0!important;box-shadow:none!important;margin:0!important;padding:19px 2px!important}
+.view h1{font-size:20px!important}
+.panel,.stats article,.item{background:#1a1620!important;border-color:#382e42!important}
+.storybook-bottom-nav{position:fixed!important;z-index:90!important;left:calc(50% + 38px)!important;bottom:10px!important;transform:translateX(-50%)!important;width:min(680px,calc(100% - 145px))!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;padding:6px!important;border:1px solid #493957!important;border-radius:10px!important;background:rgba(15,12,19,.96)!important;box-shadow:0 8px 28px #0009!important;backdrop-filter:blur(14px)!important}
+.storybook-bottom-nav a{font-size:8px!important;padding:4px 2px!important}.storybook-bottom-nav a span{font-size:15px!important;color:#e0b95f!important}
+.storybook-bottom-nav a.nav-active{background:#342345!important;color:#fff!important}
+footer{border-color:#2c2531!important}
+@media(max-width:850px){.props-sidebar{width:62px!important}main{margin-left:62px!important;padding:10px!important}.props-shell{padding:0 13px 25px!important}.featured-research-list,.research-picks{grid-template-columns:repeat(2,minmax(0,1fr))!important}.game-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:600px){
+ .props-sidebar{display:none!important}
+ main{margin:0!important;padding:0 8px 85px!important}
+ .props-shell{min-height:calc(100vh - 12px);padding:0 10px 22px!important;border-radius:12px!important}
+ .ops-header{height:48px!important;min-height:48px!important}
+ .ops-header-right{gap:5px!important}.verify-header{display:none!important}.ops-live{font-size:7px!important}.theme-toggle{font-size:8px!important}
+ .props-sportbar{display:grid!important;grid-template-columns:1fr;gap:8px;padding:9px 0}
+ .storybook-sports{overflow-x:auto!important;white-space:nowrap!important}
+ .sport-tile{flex:0 0 auto!important;min-width:58px!important}
+ .game-tabs{overflow-x:auto!important;white-space:nowrap!important}
+ .game-tabs button{flex:0 0 auto!important}
+ #research{padding:15px 0!important}
+ .props-section-head{align-items:flex-start!important}
+ .props-section-head h1{font-size:19px!important}
+ .props-rank-label{font-size:6px!important;padding:5px 6px!important}
+ .featured-research-list,.research-picks{grid-template-columns:1fr!important}
+ .research-pick,.tracked-pick-card{padding:10px!important}
+ .game-board{padding:14px 0!important}
+ .game-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}
+ .game-card{min-height:105px!important;padding:8px!important}
+ .game-card .team{font-size:9px!important}
+ .storybook-bottom-nav{left:50%!important;width:calc(100% - 14px)!important;bottom:calc(5px + env(safe-area-inset-bottom))!important}
 }
 
 </style></head>
 <body>
 <aside class="props-sidebar" aria-label="Primary navigation"><div class="props-sidebar-brand"><span class="props-sidebar-mark">♛</span><b>BETTING<br><i>AGENCY</i></b></div><nav><a class="is-active" href="#game-board"><span>▦</span>Player Props</a><a href="#research"><span>✦</span>Top Picks</a><a href="#wagers"><span>♡</span>My Picks</a><a href="#performance"><span>▤</span>Results</a><a href="#agents"><span>◈</span>Research Room</a></nav><div class="props-sidebar-foot">RESEARCH FIRST<br><span>VERIFY EVERY LINE</span></div></aside>
-<main><header class="ops-header"><div class="ops-brand"><span class="ops-mark">♛</span><span><b>BETTING <i>AGENCY</i></b><small>TRACK · ANALYZE · WIN</small></span></div><div class="ops-header-right"><span class="verify-header"><span class="verify-icon">✓</span><span>VERIFY FIRST</span><i class="verify-divider"></i><b>BET SECOND</b></span><span class="ops-live"><i></i> ESPN LIVE DATA</span><button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to Winter Village theme">❄ Winter Village Theme</button></div></header>
+<main><div class="props-shell"><header class="ops-header"><div class="ops-brand"><span class="ops-mark">♛</span><span><b>BETTING <i>AGENCY</i></b><small>TRACK · ANALYZE · WIN</small></span></div><div class="ops-header-right"><span class="verify-header"><span class="verify-icon">✓</span><span>VERIFY FIRST</span><i class="verify-divider"></i><b>BET SECOND</b></span><span class="ops-live"><i></i> ESPN LIVE DATA</span><button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to Winter Village theme">❄ Winter Village Theme</button></div></header>
 <section class="game-board" id="game-board">
-  <p class="eyebrow">LIVE PLAYER MARKETS · RESEARCH-LED PICKS</p>
-  <h1>Player Props</h1>
-  <p class="muted">Compare available matchups, open a game to inspect its player props, and track the picks you choose.</p>
+  <p class="eyebrow">LIVE PLAYER MARKETS</p>
+  <h1>All Props</h1>
+  <p class="muted">Browse current matchups below. Open a matchup to load its available player markets and research; no sample lines are invented.</p>
   <div class="storybook-sports" id="storybook-sports"><button class="sport-tile" data-game-sport="nba"><span>🏀</span><b>NBA</b></button><button class="sport-tile" data-game-sport="nfl"><span>🏈</span><b>NFL</b></button><button class="sport-tile sport-disabled" type="button" aria-label="MLB coming soon"><span>⚾</span><b>MLB</b><small>COMING SOON</small></button><button class="sport-tile sport-disabled" type="button" aria-label="NHL coming soon"><span>🏒</span><b>NHL</b><small>COMING SOON</small></button></div>
   <div class="game-tabs" id="game-tabs"><button class="selected" data-game-tab="live">● Live Now</button><button data-game-tab="upcoming">▦ Upcoming</button><button data-game-tab="tracked" data-target="wagers">☆ My Tracked</button></div>
-  <div class="game-toolbar"><div><span class="eyebrow" id="game-slate-label">LIVE & UPCOMING</span><div class="props-section-title">All Games & Matchups</div><small class="muted">Select a matchup to open its player prop board.</small></div><button class="small" id="game-refresh">↻ Refresh</button></div>
+  <div class="game-toolbar"><div><span class="eyebrow" id="game-slate-label">LIVE & UPCOMING</span><div class="props-section-title">Available Matchups</div><small class="muted">Choose a game to inspect its verified player prop board.</small></div><button class="small" id="game-refresh">↻ Refresh</button></div>
   <p id="game-status" class="muted">Loading live and upcoming games…</p>
   <div id="game-grid" class="game-grid"></div>
   
@@ -624,7 +647,7 @@ body[data-theme="christmas"] .theme-toggle{background:linear-gradient(135deg,#4b
 
 
 
-<section class="view props-top-picks" id="research"><div class="props-section-head"><div><p class="eyebrow">AGENCY RESEARCH</p><h1>Top Picks</h1><p class="muted">Only surfaced when the available evidence clears the research filters.</p></div><span class="props-rank-label">RANKED BY RESEARCH</span></div><p id="research-slate-caption" class="meta">Loading the next scheduled NBA slate…</p><div class="panel featured-research-panel"><div id="featured-research-list" class="featured-research-list muted">Researching the next upcoming games…</div></div><button class="modal-launch" type="button" data-open-modal="research">Full Research Log</button><div id="research-list" class="list muted" aria-hidden="true">Research log loads here.</div></section>
+<section class="view props-top-picks" id="research"><div class="props-section-head"><div><p class="eyebrow">AGENCY RESEARCH</p><h1>Top Picks</h1><p class="muted">Three featured research cards when the evidence qualifies. No forced picks.</p></div><span class="props-rank-label">RANKED BY RESEARCH</span></div><p id="research-slate-caption" class="meta">Loading the next scheduled NBA slate…</p><div class="panel featured-research-panel"><div id="featured-research-list" class="featured-research-list muted">Researching the next upcoming games…</div></div><button class="modal-launch" type="button" data-open-modal="research">Full Research Log</button><div id="research-list" class="list muted" aria-hidden="true">Research log loads here.</div></section>
 
 <section class="view" id="builder"><p class="eyebrow">COMBINATION WORKSPACE</p><h1>Parlay builder</h1><p class="muted">Build straight bets or up to three legs from approved picks only.</p><div class="panel"><h2>Approved picks</h2><div id="approved-list" class="list muted">No approved picks yet.</div></div><div class="panel"><h2>Your slip</h2><div id="slip-list" class="list muted">Add approved picks to the slip.</div><p class="split">Combined decimal odds <b id="combined">—</b></p><label>Stake ($)<input id="stake" type="number" min=".01" step=".01" placeholder="10.00"></label><p class="split">Potential return <b id="returns">$0.00</b></p><p class="split">Potential profit <b id="profit">$0.00</b></p><button class="primary" id="save-slip" disabled>Save draft wager</button><p class="muted">Enter odds you have checked at your sportsbook. This tool does not place wagers.</p></div></section>
 <section class="view" id="wagers"><p class="eyebrow">YOUR SAVED PLAYER PROPS</p><h1>My Tracked</h1><p class="muted">Your saved picks stay here with the player photo, team branding, live progress and the evidence behind each pick.</p><div class="panel"><div class="itemtop"><h2>Saved player props</h2><span class="badge">LIVE TRACKING</span></div><div id="live-tracking-list" class="list muted">No picks being tracked live yet.</div></div><div class="panel"><h2>Wager tracker</h2><p class="muted">A draft is not a bet. Mark it placed only after you actually place it.</p><div class="filters"><button class="selected" data-wfilter="all">All</button><button data-wfilter="draft">Drafts</button><button data-wfilter="placed">Active</button><button data-wfilter="settled">Settled</button></div><div id="wager-list" class="list muted">No wagers tracked.</div></div></section>
@@ -639,9 +662,12 @@ body[data-theme="christmas"] .theme-toggle{background:linear-gradient(135deg,#4b
 
 <section class="view" id="agents"><p class="eyebrow">REVIEW & COORDINATION</p><h1>Agent Room</h1><details class="agent-room-details"><summary>Open Agent Room · Agent System</summary><p class="muted">The room runs 30 deterministic specialist checks when new matchup research is saved. They use free rule-based code, make zero AI-model calls, and do not pretend to be autonomous background agents.</p><div class="notice"><b>BETTING HATTER · COORDINATOR</b><p>Collects specialist findings, reconciles contradictions, flags missing evidence and prepares a single review summary. Human approval remains required.</p></div><div class="panel"><h2>Shared game research packet</h2><p class="muted">The selected game sends its ESPN league news, team news, injury status, historical matchup context and player logs into the Agent Room. The 20 free specialist checks evaluate the saved evidence; they do not call paid AI models.</p><div class="split"><span>Latest matchup packet</span><b id="agent-packet-status">Waiting for a game to be researched</b></div><p class="muted" id="agent-packet-detail">Open an NFL or NBA game to load shared research evidence.</p></div><details class="agent-system-details"><summary>Agent System Status</summary><div class="panel"><div class="itemtop"><h2>Agent system status</h2><button class="small" id="agent-refresh">Refresh status</button></div><p id="agent-status" class="muted">Checking the free specialist engine...</p><button class="primary" id="agent-run">Run specialist checks on saved research</button><div id="agent-results" class="list" style="margin-top:14px"></div></div></details><div class="panel"><details class="specialist-roles"><summary>View specialist roles · 30 checks</summary><div id="agent-list" class="list"></div></details></div></details></section><button class="modal-launch" type="button" data-open-modal="decisions">Decision Log</button>
 <section class="view" id="feed"><p class="eyebrow">FREE RESEARCH INFRASTRUCTURE</p><h1>Data sources</h1><div class="panel"><b>ESPN PUBLIC SPORTS DATA + SEARCH</b><p class="muted">Live scores, schedules, team rosters, player game logs, injuries, historical matchup schedules, ESPN's public sports search index and team news feed. The latest game evidence packet is made available in Agent Room.</p><p class="meta">ChatGPT's internal search service is not a public embeddable API. ESPN's public sports search and news endpoints are the free in-app alternative.</p></div><div class="panel"><b>NFLVERSE</b><p class="muted">Independent weekly NFL player statistics used to cross-check ESPN's NFL player logs and rank prop ideas.</p></div><div class="panel"><b>RESEARCH TARGETS VS. SPORTSBOOK LINES</b><p class="meta">A research target is calculated from player results. It is not a live sportsbook line or odds quote. Enter the exact line shown by your sportsbook before keeping a pick for live tracking.</p></div></section>
-<nav class="storybook-bottom-nav" aria-label="Main navigation"><a class="nav-active" href="#game-board"><span>⌂</span>Home</a><a href="#game-board"><span>⌕</span>Games</a><a href="#research"><span>▥</span>Research</a><a href="#wagers"><span>☆</span>Tracked</a><a href="#performance"><span>🏆</span>Results</a></nav><footer><b>BETTING AGENCY</b><span>Research first · Verify every line · Record every result</span><button class="small" id="backup">Export full backup</button><button class="small" id="restore">Restore backup</button><input id="restore-file" type="file" accept="application/json,.json" hidden></footer></main><div id="toast"></div>
+<nav class="storybook-bottom-nav" aria-label="Main navigation"><a class="nav-active" href="#game-board"><span>⌂</span>Home</a><a href="#game-board"><span>⌕</span>Games</a><a href="#research"><span>▥</span>Research</a><a href="#wagers"><span>☆</span>Tracked</a><a href="#performance"><span>🏆</span>Results</a></nav><footer><b>BETTING AGENCY</b><span>Research first · Verify every line · Record every result</span><button class="small" id="backup">Export full backup</button><button class="small" id="restore">Restore backup</button><input id="restore-file" type="file" accept="application/json,.json" hidden></footer></div></main><div id="toast"></div>
 <script>
 
+
+/* Reference-inspired Player Props dashboard composition */
+(()=>{const shell=document.querySelector(".props-shell"),header=shell?.querySelector(".ops-header"),board=document.getElementById("game-board"),research=document.getElementById("research"),sports=document.getElementById("storybook-sports"),tabs=document.getElementById("game-tabs");if(!shell||!header||!board||!research||!sports||!tabs)return;const bar=document.createElement("div");bar.className="props-sportbar";bar.append(sports,tabs);header.after(bar);bar.after(research);const label=board.querySelector(".game-toolbar .props-section-title");if(label)label.textContent="Available Matchups";})();
 // Arrange the home screen around the six primary work areas; secondary admin views stay out of the scroll.
 (()=>{const main=document.querySelector("main"),anchor=document.getElementById("game-detail");if(!main||!anchor)return;let cursor=anchor;for(const id of ["research","ledger","performance","wagers","builder","agents"]){const section=document.getElementById(id);if(section){cursor.after(section);cursor=section;}}})();
 (()=>{const KEY="betting-agency-data-v1";let latestResearchPacket=null,data={research:[],wagers:[],recommendations:[],audit:[]},slip=[],filter="all",wfilter="all",timer;try{const old=JSON.parse(localStorage.getItem(KEY)||"{}");if(Array.isArray(old.research))data.research=old.research;if(Array.isArray(old.wagers))data.wagers=old.wagers;if(Array.isArray(old.recommendations))data.recommendations=old.recommendations;if(Array.isArray(old.audit))data.audit=old.audit}catch(e){}// Normalize saved tracked-prop progress against the exact saved sportsbook line.
