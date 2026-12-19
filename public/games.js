@@ -617,8 +617,6 @@ async function loadGameMarkets(game,providerEventId=null){
    }).join("");
    return '<section class="game-market-board"><div class="itemtop"><div><p class="eyebrow">GAME PROPS & LINES</p><h3>FanDuel game markets</h3></div><span class="badge">FANDUEL FEED</span></div><p class="muted">Source: '+esc(body.source||"FanDuel API independent third-party feed")+' · '+esc(body.fetchedAt||"timestamp unavailable")+'. Data is delayed on the free plan; verify the exact open selection in your FanDuel app.</p>'+cards+'</section>';
   }
-  const body=await response.json();
-  if(!response.ok)throw new Error(body.error||"FanDuel game-line listing unavailable.");
   const root=body.odds||{}, nodes=[];
   const walk=(value,depth=0)=>{if(!value||typeof value!=="object"||depth>5)return;if(Array.isArray(value)){value.forEach(v=>walk(v,depth+1));return;}nodes.push(value);Object.values(value).forEach(v=>walk(v,depth+1));};
   walk(root);
