@@ -325,7 +325,7 @@ async function espnGameOdds(request) {
       }, 404);
     }
     const body = {
-      sport, eventId: event, provider: "ESPN odds provider listing", providerId: "37",
+      sport, eventId: event, provider: source.includes("FanDuel") ? "FanDuel" : "ESPN odds provider listing", providerId: "37",
       source,
       observedAt: new Date().toISOString(),
       odds
