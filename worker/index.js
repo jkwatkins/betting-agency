@@ -58,7 +58,7 @@ async function games(request) {
   const dateParam = url.searchParams.get("date") || "";
   const daysValue = url.searchParams.get("days");
   const days = Math.min(14, Math.max(0, daysValue === null ? 7 : Number(daysValue) || 0));
-  if (!["all","nfl","nba","ncaaf","ncaab"].includes(sport)) return json({ error: "Sport must be all, nfl, or nba." }, 400);
+  if (!["all","nfl","nba","ncaaf","ncaab"].includes(sport)) return json({ error: "Sport must be all, nfl, nba, ncaaf or ncaab." }, 400);
   const now = new Date();
   let today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   if (dateParam) {
@@ -818,7 +818,7 @@ async function research(request) {
   const url = new URL(request.url);
   const sport = (url.searchParams.get("sport") || "").toLowerCase();
   const event = (url.searchParams.get("event") || "").trim();
-  if (!["nfl", "nba"].includes(sport)) return json({ error: "Sport must be nfl or nba." }, 400);
+  if (!["nfl","nba","ncaaf","ncaab"].includes(sport)) return json({ error: "Sport must be nfl, nba, ncaaf or ncaab." }, 400);
   if (!/^\d{1,20}$/.test(event)) return json({ error: "A valid ESPN event ID is required." }, 400);
   const playerIds = [...new Set((url.searchParams.get("players") || "").split(",").map(x => x.trim()).filter(x => /^\d{1,12}$/.test(x)))].slice(0, 8);
   const playerNames = [...new Set((url.searchParams.get("playerNames") || "").split("|").map(x => x.trim()).filter(x => x.length > 1 && x.length <= 80))].slice(0, 8);
@@ -1068,7 +1068,7 @@ async function livePlayerStats(request) {
   const sport = (url.searchParams.get("sport") || "").toLowerCase();
   const event = (url.searchParams.get("event") || "").trim();
   const ids = [...new Set((url.searchParams.get("players") || "").split(",").map(value => value.trim()).filter(value => /^\d{1,12}$/.test(value)))].slice(0, 12);
-  if (!["nfl", "nba"].includes(sport) || !/^\d{1,20}$/.test(event) || !ids.length) return json({ error: "A valid sport, ESPN event ID and player ID list are required." }, 400);
+  if (!["nfl","nba","ncaaf","ncaab"].includes(sport) || !/^\d{1,20}$/.test(event) || !ids.length) return json({ error: "A valid sport, ESPN event ID and player ID list are required." }, 400);
   const paths = researchSportPath(sport);
   const endpoint = ESPN_BASE + "/" + paths.sport + "/" + paths.league + "/summary?event=" + encodeURIComponent(event);
   const controller = new AbortController();
