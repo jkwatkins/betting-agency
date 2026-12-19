@@ -650,6 +650,12 @@ footer{border-color:#2c2531!important}
 .game-grid .game-card{scroll-snap-align:start!important}
 @media(max-width:850px){.game-grid{grid-auto-columns:calc((100% - 9px)/2)!important}}
 @media(max-width:600px){.game-grid{grid-auto-columns:calc((100% - 7px)/2)!important}}
+
+/* Featured prop cards use the same horizontal swipe rail as the game cards. */
+#featured-research-list{display:flex!important;gap:13px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;padding:2px 2px 14px;align-items:stretch}
+#featured-research-list>*{flex:0 0 calc((100% - 26px)/3);min-width:0;scroll-snap-align:start}
+@media(max-width:850px){#featured-research-list>*{flex-basis:calc((100% - 13px)/2)}}
+@media(max-width:520px){#featured-research-list>*{flex-basis:86%}}
 </style></head>
 <body>
 <aside class="props-sidebar" aria-label="Primary navigation"><div class="props-sidebar-brand"><span class="props-sidebar-mark">♛</span><b>BETTING<br><i>AGENCY</i></b></div><nav><a class="is-active" href="#game-board"><span>▦</span>Player Props</a><a href="#research"><span>✦</span>Top Picks</a><a href="#wagers"><span>♡</span>My Picks</a><a href="#performance"><span>▤</span>Results</a><a href="#agents"><span>◈</span>Research Room</a></nav><div class="props-sidebar-foot">RESEARCH FIRST<br><span>VERIFY EVERY LINE</span></div></aside>
