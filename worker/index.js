@@ -291,7 +291,7 @@ async function espnGameOdds(request) {
   const url = new URL(request.url);
   const sport = (url.searchParams.get("sport") || "").toLowerCase();
   const event = (url.searchParams.get("event") || "").trim();
-  if (!["nfl", "nba"].includes(sport)) return json({ error: "Sport must be nfl or nba." }, 400);
+  if (!["nfl","nba","ncaaf","ncaab"].includes(sport)) return json({ error: "Sport must be nfl, nba, ncaaf or ncaab." }, 400);
   if (!/^\d{1,20}$/.test(event)) return json({ error: "A valid ESPN event ID is required." }, 400);
   const cacheKey = sport + ":" + event;
   const cached = espnOddsCache.get(cacheKey);
