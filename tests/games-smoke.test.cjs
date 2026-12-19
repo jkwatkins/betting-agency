@@ -26,7 +26,9 @@ function boot(configured = false) {
     if (!elements.has(id)) elements.set(id, {
       id, innerHTML: '', textContent: '', disabled: false, listeners: {},
       addEventListener(type, fn) { this.listeners[type] = fn; },
+      insertAdjacentHTML(position, html) { this.innerHTML = position === "afterbegin" ? html + this.innerHTML : this.innerHTML + html; },
       classList: { add() {}, remove() {}, toggle() {} },
+      querySelector() { return null; },
       querySelectorAll() { return []; }
     });
     return elements.get(id);
