@@ -633,6 +633,17 @@ footer{border-color:#2c2531!important}
 .game-market-row{display:grid;grid-template-columns:minmax(90px,1fr) repeat(2,minmax(90px,1fr));gap:8px;padding:10px 8px;border-top:1px solid #3a3042;font-size:11px}
 .game-market-row b{color:#e6c36d}.game-market-row span{text-align:right;color:#f7f1fc}
 @media(max-width:600px){.sport-tile[data-game-sport="ncaab"],.sport-tile[data-game-sport="ncaaf"]{min-width:118px!important}.game-market-row{font-size:9px;gap:4px;padding:9px 4px}}
+
+.available-props-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:9px 0 16px}
+.available-prop-card{min-width:0;padding:10px;border:1px solid #3c3048;border-radius:9px;background:linear-gradient(145deg,#241d2d,#17131c)}
+.available-prop-top{display:flex;justify-content:space-between;gap:7px;align-items:flex-start}
+.available-prop-top b{display:block;font-size:11px;color:#fff}.available-prop-top small{display:block;font-size:8px;color:#a99fb2;margin-top:3px}
+.available-prop-top>span{font-size:7px;color:#d7bb70;white-space:nowrap}
+.available-prop-line{display:flex;justify-content:space-between;align-items:center;margin:8px 0;padding:6px 8px;border-radius:6px;background:#120f17}
+.available-prop-line span{font-size:7px;color:#a69aaf;letter-spacing:.1em}.available-prop-line strong{font-size:15px;color:#f1d077}
+.available-prop-prices{display:grid;grid-template-columns:1fr 1fr;gap:6px}.available-prop-prices span{display:flex;justify-content:space-between;gap:4px;padding:6px;border:1px solid #3a3043;border-radius:6px;font-size:7px;color:#bcb2c7}.available-prop-prices b{font-size:9px;color:#fff}
+@media(max-width:700px){.available-props-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.available-props-grid{grid-template-columns:1fr}}
 </style></head>
 <body>
 <aside class="props-sidebar" aria-label="Primary navigation"><div class="props-sidebar-brand"><span class="props-sidebar-mark">♛</span><b>BETTING<br><i>AGENCY</i></b></div><nav><a class="is-active" href="#game-board"><span>▦</span>Player Props</a><a href="#research"><span>✦</span>Top Picks</a><a href="#wagers"><span>♡</span>My Picks</a><a href="#performance"><span>▤</span>Results</a><a href="#agents"><span>◈</span>Research Room</a></nav><div class="props-sidebar-foot">RESEARCH FIRST<br><span>VERIFY EVERY LINE</span></div></aside>

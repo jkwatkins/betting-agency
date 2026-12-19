@@ -372,7 +372,7 @@ test("ESPN schedule includes college basketball and college football leagues", a
     return new Response(JSON.stringify({ events: [] }), { status: 200 });
   };
   try {
-    const response = await worker.fetch(new Request("https://example.workers.dev/api/games?sport=all&date=20261219&days=0"), { ASSETS: assetStub });
+    const response = await worker.fetch(new Request("https://example.workers.dev/api/games?sport=all&date=20270102&days=0"), { ASSETS: assetStub });
     const body = await response.json();
     assert.equal(response.status, 200);
     assert.equal(requested.length, 4);
