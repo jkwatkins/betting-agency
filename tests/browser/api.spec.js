@@ -17,3 +17,13 @@ test("Backend Bug Hunter: unsupported league input is rejected cleanly", async (
   const body = await response.json();
   expect(body.error).toMatch(/sport/i);
 });
+
+test("Live stats integration: ESPN boxscore returns a fresh Brock Purdy passing total", async ({ request }) => {
+  const response = await request.get("/api/live/player-stats?sport=nfl&event=401873153&players=4361741");
+  expect(response.status()).toBe(200);
+  const body = await response.json();
+  expect(body.source).toBe("ESPN live game summary boxscore");
+  expect(body.observedAt).toBeTruthy();
+  expect(body.matchedPlayerIds).toContain("4361741");
+  expect(Number.isFinite(body.statsByPlayer["4361741"]?.passingYards)).toBe(true);
+});
