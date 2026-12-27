@@ -45,8 +45,8 @@ async function fetchScoreboardDay(league, date, ttl, forceFresh = false) {
   const scoreboardPaths = { nfl:"football/nfl", nba:"basketball/nba", ncaaf:"football/college-football", ncaab:"basketball/mens-college-basketball" };
   const path = scoreboardPaths[league];
   // ESPN's Site API currently rejects date ranges. Query one calendar day at a time.
-  const endpoint = ESPN_BASE + "/" + path + "/scoreboard?dates=" + date + "&limit=100";
-  const response = await fetch(endpoint, { headers: { Accept: "application/json" } });
+  const endpoint = ESPN_BASE + "/" + path + "/scoreboard?dates=" + date + "&limit=100&_=" + Date.now();
+  const response = await fetch(endpoint, { cache: "no-store", headers: { Accept: "application/json", "Cache-Control": "no-cache" } });
   if (!response.ok) throw new Error("ESPN returned " + response.status + " for " + league.toUpperCase() + " on " + date);
   const payload = await response.json();
   const events = (payload.events || []).map(event => normalizeGame(event, league, new Date().toISOString()));
@@ -303,7 +303,7 @@ async function espnGameOdds(request) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 10000);
   try {
-    const response = await fetch(endpoint, { headers: { Accept: "application/json" }, signal: controller.signal });
+    const response = await fetch(endpoint, { cache: "no-store", headers: { Accept: "application/json", "Cache-Control": "no-cache" }, signal: controller.signal });
     let odds = response.ok ? await response.json() : null;
     let source = "ESPN public odds endpoint (FanDuel provider listing)";
     if (!odds) {
@@ -1085,7 +1085,7 @@ async function livePlayerStats(request) {
   const ids = [...new Set((url.searchParams.get("players") || "").split(",").map(value => value.trim()).filter(value => /^\d{1,12}$/.test(value)))].slice(0, 12);
   if (!["nfl","nba","ncaaf","ncaab"].includes(sport) || !/^\d{1,20}$/.test(event) || !ids.length) return json({ error: "A valid sport, ESPN event ID and player ID list are required." }, 400);
   const paths = researchSportPath(sport);
-  const endpoint = ESPN_BASE + "/" + paths.sport + "/" + paths.league + "/summary?event=" + encodeURIComponent(event);
+  const endpoint = ESPN_BASE + "/" + paths.sport + "/" + paths.league + "/summary?event=" + encodeURIComponent(event) + "&_=" + Date.now();
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 9000);
   try {
