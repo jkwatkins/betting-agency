@@ -1082,43 +1082,44 @@ async function livePlayerStats(request) {
   const url = new URL(request.url);
   const sport = (url.searchParams.get("sport") || "").toLowerCase();
   const event = (url.searchParams.get("event") || "").trim();
-  const ids = [...new Set((url.searchParams.get("players") || "").split(",").map(value => value.trim()).filter(value => /^\d{1,12}$/.test(value)))].slice(0, 12);
-  if (!["nfl","nba","ncaaf","ncaab"].includes(sport) || !/^\d{1,20}$/.test(event) || !ids.length) return json({ error: "A valid sport, ESPN event ID and player ID list are required." }, 400);
+  const ids = [...new Set((url.searchParams.get("players") || "").split(",").map(value => value.trim()).filter(value => /^\\d{1,12}$/.test(value)))].slice(0, 12);
+  if (!["nfl","nba","ncaaf","ncaab"].includes(sport) || !/^\\d{1,20}$/.test(event) || !ids.length) return json({ error: "A valid sport, ESPN event ID and player ID list are required." }, 400);
   const paths = researchSportPath(sport);
   const endpoint = ESPN_BASE + "/" + paths.sport + "/" + paths.league + "/summary?event=" + encodeURIComponent(event) + "&_=" + Date.now();
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 9000);
   try {
-    const response = await fetch(endpoint, { headers: { Accept: "application/json" }, signal: controller.signal });
+    const response = await fetch(endpoint, { cache: "no-store", headers: { Accept: "application/json", "Cache-Control": "no-cache", Pragma: "no-cache" }, signal: controller.signal });
     if (!response.ok) return json({ error: "ESPN live boxscore returned HTTP " + response.status }, 502);
     const payload = await response.json();
-    const wanted = new Set(ids), statsByPlayer = {};
+    const wanted = new Set(ids), statsByPlayer = {}, statGroups = new Set();
     const normalize = value => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
     const aliases = {
       points: ["points","pts"], rebounds: ["rebounds","reb"], assists: ["assists","ast"],
       threePointersMade: ["threepointfieldgoalsmade","3pt","3pm","threepointersmade"],
-      receptions: ["receptions","rec"], receivingYards: ["receivingyards","recyds","yds"],
-      targets: ["targets","tgt"], rushingYards: ["rushingyards","rushyds"], rushingAttempts: ["rushingattempts","carries","car"],
-      passingYards: ["passingyards","passyds"], passingTouchdowns: ["passingtouchdowns","passingtds","td"],
-      completions: ["completions","cmp"]
+      receptions: ["receptions","rec"], receivingYards: ["receivingyards","receivingyds","recyds"],
+      targets: ["targets","tgt"], rushingYards: ["rushingyards","rushingyds","rushyds"],
+      rushingAttempts: ["rushingattempts","carries","car"], passingYards: ["passingyards","passingyds","passyds"],
+      passingTouchdowns: ["passingtouchdowns","passingtds"], completions: ["completions","cmp"]
     };
     const walk = (node, inheritedLabels = [], inheritedNames = [], inheritedGroup = "") => {
       if (!node || typeof node !== "object") return;
       if (Array.isArray(node)) { node.forEach(item => walk(item, inheritedLabels, inheritedNames, inheritedGroup)); return; }
-      const labels = node.labels || node.statistics?.labels || inheritedLabels;
-      const names = node.names || node.statistics?.names || inheritedNames;
-      const group = normalize(node.name || node.displayName || node.abbreviation || inheritedGroup);
-      const athlete = node.athlete || node.player || {};
+      const labels = Array.isArray(node.labels) ? node.labels : Array.isArray(node.statistics?.labels) ? node.statistics.labels : inheritedLabels;
+      const names = Array.isArray(node.names) ? node.names : Array.isArray(node.statistics?.names) ? node.statistics.names : inheritedNames;
+      const group = normalize(node.name || node.displayName || node.abbreviation || node.type || inheritedGroup);
+      const athlete = node.athlete || node.player || node;
       const id = String(athlete.id || node.athleteId || "");
       const values = node.stats || node.values;
       if (wanted.has(id) && Array.isArray(values)) {
+        statGroups.add(group || "ungrouped");
         const stats = {};
         values.forEach((value, index) => {
           const label = normalize(labels[index]), name = normalize(names[index]);
           const number = Number(String(value).replace(/,/g, ""));
           if (!Number.isFinite(number)) return;
           for (const [key, variants] of Object.entries(aliases)) if (variants.includes(label) || variants.includes(name)) stats[key] = number;
-          if (["yds","yards","yard"].includes(label) || ["yds","yards","yard"].includes(name)) {
+          if (["yds","yards","yard","netyards"].includes(label) || ["yds","yards","yard","netyards"].includes(name)) {
             if (group.includes("passing")) stats.passingYards = number;
             else if (group.includes("rushing")) stats.rushingYards = number;
             else if (group.includes("receiving")) stats.receivingYards = number;
@@ -1134,7 +1135,8 @@ async function livePlayerStats(request) {
       status: payload.header?.competitions?.[0]?.status?.type?.state || payload.header?.competitions?.[0]?.status?.type?.name || "unknown",
       period: payload.header?.competitions?.[0]?.status?.period || null,
       clock: payload.header?.competitions?.[0]?.status?.displayClock || null,
-      statsByPlayer, source: "ESPN live game summary boxscore"
+      statsByPlayer, matchedPlayerIds: Object.keys(statsByPlayer), statGroups: [...statGroups],
+      source: "ESPN live game summary boxscore"
     });
   } catch (error) {
     return json({ error: error.name === "AbortError" ? "ESPN live boxscore timed out." : "Could not retrieve ESPN live player statistics." }, 502);
