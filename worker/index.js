@@ -26,6 +26,7 @@ function normalizeGame(event, sport, observedAt) {
     displayClock: competition.status?.displayClock || event.status?.displayClock || null,
     period: competition.status?.period || event.status?.period || null,
     completed: state === "post",
+    possessionTeamId: competition.situation?.possession?.id || competition.situation?.possessionTeam?.id || competition.situation?.possession?.team?.id || null,
     home: teamFrom(competitors, "home"),
     away: teamFrom(competitors, "away"),
     venue: competition.venue?.fullName || competition.venue?.address?.city || null,
