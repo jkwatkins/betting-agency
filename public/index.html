@@ -1146,4 +1146,22 @@ $("agent-refresh").onclick=refreshAgentStatus;$("agent-run").onclick=runSpeciali
 document.querySelectorAll(".storybook-bottom-nav a").forEach(link=>link.addEventListener("click",()=>{document.querySelectorAll(".storybook-bottom-nav a").forEach(item=>item.classList.toggle("nav-active",item===link));}));
 
 })();
-</script><script src="/pick-policy.js"></script><script src="/games.js" defer></script></body></html>
+</script><script src="/pick-policy.js"></script><script src="/games.js" defer></script><style>
+#betting-live-tracker-launch{background:linear-gradient(135deg,#f3d47c,#d7aa4d);color:#25172f;border:1px solid #9b7739;border-radius:8px;padding:7px 10px;font-size:9px;font-weight:900;cursor:pointer;white-space:nowrap}
+#betting-live-tracker-drawer{position:fixed;z-index:9999;top:0;right:0;height:100dvh;width:min(440px,100vw);background:#100a1b;border-left:1px solid #58416f;box-shadow:-20px 0 70px #0009;transform:translateX(105%);transition:transform .24s ease;display:flex;flex-direction:column}
+#betting-live-tracker-drawer.open{transform:translateX(0)}
+#betting-live-tracker-drawer header{height:48px;min-height:48px;padding:0 12px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #44315b;color:#f8f3ff;font-size:11px}
+#betting-live-tracker-drawer button{cursor:pointer;border:1px solid #58416f;background:#30213f;color:#fff;border-radius:7px;padding:6px 9px;font-size:10px}
+#betting-live-tracker-drawer iframe{border:0;flex:1;width:100%;background:#100a1b}
+#betting-live-tracker-backdrop{position:fixed;inset:0;background:#05030ab3;z-index:9998;opacity:0;pointer-events:none;transition:opacity .2s}
+#betting-live-tracker-backdrop.open{opacity:1;pointer-events:auto}
+@media(max-width:600px){#betting-live-tracker-drawer{width:100vw;border-left:0}}
+</style>
+<div id="betting-live-tracker-backdrop"></div>
+<aside id="betting-live-tracker-drawer" aria-label="Live bet tracker" aria-hidden="true">
+<header><b>49ERS LIVE BET TRACKER</b><span><button type="button" id="betting-live-tracker-popout">↗ Full page</button> <button type="button" id="betting-live-tracker-close">✕</button></span></header>
+<iframe title="49ers live bet tracker" src="/live-tracker.html"></iframe>
+</aside>
+<script>
+(()=>{const drawer=document.getElementById("betting-live-tracker-drawer"),backdrop=document.getElementById("betting-live-tracker-backdrop");if(!drawer||!backdrop)return;const open=()=>{drawer.classList.add("open");backdrop.classList.add("open");drawer.setAttribute("aria-hidden","false");};const close=()=>{drawer.classList.remove("open");backdrop.classList.remove("open");drawer.setAttribute("aria-hidden","true");};const add=()=>{const host=document.querySelector(".ops-header-right");if(!host||document.getElementById("betting-live-tracker-launch"))return;const b=document.createElement("button");b.id="betting-live-tracker-launch";b.type="button";b.textContent="▣ LIVE BET TRACKER";b.addEventListener("click",open);host.prepend(b);};add();document.getElementById("betting-live-tracker-close").addEventListener("click",close);backdrop.addEventListener("click",close);document.getElementById("betting-live-tracker-popout").addEventListener("click",()=>window.open("/live-tracker.html","_blank","noopener"));document.addEventListener("keydown",e=>{if(e.key==="Escape")close();});})();
+</script></body></html>
