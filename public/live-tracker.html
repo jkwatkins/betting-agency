@@ -39,9 +39,12 @@ async function refresh(){if(busy)return;busy=true;try{
  $("game-clock").textContent=game.displayClock||"—:—";$("game-status").textContent=(game.period?"Q"+game.period+" · ":"")+String(game.statusDetail||game.status||"Status unavailable").toUpperCase();
  $("live-pill").innerHTML=game.status==="live"?'<i class="dot"></i>LIVE':game.status==="completed"?"FINAL":"SCHEDULED";
  $("freshness").textContent="ESPN response: "+new Date(board.observedAt||Date.now()).toLocaleTimeString()+" · "+(board.cached?"cached scoreboard":"fresh scoreboard");
- const research=await json("/api/research/game?sport=nfl&event="+encodeURIComponent(eventId)+"&teams="+[game.away?.id,game.home?.id].filter(Boolean).join(",")+"&autoPlayers=1");
- const roster=research.rosterPlayers||research.autoRosterPlayers||research.resolvedPlayers||[];
- const kittle=findPlayer(roster,"George Kittle"),purdy=findPlayer(roster,"Brock Purdy"),rush=findPlayer(roster,rushName);
+ const requestedNames=["George Kittle","Brock Purdy",rushName];
+ const research=await json("/api/research/game?sport=nfl&event="+encodeURIComponent(eventId)+"&teams="+[game.away?.id,game.home?.id].filter(Boolean).join(",")+"&playerNames="+encodeURIComponent(requestedNames.join("|"))+"&autoPlayers=1");
+ const roster=research.rosterPlayers||research.autoRosterPlayers||[];
+ const resolved=research.resolvedPlayers||[];
+ const fromSearch=name=>{const hit=resolved.find(p=>String(p.query||"").toLowerCase()===String(name).toLowerCase()&&p.status==="exact_match"&&p.id);return hit?{id:String(hit.id),displayName:hit.displayName||name,position:""}:null;};
+ const kittle=findPlayer(roster,"George Kittle")||fromSearch("George Kittle"),purdy=findPlayer(roster,"Brock Purdy")||fromSearch("Brock Purdy"),rush=findPlayer(roster,rushName)||fromSearch(rushName);
  playerIds={};if(kittle?.id)playerIds.kittle=String(kittle.id);if(purdy?.id)playerIds.purdy=String(purdy.id);if(rush?.id)playerIds.rush=String(rush.id);
  $("rush-name-label").textContent=rush?.displayName||rush?.name||rushName;
  if(rush?.id){$("rush-remain").textContent="Matched ESPN roster player · "+(rush.position||"");}else{$("rush-remain").textContent='No exact ESPN roster match for "'+rushName+'". Edit the name above.';}
