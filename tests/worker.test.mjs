@@ -372,7 +372,7 @@ test("ESPN schedule includes college basketball and college football leagues", a
     return new Response(JSON.stringify({ events: [] }), { status: 200 });
   };
   try {
-    const response = await worker.fetch(new Request("https://example.workers.dev/api/games?sport=all&date=20270102&days=0"), { ASSETS: assetStub });
+    const response = await worker.fetch(new Request("https://example.workers.dev/api/games?sport=all&date=20990102&days=0"), { ASSETS: assetStub });
     const body = await response.json();
     assert.equal(response.status, 200);
     assert.equal(requested.length, 4);
@@ -390,12 +390,12 @@ test("ESPN date-specific game request queries only the requested local calendar 
     return new Response(JSON.stringify({ events: [] }), { status: 200 });
   };
   try {
-    const response = await worker.fetch(new Request("https://example.workers.dev/api/games?sport=all&date=20261231&days=0"), { ASSETS: assetStub });
+    const response = await worker.fetch(new Request("https://example.workers.dev/api/games?sport=all&date=20991231&days=0"), { ASSETS: assetStub });
     const body = await response.json();
     assert.equal(response.status, 200);
     assert.equal(body.windowDays, 0);
     assert.equal(requested.length, 4);
-    assert.ok(requested.every(url => url.includes("dates=20261231&limit=100")));
+    assert.ok(requested.every(url => url.includes("dates=20991231&limit=100")));
   } finally { globalThis.fetch = originalFetch; }
 });
 
