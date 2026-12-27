@@ -326,7 +326,7 @@ test("ESPN league failures do not hide games returned by the other league", asyn
     assert.ok(body.events.every(event => event.sport === "nfl"));
     assert.match(body.errors.nba, /503/);
     assert.ok(requested.length > 0 && requested.length <= 48);
-    assert.ok(requested.every(url => /dates=\d{8}&limit=100$/.test(url)));
+    assert.ok(requested.every(url => /dates=\\d{8}&limit=100(?:&_=[0-9]+)?$/.test(url)));
     assert.ok(requested.every(url => !/dates=\d{8}-\d{8}/.test(url)));
   } finally { globalThis.fetch = originalFetch; }
 });
@@ -536,9 +536,11 @@ test("ESPN live player stats endpoint maps boxscore labels to tracked prop metri
     assert.ok(String(url).includes("/football/nfl/summary?event=12345"));
     return new Response(JSON.stringify({
       header: { competitions: [{ status: { type: { state: "in", period: 2, displayClock: "08:12" } } }] },
-      boxscore: { players: [{ statistics: [{ labels: ["REC", "YDS"], names: ["receptions", "receivingYards"], athletes: [
-        { athlete: { id: "777" }, stats: ["4", "51"] }
-      ] }] }] }
+      boxscore: { players: [{ statistics: [
+        { name: "receiving", labels: ["REC", "YDS"], names: ["receptions", "yards"], athletes: [{ athlete: { id: "777" }, stats: ["4", "51"] }] },
+        { name: "rushing", labels: ["CAR", "YDS"], names: ["carries", "yards"], athletes: [{ athlete: { id: "777" }, stats: ["2", "13"] }] },
+        { name: "passing", labels: ["C/ATT", "YDS"], names: ["completions/attempts", "yards"], athletes: [{ athlete: { id: "777" }, stats: ["0/0", "0"] }] }
+      ] }] }
     }), { status: 200 });
   };
   try {
@@ -548,6 +550,9 @@ test("ESPN live player stats endpoint maps boxscore labels to tracked prop metri
     assert.equal(body.status, "in");
     assert.equal(body.statsByPlayer["777"].receptions, 4);
     assert.equal(body.statsByPlayer["777"].receivingYards, 51);
+    assert.equal(body.statsByPlayer["777"].rushingYards, 13);
+    assert.equal(body.statsByPlayer["777"].passingYards, 0);
+    assert.deepEqual(body.matchedPlayerIds, ["777"]);
   } finally { globalThis.fetch = originalFetch; }
 });
 
