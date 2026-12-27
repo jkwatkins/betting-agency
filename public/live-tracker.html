@@ -18,12 +18,12 @@
  <div><div class="row"><b>George Kittle · Receiving</b><span class="value" id="kittle-value">— / 40 yd</span></div><div class="bar"><span id="kittle-bar"></span></div><div class="remain" id="kittle-remain">Waiting for ESPN player stats</div></div>
  <div><div class="row"><b><span id="rush-name-label">Black</span> · Rushing</b><span class="value" id="rush-value">— / 25 yd</span></div><div class="bar"><span id="rush-bar"></span></div><div class="remain" id="rush-remain">Player match not confirmed</div></div>
  <div><div class="row"><b>Brock Purdy · Passing</b><span class="value" id="purdy-value">— / 275 yd</span></div><div class="bar"><span id="purdy-bar"></span></div><div class="remain" id="purdy-remain">Waiting for ESPN player stats</div></div>
-</div><div class="controls"><label class="muted" for="rush-name">Rushing player</label><input id="rush-name" value="Black" aria-label="Rushing player name"><button class="btn" id="save-rush">Set player</button><button class="btn primary" id="refresh">↻ Refresh now</button></div></section>
+</div><div class="controls"><label class="muted" for="rush-name">Rushing player</label><input id="rush-name" value="Kaelon Black" aria-label="Rushing player name"><button class="btn" id="save-rush">Set player</button><button class="btn primary" id="refresh">↻ Refresh now</button></div></section>
 <section class="card"><div class="section-title">SCORING · WHO SCORED & HOW</div><div class="scoring" id="scoring"><div class="muted">Loading scoring plays from ESPN…</div></div></section>
-<div class="fresh notice" id="feed-note">ESPN scoreboard and boxscore are checked every 10 seconds. The clock shown is the clock from the latest ESPN response; it is not artificially counted down between refreshes. Player totals update when ESPN publishes its live boxscore.</div>
+<div class="fresh notice" id="feed-note">ESPN scoreboard checks every 10 seconds; player boxscore stats are polled independently every 5 seconds. The clock shown is the clock from the latest ESPN response; it is not artificially counted down between refreshes. Player totals update when ESPN publishes its live boxscore.</div>
 </div>
 <script>
-(()=>{const $=id=>document.getElementById(id);const targets={kittle:40,rush:25,purdy:275};let eventId=null,playerIds={},rushName="Black",busy=false,statsBusy=false,lastObserved=null;
+(()=>{const $=id=>document.getElementById(id);const targets={kittle:40,rush:25,purdy:275};let eventId=null,playerIds={},rushName="Kaelon Black",busy=false,statsBusy=false,lastObserved=null;
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function progress(key,value){const n=Number(value);if(!Number.isFinite(n)){$(key+"-value").textContent="— / "+targets[key]+" yd";$(key+"-bar").style.width="0%";$(key+"-remain").textContent="Waiting for verified ESPN stats";return;}$(key+"-value").textContent=n+" / "+targets[key]+" yd";$(key+"-bar").style.width=Math.min(100,n/targets[key]*100)+"%";$(key+"-remain").textContent=n>=targets[key]?"TARGET REACHED":(targets[key]-n)+" yards remaining";}
 function findPlayer(list,name){const q=String(name).toLowerCase().replace(/[^a-z0-9]/g,"");return (list||[]).find(p=>String(p.displayName||p.name||"").toLowerCase().replace(/[^a-z0-9]/g,"")===q)||(list||[]).find(p=>String(p.displayName||p.name||"").toLowerCase().replace(/[^a-z0-9]/g,"").includes(q)&&q.length>2);}
@@ -59,9 +59,9 @@ async function refreshPlayerStats(){if(statsBusy||!eventId||!Object.keys(playerI
  if(kittle){const v=rows[String(kittle)]?.receivingYards;progress("kittle",v);if(v===undefined)$("kittle-remain").textContent="ESPN has not returned receiving yards in this boxscore."; }else progress("kittle",null);
  if(purdy){const v=rows[String(purdy)]?.passingYards;progress("purdy",v);if(v===undefined)$("purdy-remain").textContent="ESPN has not returned passing yards in this boxscore."; }else progress("purdy",null);
  if(rush){const v=rows[String(rush)]?.rushingYards;progress("rush",v);if(v===undefined)$("rush-remain").textContent="ESPN has not returned rushing yards in this boxscore."; }else progress("rush",null);
- $("feed-note").textContent="Player stats refreshed independently · "+new Date(stats.observedAt||Date.now()).toLocaleTimeString()+".";
+ $("feed-note").textContent="ESPN player stats · refreshed "+new Date(stats.observedAt||Date.now()).toLocaleTimeString()+".";
  }catch(e){$("feed-note").textContent="Player-stat feed issue: "+e.message;}finally{statsBusy=false;}}
-$("refresh").addEventListener("click",refresh);$("save-rush").addEventListener("click",()=>{rushName=$("rush-name").value.trim()||"Black";$("rush-name-label").textContent=rushName;refresh();});
-refresh();setInterval(refresh,10000);setInterval(refreshPlayerStats,10000);
+$("refresh").addEventListener("click",refresh);$("save-rush").addEventListener("click",()=>{rushName=$("rush-name").value.trim()||"Kaelon Black";$("rush-name-label").textContent=rushName;refresh();});
+refresh();setInterval(refresh,10000);setInterval(refreshPlayerStats,5000);
 })();
 </script></body></html>
