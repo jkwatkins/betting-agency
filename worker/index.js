@@ -890,6 +890,7 @@ async function research(request) {
   const resolvedPlayers = [];
   const logRequests = [];
   const autoRosterPlayers = [];
+  const rosterPlayers = [...new Map(teamIds.flatMap(teamId => extractRosterAthletes(data["roster:" + teamId]).map(player => ({ ...player, teamId }))).map(player => [player.id, player])).values()];
   if (autoRoster) {
     for (const teamId of teamIds) {
       const roster = extractRosterAthletes(data["roster:" + teamId]);
@@ -1044,6 +1045,7 @@ async function research(request) {
     headToHead: historicalHeadToHead,
     resolvedPlayers,
     autoRosterPlayers,
+    rosterPlayers,
     researchPicks: sport === "nfl" && nflverseResult.available ? buildNFLVerseResearchPicks(autoRosterPlayers, nflverseResult.rowsByPlayer, data.injuries, teamSchedules, data.gameSummary) : buildESPNResearchPicks(autoRosterPlayers, playerGameLogs, data.injuries, teamSchedules, data.gameSummary, sport),
     researchSources: {
       espn: { available: Boolean(data.gameSummary || data.injuries || Object.keys(playerLogs).length), name: "ESPN public schedule, game summary, injury report and completed-game boxscores" },
