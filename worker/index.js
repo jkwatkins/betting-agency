@@ -38,10 +38,10 @@ function normalizeGame(event, sport, observedAt) {
 const scoreboardDayCache = new Map();
 const SCOREBOARD_TODAY_TTL_MS = 20 * 1000;
 const SCOREBOARD_FUTURE_TTL_MS = 30 * 60 * 1000;
-async function fetchScoreboardDay(league, date, ttl) {
+async function fetchScoreboardDay(league, date, ttl, forceFresh = false) {
   const key = league + ":" + date;
   const cached = scoreboardDayCache.get(key);
-  if (cached && Date.now() - cached.at < ttl) return { events: cached.events, cached: true };
+  if (!forceFresh && cached && Date.now() - cached.at < ttl) return { events: cached.events, cached: true };
   const scoreboardPaths = { nfl:"football/nfl", nba:"basketball/nba", ncaaf:"football/college-football", ncaab:"basketball/mens-college-basketball" };
   const path = scoreboardPaths[league];
   // ESPN's Site API currently rejects date ranges. Query one calendar day at a time.
@@ -72,13 +72,14 @@ async function games(request) {
     const date = new Date(today.getTime() + offset * 86400000);
     return { key: dateKey(date), ttl: offset === 0 ? SCOREBOARD_TODAY_TTL_MS : SCOREBOARD_FUTURE_TTL_MS };
   });
+  const forceFresh = url.searchParams.get("forceFresh") === "1";
   const cacheKey = sport + ":" + dates[0].key + ":" + dates[dates.length - 1].key;
   const cached = gameCache.get(cacheKey);
-  if (cached && Date.now() - cached.at < GAME_CACHE_MS) return json({ ...cached.body, cached: true });
+  if (!forceFresh && cached && Date.now() - cached.at < GAME_CACHE_MS) return json({ ...cached.body, cached: true });
   const leagues = sport === "all" ? ["nfl","nba","ncaaf","ncaab"] : [sport];
   const observedAt = new Date().toISOString();
   const requests = leagues.flatMap(league => dates.map(date => ({ league, date })));
-  const results = await Promise.allSettled(requests.map(({ league, date }) => fetchScoreboardDay(league, date.key, date.ttl)));
+  const results = await Promise.allSettled(requests.map(({ league, date }) => fetchScoreboardDay(league, date.key, forceFresh ? 0 : date.ttl, forceFresh)));
   const events = [], failures = {};
   let allCached = true;
   results.forEach((result, index) => {
@@ -98,7 +99,7 @@ async function games(request) {
   });
   const errors = Object.fromEntries(Object.entries(failures).map(([league, messages]) => [league, messages.join("; ")]));
   const body = { events: uniqueEvents, errors, source: "ESPN public scoreboard", sourceUrl: "https://www.espn.com/", provider: "ESPN", liveScoreRefreshSeconds: 20, observedAt, windowDays: days, cached: allCached };
-  gameCache.set(cacheKey, { at: Date.now(), body });
+  if (!forceFresh) gameCache.set(cacheKey, { at: Date.now(), body });
   return json(body);
 }
 
