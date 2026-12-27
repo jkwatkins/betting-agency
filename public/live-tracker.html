@@ -20,7 +20,7 @@
  <div><div class="row"><b>Brock Purdy · Passing</b><span class="value" id="purdy-value">— / 275 yd</span></div><div class="bar"><span id="purdy-bar"></span></div><div class="remain" id="purdy-remain">Waiting for ESPN player stats</div></div>
 </div><div class="controls"><label class="muted" for="rush-name">Rushing player</label><input id="rush-name" value="Black" aria-label="Rushing player name"><button class="btn" id="save-rush">Set player</button><button class="btn primary" id="refresh">↻ Refresh now</button></div></section>
 <section class="card"><div class="section-title">SCORING · WHO SCORED & HOW</div><div class="scoring" id="scoring"><div class="muted">Loading scoring plays from ESPN…</div></div></section>
-<div class="fresh notice" id="feed-note">ESPN scoreboard and boxscore are checked every 15 seconds. The clock shown is the clock from the latest ESPN response; it is not artificially counted down between refreshes. Player totals update when ESPN publishes its live boxscore.</div>
+<div class="fresh notice" id="feed-note">ESPN scoreboard and boxscore are checked every 10 seconds. The clock shown is the clock from the latest ESPN response; it is not artificially counted down between refreshes. Player totals update when ESPN publishes its live boxscore.</div>
 </div>
 <script>
 (()=>{const $=id=>document.getElementById(id);const targets={kittle:40,rush:25,purdy:275};let eventId=null,playerIds={},rushName="Black",busy=false,lastObserved=null;
@@ -30,7 +30,7 @@ function findPlayer(list,name){const q=String(name).toLowerCase().replace(/[^a-z
 function scoringRows(summary){const plays=summary?.scoringPlays||summary?.scoring?.plays||summary?.boxscore?.scoringPlays||[];if(!Array.isArray(plays)||!plays.length)return '<div class="muted">ESPN has not supplied a scoring-play list in this response. The scoreboard score is still live.</div>';return plays.slice(-8).reverse().map(p=>{const text=p.text||p.description||p.shortDescription||"Scoring play";const team=p.team?.displayName||p.team?.name||p.team?.abbreviation||p.teamName||"";const period=p.period?.number||p.period||"";const clock=p.clock?.displayValue||p.clock||"";return '<div class="score-event"><span><b>'+esc(team)+'</b> · '+esc(text)+'</span><span class="muted">'+esc(period?("Q"+period+" "):"")+esc(clock)+'</span></div>';}).join("");}
 async function json(url){const r=await fetch(url,{cache:"no-store"});const b=await r.json();if(!r.ok)throw new Error(b.error||"ESPN request failed");return b;}
 async function refresh(){if(busy)return;busy=true;try{
- const now=new Date(),date=now.toISOString().slice(0,10).replace(/-/g,"");const board=await json("/api/games?sport=nfl&date="+date+"&days=0");
+ const now=new Date(),date=[now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now.getDate()).padStart(2,"0")].join("");const board=await json("/api/games?sport=nfl&date="+date+"&days=0&forceFresh=1&_="+Date.now());
  const games=board.events||[];const game=games.find(g=>/49ers/i.test(g.away?.name+" "+g.home?.name)&&/chiefs/i.test(g.away?.name+" "+g.home?.name))||games.find(g=>/49ers/i.test(g.name||"")&&/chiefs/i.test(g.name||""));
  if(!game){$("live-pill").innerHTML="● NO MATCH";$("game-status").textContent="49ers–Chiefs not found on today's ESPN scoreboard.";return;}
  eventId=String(game.id);$("sf-score").textContent=game.away?.abbreviation==="SF"?game.away.score??"—":game.home?.score??"—";$("kc-score").textContent=game.home?.abbreviation==="KC"?game.home.score??"—":game.away?.score??"—";
@@ -52,12 +52,12 @@ async function refresh(){if(busy)return;busy=true;try{
  if(purdy?.id){const v=rows[String(purdy.id)]?.passingYards;progress("purdy",v);if(v===undefined)$("purdy-remain").textContent="ESPN boxscore has not returned passing yards for this player yet."; }else progress("purdy",null);
  if(rush?.id){const v=rows[String(rush.id)]?.rushingYards;progress("rush",v);if(v===undefined)$("rush-remain").textContent="ESPN boxscore has not returned rushing yards for this player yet."; }else progress("rush",null);
  $("scoring").innerHTML=scoringRows(research.gameSummary);
- $("feed-note").textContent="ESPN live scoreboard and boxscore checked every 15 seconds. Latest player-stat response: "+new Date(stats.observedAt||Date.now()).toLocaleTimeString()+".";
+ $("feed-note").textContent="ESPN live scoreboard and boxscore checked every 10 seconds. Latest player-stat response: "+new Date(stats.observedAt||Date.now()).toLocaleTimeString()+".";
  }else{$("scoring").innerHTML=scoringRows(research.gameSummary);$("feed-note").textContent="Scoreboard is live. ESPN's current roster response did not provide player IDs for the requested stat trackers."; }
  lastObserved=Date.now();
  }catch(e){$("live-pill").textContent="FEED ISSUE";$("game-status").textContent=e.message;$("freshness").textContent="Last successful refresh: "+(lastObserved?new Date(lastObserved).toLocaleTimeString():"none");}
  finally{busy=false;}}
 $("refresh").addEventListener("click",refresh);$("save-rush").addEventListener("click",()=>{rushName=$("rush-name").value.trim()||"Black";$("rush-name-label").textContent=rushName;refresh();});
-refresh();setInterval(refresh,15000);
+refresh();setInterval(refresh,10000);
 })();
 </script></body></html>
