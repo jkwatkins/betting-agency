@@ -40,15 +40,15 @@ async function refresh(){if(busy)return;busy=true;try{
  $("live-pill").innerHTML=game.status==="live"?'<i class="dot"></i>LIVE':game.status==="completed"?"FINAL":"SCHEDULED";
  $("freshness").textContent="ESPN response: "+new Date(board.observedAt||Date.now()).toLocaleTimeString()+" · "+(board.cached?"cached scoreboard":"fresh scoreboard");
  const research=await json("/api/research/game?sport=nfl&event="+encodeURIComponent(eventId)+"&teams="+[game.away?.id,game.home?.id].filter(Boolean).join(",")+"&autoPlayers=1");
- const roster=research.autoRosterPlayers||research.resolvedPlayers||[];
+ const roster=research.rosterPlayers||research.autoRosterPlayers||research.resolvedPlayers||[];
  const kittle=findPlayer(roster,"George Kittle"),purdy=findPlayer(roster,"Brock Purdy"),rush=findPlayer(roster,rushName);
  playerIds={};if(kittle?.id)playerIds.kittle=String(kittle.id);if(purdy?.id)playerIds.purdy=String(purdy.id);if(rush?.id)playerIds.rush=String(rush.id);
  $("rush-name-label").textContent=rush?.displayName||rush?.name||rushName;
  if(rush?.id){$("rush-remain").textContent="Matched ESPN roster player · "+(rush.position||"");}else{$("rush-remain").textContent='No exact ESPN roster match for "'+rushName+'". Edit the name above.';}
  const ids=Object.values(playerIds);if(ids.length){const stats=await json("/api/live/player-stats?sport=nfl&event="+encodeURIComponent(eventId)+"&players="+ids.join(","));const rows=stats.statsByPlayer||{};
- if(kittle?.id)progress("kittle",rows[String(kittle.id)]?.receivingYards);
- if(purdy?.id)progress("purdy",rows[String(purdy.id)]?.passingYards);
- if(rush?.id)progress("rush",rows[String(rush.id)]?.rushingYards);
+ if(kittle?.id){const v=rows[String(kittle.id)]?.receivingYards;progress("kittle",v);if(v===undefined)$("kittle-remain").textContent="ESPN boxscore has not returned receiving yards for this player yet."; }else progress("kittle",null);
+ if(purdy?.id){const v=rows[String(purdy.id)]?.passingYards;progress("purdy",v);if(v===undefined)$("purdy-remain").textContent="ESPN boxscore has not returned passing yards for this player yet."; }else progress("purdy",null);
+ if(rush?.id){const v=rows[String(rush.id)]?.rushingYards;progress("rush",v);if(v===undefined)$("rush-remain").textContent="ESPN boxscore has not returned rushing yards for this player yet."; }else progress("rush",null);
  $("scoring").innerHTML=scoringRows(research.gameSummary);
  $("feed-note").textContent="ESPN live scoreboard and boxscore checked every 15 seconds. Latest player-stat response: "+new Date(stats.observedAt||Date.now()).toLocaleTimeString()+".";
  }else{$("scoring").innerHTML=scoringRows(research.gameSummary);$("feed-note").textContent="Scoreboard is live. ESPN's current roster response did not provide player IDs for the requested stat trackers."; }
