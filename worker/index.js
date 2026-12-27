@@ -1100,11 +1100,12 @@ async function livePlayerStats(request) {
       passingYards: ["passingyards","passyds"], passingTouchdowns: ["passingtouchdowns","passingtds","td"],
       completions: ["completions","cmp"]
     };
-    const walk = (node, inheritedLabels = [], inheritedNames = []) => {
+    const walk = (node, inheritedLabels = [], inheritedNames = [], inheritedGroup = "") => {
       if (!node || typeof node !== "object") return;
-      if (Array.isArray(node)) { node.forEach(item => walk(item, inheritedLabels, inheritedNames)); return; }
+      if (Array.isArray(node)) { node.forEach(item => walk(item, inheritedLabels, inheritedNames, inheritedGroup)); return; }
       const labels = node.labels || node.statistics?.labels || inheritedLabels;
       const names = node.names || node.statistics?.names || inheritedNames;
+      const group = normalize(node.name || node.displayName || node.abbreviation || inheritedGroup);
       const athlete = node.athlete || node.player || {};
       const id = String(athlete.id || node.athleteId || "");
       const values = node.stats || node.values;
@@ -1112,14 +1113,18 @@ async function livePlayerStats(request) {
         const stats = {};
         values.forEach((value, index) => {
           const label = normalize(labels[index]), name = normalize(names[index]);
-          for (const [key, variants] of Object.entries(aliases)) if (variants.includes(label) || variants.includes(name)) {
-            const number = Number(String(value).replace(/,/g, ""));
-            if (Number.isFinite(number)) stats[key] = number;
+          const number = Number(String(value).replace(/,/g, ""));
+          if (!Number.isFinite(number)) return;
+          for (const [key, variants] of Object.entries(aliases)) if (variants.includes(label) || variants.includes(name)) stats[key] = number;
+          if (["yds","yards","yard"].includes(label) || ["yds","yards","yard"].includes(name)) {
+            if (group.includes("passing")) stats.passingYards = number;
+            else if (group.includes("rushing")) stats.rushingYards = number;
+            else if (group.includes("receiving")) stats.receivingYards = number;
           }
         });
         statsByPlayer[id] = { ...(statsByPlayer[id] || {}), ...stats };
       }
-      for (const [key, value] of Object.entries(node)) if (key !== "athlete" && key !== "player") walk(value, labels, names);
+      for (const [key, value] of Object.entries(node)) if (key !== "athlete" && key !== "player") walk(value, labels, names, group || inheritedGroup);
     };
     walk(payload.boxscore?.players || payload.boxscore || payload);
     return json({
